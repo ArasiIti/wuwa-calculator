@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>鸣潮配队计算器</title>
-<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人；点“主流配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环·轮椅轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
+<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人，点“查看”看角色技能、倍率和共鸣链；点“主流配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环·轮椅轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a1c);--ink:light-dark(#10282a,#e6f0ef);--soft:light-dark(#4d6365,#9db5b5);--field:light-dark(#e4efed,#12292b);--line:light-dark(#b9cecb,#2b4648);--deep:#0b3a3d;--s0:#ff7452;--s1:#79c5ee;--s2:#ecc95c;--btn:light-dark(#fff,#1a3638)}
@@ -43,6 +43,21 @@ select,input,textarea{width:100%;min-height:44px;padding:6px 10px;border:1px sol
 .gridp .own .wi.im{padding:4px}.gridp .own .wi.im img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .mxm .mxw{display:flex;align-items:center;gap:6px}.mxm .mwi{width:28px;height:28px;flex:none;object-fit:contain;border-radius:8px;background:var(--bg)}
 .mxm span.mwi{display:grid;place-items:center;font-size:13px;font-weight:700;color:#14232a;background:var(--wc)}
+/* 查看角色（v3.36） */
+.gridp .vw{grid-column:1/-1;display:grid;gap:12px;font-size:15px;line-height:1.75;animation:fxUp .3s both}
+.vw p{margin:0}.vw h4{margin:6px 0 -4px;font-size:16px}.vw b{color:var(--ink)}
+.vw table{width:100%;border-collapse:collapse}.vw td{border:1px solid var(--line);padding:6px 10px;vertical-align:top}.vw td:empty{display:none}
+.vw .vsc{overflow-x:auto}.vw .vlt td:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.vw .vlt .vh td{font-weight:700;background:var(--field)}
+.vchips{display:flex;flex-wrap:wrap;gap:8px}.vchips span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--field)}
+.vsty td p+p{color:var(--soft)}
+.vchn{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--field);display:grid;gap:6px}.vchn.on{border-color:var(--ink)}
+.vcn{display:flex;gap:10px;align-items:baseline}.vcn .num{font-size:13px;color:var(--soft);min-width:2.6em}.vchn.on .vcn .num{color:var(--ink);font-weight:700}
+.vnow{color:var(--soft)}.vsub{font-size:14px;color:var(--soft);font-weight:400;letter-spacing:.08em}
+.gridp .vlv{white-space:nowrap;display:flex;align-items:center;gap:10px;justify-self:start;color:var(--soft)}.vlv select{min-height:36px}
+#dn a,.vw a{color:var(--ink)}
+button.wic{padding:0;min-height:0;cursor:pointer;transition:border-color .2s,transform .2s}@media (hover:hover){button.wic:hover{border-color:var(--ink);transform:translateY(-2px)}}
+.wvh{display:flex;gap:14px;align-items:center}.wvh .wvi{width:72px;height:72px;object-fit:contain;border-radius:16px;background:var(--field);border:1px solid var(--line);flex:none}.wvh span.wvi{display:grid;place-items:center;font-size:28px;font-weight:700}.wvn{font-size:20px;display:block;margin-bottom:6px}
+.wvd{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--field)}.wvd .rk{color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
 /* 我的阵容·配装（v3.10） */
 .gridp .own .meb{width:100%;min-height:32px;padding:4px 6px;font-size:13px;border-radius:10px;flex-direction:row;justify-content:center;gap:4px;color:var(--soft)}
 .gridp .own .meb.has{color:var(--ink);border-color:var(--ink);font-weight:700}

@@ -19,7 +19,7 @@
         和游戏内挑战计时一致。帧数参考 wuwalab.com；标了 est 的没查到帧数，是估计值
    - ce：这个动作回复的协奏能量，攒满 100 才能延奏
    =========================================================== */
-const VERSION = '2.4';
+const VERSION = '2.5';
 
 /* 增益：to = self 自己 / team 全队 / next 下一位登场角色
    d 持续秒数，max 最大层数，leave 换人即失效，cond = on 仅在场 / off 仅不在场 */
@@ -130,7 +130,7 @@ const CHARS = {
     gear: { weapon: '奇幻变奏', set: '隐世回光', echo: '鸣钟之龟', c4: 'atk', c3a: 'er', c3b: 'er', c1: 'atk', s: { cr: 10, cd: 20, atk: 18, fatk: 80, er: 30, ty: 0 }, sty: 'lib' },
   },
   shorekeeper: {
-    name: '守岸人', el: '衍射', weapon: '音感仪', hp: 14212, atk: 287, def: 1099,
+    name: '守岸人', el: '衍射', weapon: '音感仪', hp: 16712, atk: 287, def: 1099,
     node: { hp: .12 }, passive: {},
     acts: {
       intro:  { n: '变奏·启迪', ty: 'skill', m: 45.3 * 5, t: 0.75, ce: 20, tag: ['intro', 'heal'] },
@@ -300,7 +300,7 @@ const CHARS = {
     gear: { weapon: '死与舞', set: '凌冽决断之心', echo: '异构武装', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'skill' },
   },
   phoebe: {
-    name: '菲比', el: '衍射', weapon: '音感仪', hp: 11075, atk: 412, def: 1258,
+    name: '菲比', el: '衍射', weapon: '音感仪', hp: 10825, atk: 412, def: 1258,
     node: { atk: .12, cd: .16 }, passive: { 'el:衍射': .12 },
     acts: {
       intro:  { n: '变奏·金色恩典', ty: 'intro', m: 198.81, t: .75, ce: 10, tag: ['intro'] },
@@ -589,7 +589,7 @@ const CHARS = {
     gear: { weapon: '溢彩荧辉', set: '逆光跃彩之约', echo: '海维夏', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
   },
   mornye: {
-    name: '莫宁', mark1: '宁', el: '热熔', weapon: '长刃', hp: 15375, atk: 288, def: 1357,
+    name: '莫宁', mark1: '宁', el: '热熔', weapon: '长刃', hp: 15375, atk: 287, def: 1356,
     node: { def: .152 }, passive: { er: .1, tbb: .1 }, tune: { n: '震谐响应·粒子射流', m: 298.22 },
     /* mark：队友打出谐度破坏后，目标受到的伤害按莫宁的共鸣效率提升，上限 40% */
     mark: { id: 'ganshe', n: '干涉标记', to: 'team', d: 8 },
@@ -669,7 +669,7 @@ const CHARS = {
     gear: { weapon: '昭日译注', set: '听唤语义之愿', echo: '无铭探索者', c4: 'cr', c3a: 'el', c3b: 'atk', c1: 'atk', s: { cr: 40, cd: 64, atk: 18, fatk: 80, er: 38, ty: 0 }, sty: 'lib' },
   },
   lucilla: {
-    name: '洛瑟菈', mark1: '瑟', el: '冷凝', weapon: '音感仪', hp: 12237, atk: 375, def: 1197,
+    name: '洛瑟菈', mark1: '瑟', el: '冷凝', weapon: '音感仪', hp: 12238, atk: 375, def: 1198,
     node: { atk: .12, cr: .08 }, passive: {},
     /* 有绯雪时按共鸣模态·霜渐计算（chafe 里的字段覆盖默认），否则按共鸣模态·声骸 */
     acts: {
@@ -869,7 +869,7 @@ const CHARS = {
     gear: { weapon: '玉阙玄华', set: '衔梦照世之心', echo: '共鸣回响·天演溯心', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'skill' },
   },
   lucy: {
-    name: '露西', mark1: '西', el: '衍射', weapon: '佩枪', hp: 11025, atk: 425, def: 1148,
+    name: '露西', mark1: '西', el: '衍射', weapon: '佩枪', hp: 11025, atk: 425, def: 1149,
     node: { atk: .12, cr: .08 }, passive: { tbb: .1 }, shifts: 1, hack: 1, tune: { n: '骇破响应·数据崩解', m: 1367.75 },
     acts: {
       intro:  { n: '变奏·过时幻觉', ty: 'intro', m: 69.14 * 2, t: .7, ce: 10, tag: ['intro'] },
@@ -908,7 +908,7 @@ const CHARS = {
     gear: { weapon: '碎骨', set: '碎梦亡鬼之魇', echo: '共鸣回响·梦魇亚当·重锤', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
   },
   lily: {
-    name: '莉莉', el: '衍射', weapon: '佩枪', hp: 16712, atk: 287, def: 1099,
+    name: '莉莉', el: '衍射', weapon: '佩枪', hp: 16712, atk: 287, def: 1100,
     node: { hp: .12 }, passive: {},
     acts: {
       intro:  { n: '变奏·永绽', ty: 'intro', base: 'hp', m: 36.1, erCrit: 1, t: 1.35, ce: 20, tag: ['intro'] },
@@ -929,7 +929,7 @@ const CHARS = {
     gearWith: { hsin: { set: '茜染怀想之花', echo: '截形煞' }, suoming: { set: '茜染怀想之花', echo: '截形煞' } }, /* 同奏队用茜染怀想之花，首位截形煞 */
   },
   roverE: {
-    name: '漂泊者·导电', mark1: '导', same: 'rover', el: '导电', weapon: '迅刀', hp: 10775, atk: 437, def: 1136,
+    name: '漂泊者·导电', mark1: '导', same: 'rover', el: '导电', weapon: '迅刀', hp: 10775, atk: 438, def: 1137,
     node: { atk: .12, cr: .08 }, passive: {},
     /* 1 号位长按超负荷进入临界共鸣自己输出，其他位置短按给全队加攻击 */
     acts: {
@@ -1290,14 +1290,14 @@ const WEAPONS = {
   '掣傀之手': { type: '音感仪', atk: 500, sub: { cr: .36 }, mods: { all: .12 },
     on: { skillDmg: [{ id: 'miandian', n: '密电', to: 'self', d: 5, max: 2, mods: { atk: .12 } },
                      { id: 'miandian2', n: '密电·离场', to: 'self', d: 5, cond: 'off', mods: { atk: .12 } }] } },
-  '星序协响': { type: '音感仪', ce: ['lib', 8], atk: 412, sub: { er: .769 }, mods: { hp: .12 },
+  '星序协响': { type: '音感仪', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { hp: .12 },
     on: { skillHeal: [{ id: 'xingxu', n: '星序协响', to: 'team', d: 30, mods: { atk: .14 } }] } },
   '苍鳞千嶂': { type: '长刃', atk: 587, sub: { cd: .486 }, mods: { all: .12 },
     on: { intro: [QSHAN], lib: [QSHAN] } },
   '裁春': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
     on: { basicDmg: [{ id: 'caichun', n: '裁春', to: 'self', d: 14, max: 3, per: 1, mods: { 'ty:basic': .1 } }],
           spend: [{ id: 'caichun2', n: '裁春·消耗协奏', to: 'self', d: 10, leave: 1, mods: { 'ty:basic': .4 } }] } },
-  '不灭航路': { type: '迅刀', atk: 412, sub: { er: .769 }, mods: { cr: .08 },
+  '不灭航路': { type: '迅刀', atk: 412, sub: { er: .77 }, mods: { cr: .08 },
     on: { lib: [{ id: 'bumie', n: '航路·解放', to: 'self', d: 10, mods: { 'ty:basic': .24 } }],
           basicDmg: [{ id: 'bumie2', n: '航路·普攻', to: 'self', d: 4, mods: { 'ty:basic': .24 } }] } },
   '诸方玄枢': { type: '臂铠', atk: 587, sub: { cr: .243 }, mods: { all: .12 },
@@ -1316,8 +1316,8 @@ const WEAPONS = {
     on: { basicDmg: [{ id: 'yilan', n: '漪澜', to: 'self', d: 8, max: 5, per: .5, mods: { 'ty:basic': .032 } }] } },
   '和光回唱': { type: '音感仪', atk: 500, sub: { cr: .36 }, mods: { atk: .12 },
     on: { fzHit: [{ id: 'heguang', n: '和光回唱', to: 'self', d: 6, max: 3, mods: { 'ty:basic': .14, 'ty:heavy': .14 } }],
-          outro: [{ id: 'heguang2', n: '和光·光噪加深', to: 'team', d: 30, mods: { 'dpst:fz': .5 } }] } },
-  '大海的馈赠': { type: '音感仪', star: 4, atk: 462, sub: { atk: .18 }, mods: {},
+          outro: [{ id: 'heguang2', n: '和光·光噪加深', to: 'team', d: 30, mods: { 'dpst:fz': .3 } }] } },
+  '大海的馈赠': { type: '音感仪', star: 4, atk: 462, sub: { atk: .182 }, mods: {},
     on: { fzHit: [{ id: 'kuizeng', n: '大海的馈赠', to: 'self', d: 6, max: 4, per: 1, mods: { 'el:衍射': .06 } }] } },
   '海的呢喃': { type: '音感仪', atk: 500, sub: { cd: .72 }, mods: { atk: .12 },
     on: { echoCast: [{ id: 'meng2', n: '柔软的梦·第 2 层', to: 'self', d: 10, leave: 1, after: 'meng1', mods: { 'res:湮灭': .12 } },
@@ -1326,7 +1326,7 @@ const WEAPONS = {
     on: { basicCast: [{ id: 'yanguang', n: '焰光裁定', to: 'self', d: 6, mods: { ign: .08, 'dpst:fz': .5 } }] } },
   '焰痕': { type: '长刃', atk: 587, sub: { cd: .486 }, mods: { atk: .12 },
     on: { intro: [YANHEN], lib: [YANHEN], heavyDmg: [{ id: 'yanhen2', n: '焰痕·全队', to: 'team', d: 30, after: 'yanhen', mods: { 'el:热熔': .24 } }] } },
-  '不屈命定之冠': { type: '迅刀', atk: 412, sub: { hp: .72 }, mods: { hp: .12 },
+  '不屈命定之冠': { type: '迅刀', atk: 412, sub: { hp: .722 }, mods: { hp: .12 },
     on: { intro: [BUQU], basicCast: [BUQU] } },
   '林间的咏叹调': { type: '佩枪', atk: 500, sub: { cr: .36 }, mods: { atk: .12 },
     on: { erAdd: [{ id: 'linjian', n: '林间的咏叹调', to: 'self', d: 10, mods: { 'el:气动': .24 } }],
@@ -1343,7 +1343,7 @@ const WEAPONS = {
       heal: [{ id: 'qixia_h', n: '生漪', to: 'self', d: 6, mods: {} }, { id: 'qixia_hm', n: '造成过治疗', to: 'self', d: 999, mods: {} }, { id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 6, mods: { atk: .2 }, all: ['qixia_f', 'qixia_h'] }],
       outro: [{ id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 6, mods: { atk: .2 }, all: ['qixia_c', 'qixia_hm'], eat: 1 }] } },
   '沉冥': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
-    on: { unison: [{ id: 'chenming', n: '沉冥·导电', to: 'self', d: 30, mods: { 'el:导电': .3 } }], lowCon: [{ id: 'chenming2', n: '沉冥·怅念', to: 'self', d: 14, leave: 1, mods: { 'el:导电': .4 } }] } },
+    on: { unison: [{ id: 'chenming', n: '沉冥·导电', to: 'self', d: 30, mods: { 'el:导电': .3 } }, { id: 'jinian', n: '沉冥·羁念', to: 'team', d: 30, mods: { 'el:导电': .24 } }], lowCon: [{ id: 'chenming2', n: '沉冥·怅念', to: 'self', d: 14, leave: 1, clear: ['jinian'], mods: { 'el:导电': .4 } }] } }, /* 获得同奏：自己导电 +30%，全队【羁念】导电 +24%；协奏消耗低于 100 时得【怅念】并移除【羁念】 */
   '玉阙玄华': { type: '音感仪', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { resp: [YUQUE], flAdd: [YUQUE, { id: 'yuque2', n: '玉阙玄华·电磁加深', to: 'team', d: 30, mods: { 'dpst:fl': .3 } }] } },
   '蜃影': { type: '佩枪', atk: 587, sub: { cd: .486 }, mods: { atk: .12 },
     on: { cast: [{ id: 'shenying', n: '蜃影·衍射', to: 'self', d: 14, max: 2, mods: { 'el:衍射': .2 } }], hack: [{ id: 'shenying2', n: '蜃影·重击加深', to: 'self', d: 14, mods: { 'dpty:heavy': .3, 'ign:heavy': .1 } }] } },
@@ -1353,7 +1353,7 @@ const WEAPONS = {
   '永远的启明星': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { shift: [QIMING], fbAdd: [QIMING] } },
   '溢彩荧辉': { type: '佩枪', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
     on: { intro: [YICAI], basicDmg: [YICAI], shiftBasic: [{ id: 'yicai2', n: '溢彩荧辉·全队伤害', to: 'team', d: 30, max: 3, mods: { all: .08 } }] } },
-  '宙算仪轨': { type: '长刃', ce: ['lib', 8], atk: 412, sub: { er: .769 }, mods: { def: .16 },
+  '宙算仪轨': { type: '长刃', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { def: .16 },
     on: { field: [{ id: 'yigui', n: '宙算仪轨·全队暴伤', to: 'team', d: 25, mods: { cd: .2 } }] } /* 谐振场每 3 秒治疗一次，按全程覆盖 */ },
   '白昼之脊': { type: '臂铠', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
     on: { basicDmg: [{ id: 'baizhou', n: '白昼之脊·衍射', to: 'self', d: 4, mods: { 'el:衍射': .2 } }], shift: [{ id: 'baizhou2', n: '白昼之脊·普攻加深', to: 'self', d: 6, mods: { 'dpty:basic': .2, 'ign:basic': .1 } }] } },
@@ -1429,7 +1429,7 @@ const WEAPONS = {
   '相位涟漪': { type: '佩枪', atk: 587, sub: { cd: .486 }, mods: { atk: .12 }, on: { teamTune: [{ id: 'wq31', n: '相位涟漪', to: 'self', d: 14, mods: { all: .2 } }] } },
   '飞逝': { type: '佩枪', star: 4, atk: 412, sub: { atk: .303 }, mods: {  } },
   '穿击枪-26型': { type: '佩枪', star: 4, atk: 387, sub: { atk: .364 }, mods: { atk: .12 } },
-  '阳焰': { type: '佩枪', star: 4, atk: 412, sub: { cr: .202 }, mods: {  }, on: { basicDmg: [{ id: 'wq32', n: '阳焰', to: 'self', d: 15, mods: { atk: .072, 'ty:heavy': .108 } }], heavyDmg: [{ id: 'wq32', n: '阳焰', to: 'self', d: 15, mods: { atk: .072, 'ty:heavy': .108 } }] } },
+  '阳焰': { type: '佩枪', star: 4, atk: 412, sub: { cr: .202 }, mods: {  }, on: { basicDmg: [{ id: 'wq32', n: '阳焰', to: 'self', d: 7, max: 4, per: 1, mods: { atk: .022, 'ty:heavy': .022 } }], heavyDmg: [{ id: 'wq32', n: '阳焰', to: 'self', d: 7, max: 4, per: 1, mods: { atk: .022, 'ty:heavy': .022 } }] } },
   '奔雷': { type: '佩枪', star: 4, atk: 387, sub: { atk: .364 }, mods: {  }, on: { basicDmg: [{ id: 'wq33', n: '奔雷', to: 'self', d: 10, max: 3, per: 1, mods: { 'ty:skill': .07 } }], heavyDmg: [{ id: 'wq33', n: '奔雷', to: 'self', d: 10, max: 3, per: 1, mods: { 'ty:skill': .07 } }] } },
   '无眠烈火': { type: '佩枪', star: 4, atk: 412, sub: { atk: .303 }, mods: {  }, on: { intro: [{ id: 'wq34', n: '无眠烈火', to: 'self', d: 15, mods: { 'ty:skill': .2 } }] } },
   '戍关佩枪·平云': { type: '佩枪', star: 3, atk: 300, sub: { atk: .303 }, mods: { 'ty:skill': .12 } },

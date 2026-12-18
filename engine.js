@@ -91,6 +91,7 @@ const Engine = (() => {
       if (b.after) { const o = buffs.get(b.after + '|' + owner + '|' + owner); if (!o || o.until <= t + EPS) return; }
       if (b.all) { if (b.all.some(id => { const o = buffs.get(id + '|' + owner + '|' + owner); return !o || o.until <= t + EPS; })) return; if (b.eat) b.all.forEach(id => buffs.delete(id + '|' + owner + '|' + owner)); } /* 几个效果同时持有才生效；eat：生效后清掉 */
       if (b.need) { const k = b.need + '|' + owner + '|' + owner, o = buffs.get(k); if (!o || o.until <= t + EPS || o.st < (o.b.max || 1)) return; buffs.delete(k); closeLane(k, t); }
+      if (b.clear) b.clear.forEach(id => [owner, 'team'].forEach(tg => { const k = id + '|' + owner + '|' + tg; if (buffs.has(k)) { buffs.delete(k); closeLane(k, t); } })); /* 获得这个效果时移除另一个效果 */
       if (b.to === 'next') pending.push({ b, owner, rk }); else put(b, owner, b.to === 'team' ? 'team' : owner, rk);
     }
     function mods(i, at) {

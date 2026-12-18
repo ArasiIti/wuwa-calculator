@@ -84,8 +84,8 @@ function drawCards() {
   $('cards').innerHTML = cfg.team.map((id, i) => { const c = CHARS[id];
     return `<article class="card c${i}" style="--e:${EL[c.el]}"><button class="art" data-pick="${i}" aria-label="更换 ${i + 1} 号位角色，当前是${c.name}"><b>${i + 1}<small>${SPOT[i]}</small></b>${src(id) ? `<img src="${esc(src(id))}" alt="${c.name}立绘">` : drawn(id)}</button>
     <div class="inf"><div class="nm"><h2>${c.name}</h2><button class="sq num" data-seq="${i}" id="sq${i}" aria-haspopup="dialog"></button></div><div class="tags"><span>${c.el}</span>${Engine.mode(cfg.team, i) ? `<span class="md">${Engine.mode(cfg.team, i)}</span>` : ''}<span>${c.weapon}</span><span>${role(id)}</span></div>
-    <div><div class="num cd" id="cd${i}"></div><div style="font-size:14px;color:var(--soft)">DPS 贡献</div></div><div class="sh num"><span id="cs${i}"></span><i id="cb${i}"></i></div><div class="wp"><span class="wic" id="cwi${i}" aria-hidden="true"></span><label for="cw${i}">武器<select id="cw${i}" data-w="${i}" title="按${c.name}的伤害从高到低排"></select></label><label for="cr${i}">阶数<select id="cr${i}" data-r="${i}">${[1, 2, 3, 4, 5].map(k => `<option value="${k}">${k} 阶</option>`).join('')}</select></label></div><div class="gr" id="cg${i}"></div>
-    <div class="row"><button class="go" data-pick="${i}">换角色</button><button data-gear="${i}">配装</button></div></div></article>`; }).join('');
+    <div><div class="num cd" id="cd${i}"></div><div style="font-size:14px;color:var(--soft)">DPS 贡献</div></div><div class="sh num"><span id="cs${i}"></span><i id="cb${i}"></i></div><div class="wp"><button class="wic" id="cwi${i}" data-wv="${i}" title="查看武器资料" aria-label="查看${c.name}的武器资料"></button><label for="cw${i}">武器<select id="cw${i}" data-w="${i}" title="按${c.name}的伤害从高到低排"></select></label><label for="cr${i}">阶数<select id="cr${i}" data-r="${i}">${[1, 2, 3, 4, 5].map(k => `<option value="${k}">${k} 阶</option>`).join('')}</select></label></div><div class="gr" id="cg${i}"></div>
+    <div class="row"><button class="go" data-view="${i}">查看</button><button data-gear="${i}">配装</button></div></div></article>`; }).join('');
   cfg.team.forEach((id, i) => { if (fx(3) && lastIds.length && lastIds[i] !== id) $('cards').children[i]?.classList.add('swap'); }); lastIds = cfg.team.slice();
 }
 function pics() { drawCards(); cardNums(); drawRecs(); if ($('dlg').open) dlgDraw(); }
@@ -272,6 +272,8 @@ function dlgDraw() {
     const i = dm.i, id = cfg.team[i], now = cfg.gear[i].seq, at = k => Engine.run({ ...cfg, gear: cfg.gear.map((g, q) => q === i ? { ...g, seq: k } : g) }, { lite: 1 }).dps;
     $('dt').textContent = `${CHARS[id].name}的共鸣链`; $('dtab').innerHTML = ''; $('dn').textContent = '选你拥有的链数，前面各链的效果会一起算上。右边是换成这个链数后的队伍 DPS。';
     $('dg').innerHTML = '<div class="sqs">' + [0, 1, 2, 3, 4, 5, 6].map(k => { const q = k && CHAINS[id][k - 1]; return `<button data-q="${k}" aria-current="${k === now}"><b>${k} 链</b><span>${k ? q[0] + (q[1] || SEQX[id]?.includes(k) ? '' : '<small>不影响伤害，或没有模拟</small>') : '没有共鸣链'}</span><i class="num">${int(at(k))}</i></button>`; }).join('') + '</div>';
+  } else if (dm.t === 'view') { viewDraw();
+  } else if (dm.t === 'wv') { wpnDraw();
   } else if (dm.t === 'mx') { mxDraw(mx.res && mx.key === mxKeyNow() ? undefined : 'run');
   } else if (dm.t === 'mine' && dm.ge) { meDraw();
   } else if (dm.t === 'mine') {
@@ -587,10 +589,60 @@ function mrUse(i) {
   const x = mr.res.teams[i], c = ownCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null;
   edit(() => { x.ids.forEach((id, q) => { const g = clone(c.gear[q]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); $('dps').scrollIntoView({ block: 'center' });
 }
+/* ---- 查看角色：技能介绍、技能倍率、共鸣链、基础属性。数据来自库街区鸣潮WIKI，按角色拆成 info/*.json，点开时才加载 ---- */
+const INFO = {};
+function openView(id) {
+  openDlg({ t: 'view', vid: id, vt: dm.t === 'view' && dm.vid === id ? dm.vt : 'base', vl: dm.vl || 10, wr: 0 });
+  if (INFO[id]) return; fetch(`info/${id}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { INFO[id] = j; }, () => { INFO[id] = { err: 1 }; }).then(() => { if ($('dlg').open && dm.t === 'view' && dm.vid === id) viewDraw(); });
+}
+const vTpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
+/* 技能数据表只显示选中的等级：第一列是名称，再加上这一级的数值 */
+function lvOnly(h, lv) {
+  const f = vTpl(h);
+  f.querySelectorAll('table').forEach(tb => { const rows = [...tb.querySelectorAll('tr')]; if (!rows.length || rows[0].cells[0]?.textContent.trim() !== '等级') { const w = document.createElement('div'); w.className = 'vsc'; tb.replaceWith(w); w.append(tb); return; }
+    rows.forEach((r, q) => { [...r.cells].forEach((c, k) => { if (k && k !== lv) c.remove(); }); if (!q) { r.cells[0].textContent = '技能数据'; if (r.cells[1]) r.cells[1].textContent = `Lv ${lv}`; r.className = 'vh'; } });
+    tb.className = 'vlt'; });
+  const d = document.createElement('div'); d.append(f); return d.innerHTML;
+}
+function viewDraw() {
+  const id = dm.vid, c = CHARS[id], x = INFO[id], at = cfg.team.indexOf(id), seq = at >= 0 ? cfg.gear[at].seq : null;
+  $('dt').innerHTML = `${esc(c.name)}${x?.sub ? ` <small class="vsub">${esc(x.sub)}</small>` : ''}`;
+  if (!x) { $('dtab').innerHTML = ''; $('dn').textContent = '正在读取角色资料…'; $('dg').innerHTML = ''; return; }
+  if (x.err) { $('dtab').innerHTML = ''; $('dn').textContent = '角色资料没能读取，请检查网络后再点一次“查看”。'; $('dg').innerHTML = ''; return; }
+  const tabs = [['base', '基础信息'], ...x.skills.map(([n], q) => ['s' + q, n]), ['chain', '共鸣链'], ...(SIG[id] ? [['wpn', '专属武器']] : [])], vt = tabs.some(t => t[0] === dm.vt) ? dm.vt : 'base';
+  $('dtab').innerHTML = tabs.map(([v, n]) => `<button data-vt="${v}" class="${vt === v ? 'on' : ''}" aria-pressed="${vt === v}">${esc(n)}</button>`).join('');
+  $('dn').innerHTML = `资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。`;
+  let body = '';
+  if (vt === 'base') body = `<div class="vchips">${x.info.map(t => `<span>${esc(t)}</span>`).join('')}</div><h4>90 级基础属性</h4><div class="vsc">${x.stats}</div><h4>战斗风格</h4><div class="vsty">${x.style}</div>`;
+  else if (vt === 'wpn') { body = wpnBody(SIG[id], dm.wr || (at >= 0 && cfg.gear[at].weapon === SIG[id] ? cfg.gear[at].rank : 1)); if (!WINFO) loadW().then(() => { if ($('dlg').open && dm.t === 'view' && dm.vt === 'wpn') viewDraw(); }); }
+  else if (vt === 'chain') { const rows = [...vTpl(x.chain).querySelectorAll('tr')].filter(r => r.cells.length >= 2 && r.cells[0].textContent.trim() !== '名称');
+    body = (seq !== null ? `<p class="vnow">当前队伍里是 <b>${seq} 链</b>${seq ? '，已解锁的共鸣链标亮了' : '，还没有解锁共鸣链'}。</p>` : '') + rows.map((r, q) => `<div class="vchn${seq !== null && q < seq ? ' on' : ''}"><div class="vcn"><span class="num">${q + 1} 链</span><b>${esc(r.cells[0].textContent.trim())}</b></div><div>${r.cells[1].innerHTML}</div></div>`).join(''); }
+  else { const lv = Math.min(10, Math.max(1, dm.vl || 10)); body = `<label class="vlv">技能等级<select id="vlv" data-vl="1">${Array.from({ length: 10 }, (_, q) => `<option value="${q + 1}"${q + 1 === lv ? ' selected' : ''}>Lv ${q + 1}</option>`).join('')}</select></label>` + lvOnly(x.skills[+vt.slice(1)][1], lv); }
+  $('dg').innerHTML = `<div class="vw">${body}</div>`;
+}
+/* ---- 武器资料：数据来自库街区鸣潮WIKI，存在 weapons.json，第一次打开时加载 ---- */
+let WINFO = null, wLoad = null;
+const loadW = () => wLoad ||= fetch('weapons.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { WINFO = j; }, () => { WINFO = {}; wLoad = null; });
+/* 被动里的 (12%/15%/18%/21%/24%) 只显示选中阶数的数值 */
+const rankText = (h, r) => h.replace(/[（(]?\s*<b>\s*[（(]?\s*([^<]+?)\s*[）)]?\s*<\/b>\s*[）)]?/g, (m, v) => { const p = v.split('/').map(x => x.trim()); return p.length === 5 ? `<b class="rk" title="1～5 阶：${esc(p.join(' / '))}">${esc(p[r - 1])}</b>` : m; });
+function wpnBody(w, r) {
+  r = Math.min(5, Math.max(1, r || 1));
+  if (!WINFO) return '<p>正在读取武器资料…</p>';
+  const x = WINFO[w], m = WEAPONS[w]; if (!x) return `<p>暂时没有${esc(w)}的资料。</p>`;
+  const owner = Object.keys(SIG).find(k => SIG[k] === w), star = m?.star || 5;
+  return `<div class="wvh">${wimg(w, 'wvi')}<div><b class="wvn">${esc(w)}</b><div class="vchips"><span>${'★'.repeat(star)}</span><span>${esc(x.type)}</span>${x.ver ? `<span>${esc(x.ver)} 实装</span>` : ''}${owner ? `<span>${esc(CHARS[owner].name)}的专武</span>` : ''}</div></div></div>
+<h4>90 级属性</h4><div class="vchips">${x.s90.map(t => `<span>${esc(t)}</span>`).join('')}</div><p class="vnow">1 级：${x.s1.map(esc).join('，')}</p>
+<label class="vlv">谐振阶数<select id="wrk" data-wr="1">${[1, 2, 3, 4, 5].map(k => `<option value="${k}"${k === r ? ' selected' : ''}>${k} 阶</option>`).join('')}</select></label><div class="wvd">${rankText(x.desc, r)}</div>
+<p class="vnow">资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。</p>`;
+}
+function openWpn(w, r) { openDlg({ t: 'wv', wn: w, wr: r || 1 }); if (!WINFO) loadW().then(() => { if ($('dlg').open && dm.t === 'wv') wpnDraw(); }); }
+function wpnDraw() { $('dt').textContent = '武器资料'; $('dtab').innerHTML = ''; $('dn').textContent = ''; $('dg').innerHTML = `<div class="vw">${wpnBody(dm.wn, dm.wr)}</div>`; }
 $('rec').onclick = openRec;
 $('mx').onclick = () => { if (confirm('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
 $('mine').onclick = () => openDlg({ t: 'mine', ge: null });
 $('dlg').addEventListener('change', e => { const d = e.target.dataset;
+  if (d.wr !== undefined && (dm.t === 'view' || dm.t === 'wv')) { dm.wr = +e.target.value; dlgDraw(); $('wrk')?.focus(); return; }
+  if (d.vl !== undefined && dm.t === 'view') { dm.vl = +e.target.value; viewDraw(); $('vlv')?.focus(); return; }
   if (d.tx === 'me' && dm.gd) { dm.gd.tot = cleanTot(dm.gd.tot); dm.gd.tot[d.tk] = Math.min(99999, Math.max(0, +e.target.value || 0)); return; }
   if (d.mek && dm.gd) { dm.gd[d.mek] = e.target.value; if (d.mek === 'lay') { if (!dm.gd.c4b) dm.gd.c4b = dm.gd.c4 === 'cr' ? 'cd' : 'cr'; meDraw(); $('me-lay')?.focus(); } return; }
   if (d.mes && dm.gd) { dm.gd.s[d.mes] = Math.min(999, Math.max(0, +e.target.value || 0)); return; }
@@ -608,6 +660,7 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) return $('dlg').close(); co
     dm.ge = null; dm.mm = 'c'; dlgDraw(); $('dlg').scrollTop = dm.back || 0; $('dg').querySelector(`[data-meg="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
   if (b.dataset.mx !== undefined && dm.t === 'mx') return mxUse(+b.dataset.mx);
   if (b.dataset.mr !== undefined && dm.t === 'mine') return mrUse(+b.dataset.mr);
+  if (b.dataset.vt && dm.t === 'view') { dm.vt = b.dataset.vt; dm.wr = 0; viewDraw(); $('dtab').querySelector('[data-vt].on')?.focus(); $('dlg').scrollTop = 0; return; }
   if (b.dataset.msig && dm.t === 'mx') { mx.sig = !mx.sig; openMx().then(() => $('dtab').querySelector('[data-msig]')?.focus()); return; }
   if (b.dataset.mlv && dm.t === 'mx') { mx.lv = +b.dataset.mlv; openMx().then(() => $('dtab').querySelector('[data-mlv].on')?.focus()); return; }
   if (b.dataset.eff && dm.t === 'mx') { mx.eff = +b.dataset.eff; mxDraw(); $('dtab').querySelector('[data-eff].on')?.focus(); return; }
@@ -623,7 +676,7 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) return $('dlg').close(); co
 $('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const k = +b.dataset.r; { const x = rv.list[k]; edit(() => { cfg = barCfg(x); if (rv.mode === 'six' && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } $('recs').querySelectorAll('[data-r]')[k].focus(); } };
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }
+  if (d.wv !== undefined) openWpn(cfg.gear[+d.wv].weapon, cfg.gear[+d.wv].rank || 1); else if (d.view !== undefined) openView(cfg.team[+d.view]); else if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }
   };
 $('cards').addEventListener('change', e => { const d = e.target.dataset, i = +(d.w ?? d.r); if (!(i >= 0)) return; edit(() => { if (d.w !== undefined) cfg.gear[i].weapon = e.target.value; else cfg.gear[i].rank = +e.target.value; remember(i); const s = $(`g${i}-${d.w !== undefined ? 'weapon' : 'rank'}`); if (s) s.value = e.target.value; }); retune(i); });
 $('note').addEventListener('click', e => { if (e.target.id === 'unswap') { $('undo').click(); rv = null; drawRecs(); $('note').textContent = '已换回原来的队友。'; } });
