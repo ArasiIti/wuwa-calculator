@@ -217,6 +217,56 @@ header .top{margin-bottom:10px}
 
 /* 立绘上的位置标签：加深色底，浅色立绘上也看得清 */
 .art b{background:rgba(8,32,34,.62);color:#fff;padding:5px 10px 5px 9px;border-radius:10px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.art b small{color:#fff}
+
+/* ===== 动效（html 上的 fx1～fx7 控制各项） ===== */
+@keyframes fxUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes fxFade{from{opacity:0}to{opacity:1}}
+@keyframes fxRise{from{opacity:0;transform:translateY(46px) scale(.97)}to{opacity:1;transform:none}}
+/* 1 开场展开 */
+html.fx1.intro header .top{animation:fxUp .6s cubic-bezier(.2,.8,.2,1) both}
+html.fx1.intro .head{animation:fxUp .7s .12s cubic-bezier(.2,.8,.2,1) both}
+html.fx1.intro #share .bar{animation:fxGrow .9s .35s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}html.fx1.intro #share .lg span{animation:fxUp .5s cubic-bezier(.2,.8,.2,1) both}html.fx1.intro #share .lg span:nth-child(2){animation-delay:.08s}html.fx1.intro #share .lg span:nth-child(3){animation-delay:.16s}
+@keyframes fxGrow{from{transform:scaleX(0)}to{transform:none}}
+html.fx1.intro #recs{animation:fxFade .6s .3s both}
+html.fx1.intro #cards .card{animation:fxRise .8s cubic-bezier(.2,.8,.2,1) both}
+html.fx1.intro #cards .card:nth-child(1){animation-delay:.32s}html.fx1.intro #cards .card:nth-child(2){animation-delay:.44s}html.fx1.intro #cards .card:nth-child(3){animation-delay:.56s}
+/* 2 占比条平滑伸缩（数字滚动在脚本里） */
+html.fx2 #share .bar div{transition:flex-grow .7s cubic-bezier(.2,.8,.2,1)}
+html.fx2 .sh i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+/* 3 换角色时立绘淡入 */
+@keyframes fxSwap{from{opacity:0;transform:translateY(14px) scale(1.04);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+html.fx3 .card.swap .art img,html.fx3 .card.swap .art svg{animation:fxSwap .55s cubic-bezier(.2,.8,.2,1) both}
+html.fx3 .card.swap .inf{animation:fxFade .45s .08s both}
+/* 4 弹窗动画 */
+@keyframes fxPop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+html.fx4 dialog[open]{animation:fxPop .32s cubic-bezier(.2,.8,.2,1)}
+html.fx4 dialog[open]::backdrop{animation:fxFade .3s both}
+html.fx4 dialog[open] #dg>button{animation:fxUp .4s cubic-bezier(.2,.8,.2,1) both}
+html.fx4 dialog[open] #dg>button:nth-of-type(1){animation-delay:.03s}html.fx4 dialog[open] #dg>button:nth-of-type(2){animation-delay:.06s}html.fx4 dialog[open] #dg>button:nth-of-type(3){animation-delay:.09s}html.fx4 dialog[open] #dg>button:nth-of-type(4){animation-delay:.12s}html.fx4 dialog[open] #dg>button:nth-of-type(5){animation-delay:.15s}html.fx4 dialog[open] #dg>button:nth-of-type(6){animation-delay:.18s}html.fx4 dialog[open] #dg>button:nth-of-type(7){animation-delay:.21s}html.fx4 dialog[open] #dg>button:nth-of-type(n+8){animation-delay:.24s}
+/* 5 顶部光晕随 1 号位属性变色 */
+@property --g1{syntax:'<color>';inherits:true;initial-value:#ff7452}
+header{transition:--g1 1.2s ease}
+html.fx5 header::before{background:radial-gradient(46% 64% at 6% 0%,color-mix(in srgb,var(--g1) 38%,transparent),transparent 70%),radial-gradient(40% 55% at 96% 6%,color-mix(in srgb,var(--g1) 22%,transparent),transparent 70%),radial-gradient(50% 45% at 55% 100%,rgba(236,201,92,.10),transparent 75%)}
+/* 6 立绘悬停扫光 */
+.art::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--e) 45%,rgba(255,255,255,.55)) 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;mix-blend-mode:screen}
+.art b{z-index:2}
+@media (hover:hover){html.fx6 .card:hover .art::before{opacity:1;animation:fxShine .9s cubic-bezier(.3,.6,.2,1) both}}
+@keyframes fxShine{from{background-position:120% 0}to{background-position:-30% 0}}
+/* 7 往下滚动时区块渐显 */
+html.fx7 section.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+html.fx7 section.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 占比条（v3.1）：图例 + 细长渐变条 */
+#share{display:grid;gap:9px;height:auto;border-radius:0;overflow:visible;box-shadow:none;background:none}
+#share .lg{padding:0;background:none;overflow:visible;color:inherit;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;line-height:1.2}
+#share .lg span{display:inline-flex;align-items:center;gap:7px;color:#d7ebe8;white-space:nowrap}
+#share .lg i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent),0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}
+#share .lg b{font-weight:600}#share .lg em{font-style:normal;font-weight:700;color:#fff;letter-spacing:.01em}
+#share .bar{display:flex;align-items:stretch;gap:3px;height:10px;padding:2px;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)}
+#share .bar div{flex:1 1 0;min-width:4px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--c),#000 22%),var(--c) 55%,color-mix(in srgb,var(--c),#fff 35%));box-shadow:0 0 10px -1px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden;padding:0}
+#share .bar div::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(rgba(255,255,255,.35),transparent);border-radius:99px 99px 0 0}
+@media(max-width:700px){#share .lg{font-size:13px;gap:4px 12px}}
 </style>
 <script src="data.js"></script><script src="chains.js"></script><script src="engine.js"></script><script src="recs.js"></script><script src="app.js"></script>
 </body></html>

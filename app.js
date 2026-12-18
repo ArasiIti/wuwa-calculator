@@ -55,15 +55,28 @@ const face = id => `<span class="av" style="--e:${EL[CHARS[id].el]}">${src(id) ?
 const role = id => [ROLES.main.includes(id) && '主力输出', ROLES.sub.includes(id) && '副C', ROLES.heal.includes(id) && '生存'].filter(Boolean).join('／') || '任意位置';
 
 /* ---- 角色卡 ---- */
+const fxGlow = () => { const e = EL[CHARS[cfg.team[0]].el]; document.querySelector('header').style.setProperty('--g1', e); };
+/* ---- 动效：开场、数字滚动、换角色淡入、弹窗、光晕变色、悬停扫光、滚动渐显；系统开了“减少动态效果”时全部关闭 ---- */
+const FX = { 1: '开场展开动画', 2: '数字滚动和占比条过渡', 3: '换角色时立绘淡入', 4: '弹窗动画', 5: '顶部光晕随 1 号位属性变色', 6: '立绘悬停扫光', 7: '往下滚动时区块渐显' };
+const fxOn = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }; /* 七项动效全部启用 */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fx = n => !calm && !!fxOn[n];
+const fxClass = () => { for (const n in FX) document.documentElement.classList.toggle('fx' + n, fx(n)); };
+function tween(el, to, fmt = int) { /* 数字从旧值滚到新值 */
+  if (!el) return; const from = el._v ?? to; el._v = to; cancelAnimationFrame(el._raf); if (introRun) return; /* 开场动画会滚到最新值 */
+  if (!fx(2) || from === to || !document.documentElement.classList.contains('ready')) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), d = 520; (function step(t) { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) el._raf = requestAnimationFrame(step); })(t0);
+}
+let lastIds = [], introRun = false;
 function drawCards() {
   $('cards').innerHTML = cfg.team.map((id, i) => { const c = CHARS[id];
     return `<article class="card c${i}" style="--e:${EL[c.el]}"><button class="art" data-pick="${i}" aria-label="更换 ${i + 1} 号位角色，当前是${c.name}"><b>${i + 1}<small>${SPOT[i]}</small></b>${src(id) ? `<img src="${esc(src(id))}" alt="${c.name}立绘">` : drawn(id)}</button>
     <div class="inf"><div class="nm"><h2>${c.name}</h2><button class="sq num" data-seq="${i}" id="sq${i}" aria-haspopup="dialog"></button></div><div class="tags"><span>${c.el}</span>${Engine.mode(cfg.team, i) ? `<span class="md">${Engine.mode(cfg.team, i)}</span>` : ''}<span>${c.weapon}</span><span>${role(id)}</span></div>
     <div><div class="num cd" id="cd${i}"></div><div style="font-size:14px;color:var(--soft)">DPS 贡献</div></div><div class="sh num"><span id="cs${i}"></span><i id="cb${i}"></i></div><div class="wp"><label for="cw${i}">武器<select id="cw${i}" data-w="${i}" title="按${c.name}的伤害从高到低排"></select></label><label for="cr${i}">阶数<select id="cr${i}" data-r="${i}">${[1, 2, 3, 4, 5].map(k => `<option value="${k}">${k} 阶</option>`).join('')}</select></label></div><div class="gr" id="cg${i}"></div>
     <div class="row"><button class="go" data-pick="${i}">换角色</button><button data-gear="${i}">配装</button></div></div></article>`; }).join('');
+  cfg.team.forEach((id, i) => { if (fx(3) && lastIds.length && lastIds[i] !== id) $('cards').children[i]?.classList.add('swap'); }); lastIds = cfg.team.slice();
 }
 function pics() { drawCards(); cardNums(); drawRecs(); if ($('dlg').open) dlgDraw(); }
-function cardNums() { const T = R.total || 1; cfg.team.forEach((id, i) => { const g = cfg.gear[i], sh = R.by[i] / T; $('cd' + i).textContent = int(R.len ? R.by[i] / R.len : 0); $('cs' + i).textContent = '占队伍 ' + pct(sh); $('cb' + i).style.setProperty('--w', pct(sh));
+function cardNums() { const T = R.total || 1; cfg.team.forEach((id, i) => { const g = cfg.gear[i], sh = R.by[i] / T; tween($('cd' + i), R.len ? R.by[i] / R.len : 0); $('cs' + i).textContent = '占队伍 ' + pct(sh); $('cb' + i).style.setProperty('--w', pct(sh));
   $('sq' + i).textContent = g.seq + ' 链'; $('sq' + i).setAttribute('aria-label', `${CHARS[id].name}共鸣链，当前 ${g.seq} 链，点击更改`); $('cr' + i).value = g.rank; drawWs(i);
   $('cg' + i).innerHTML = `${g.set}，${g.echo}<br>声骸 ${g.lay || '43311'}，暴击 ${pct(R.panel[i].cr, 0)}，暴伤 ${pct(R.panel[i].cd, 0)}`; }); }
 
@@ -299,8 +312,11 @@ function drawWave() {
 }
 function calc() {
   R = Engine.run(cfg); const T = R.total || 1;
-  $('dps').textContent = int(R.dps); $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : '');
-  $('share').innerHTML = cfg.team.map((id, i) => `<div class="c${i}" style="flex:${Math.max(R.by[i] / T, .02)} 1 0" title="${CHARS[id].name} ${pct(R.by[i] / T)}">${R.by[i] / T > .12 ? CHARS[id].name + ' ' + pct(R.by[i] / T, 0) : ''}</div>`).join('');
+  tween($('dps'), R.dps); fxGlow(); $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : '');
+  /* 占比：上面一行图例（色点、名字、百分比），下面一条细长渐变条；条用固定的三段，换数据时只改宽度，能平滑过渡 */
+  if (!$('share').querySelector('.bar')) $('share').innerHTML = `<div class="lg">${[0, 1, 2].map(i => `<span class="c${i}"><i></i><b></b><em class="num"></em></span>`).join('')}</div><div class="bar">${[0, 1, 2].map(i => `<div class="c${i}"></div>`).join('')}</div>`;
+  const lg = $('share').querySelectorAll('.lg span'), seg = $('share').querySelectorAll('.bar div');
+  cfg.team.forEach((id, i) => { const v = R.by[i] / T; lg[i].querySelector('b').textContent = CHARS[id].name; lg[i].querySelector('em').textContent = pct(v); seg[i].style.flexGrow = Math.max(v, .012); seg[i].title = `${CHARS[id].name} ${pct(v)}`; });
   const tri = ids => `<span class="tri">${ids ? ids.map(face).join('') : '<span class="av nil"></span>'.repeat(3)}</span>`, d = base?.dps ? R.dps / base.dps - 1 : null;
   $('cmp').innerHTML = `<div class="vs"><span class="lb">对比基准</span>${tri(base?.ids)}<span class="nm2">${base?.ids ? base.ids.map(k => CHARS[k].name).join(' ') : '还没设置'}</span><b class="num">${int(base?.dps || 0)}</b></div>
     <div class="vs"><span class="lb">当前队伍</span>${tri(cfg.team)}<span class="nm2">${cfg.team.map(k => CHARS[k].name).join(' ')}</span><b class="num">${int(R.dps)}</b>${d === null ? '' : `<i class="num ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${pct(d)}</i>`}</div>`;
@@ -373,8 +389,26 @@ function start(s) {
   cfg = check(x?.cfg) || Engine.team(DEFAULT_TEAM);
   if (x && !x.book) Engine.team(cfg.team).gear.forEach((g, i) => { if (JSON.stringify(g) !== JSON.stringify(cfg.gear[i])) remember(i); }); /* 旧存档里改过的配装 */
   prune(); base = Number.isFinite(x?.base) ? { dps: x.base, ids: null } : x?.base?.dps > 0 && (!x.base.ids || x.base.ids.every(k => Object.hasOwn(CHARS, k))) ? x.base : null;
-  sel = best(); all();
+  sel = best(); all(); fxStart();
 }
+/* 开场：标题、DPS 面板、推荐栏、角色卡依次出现，DPS 从 0 滚到结果 */
+function intro() {
+  const h = document.documentElement; h.classList.remove('intro'); void h.offsetWidth;
+  if (!fx(1)) { h.classList.add('ready'); return; }
+  h.classList.add('intro', 'ready'); introRun = true; const nums = () => [$('dps'), ...cfg.team.map((_, i) => $('cd' + i))], to = () => [R.dps, ...cfg.team.map((_, i) => R.len ? R.by[i] / R.len : 0)];
+  const t0 = performance.now() + 250, d = 1100; nums().forEach(el => { el.textContent = '0'; });
+  (function step(t) { const k = Math.max(0, Math.min(1, (t - t0) / d)), e = 1 - Math.pow(1 - k, 4), v = to(), n = nums(); n.forEach((el, i) => { el.textContent = int(v[i] * e); }); if (k < 1) return requestAnimationFrame(step); introRun = false; n.forEach((el, i) => { el._v = v[i]; el.textContent = int(v[i]); }); })(performance.now());
+  clearTimeout(intro.t); intro.t = setTimeout(() => h.classList.remove('intro'), 1800);
+}
+/* 往下滚动时区块渐显 */
+let revealIO = null;
+function reveal() {
+  const secs = [...document.querySelectorAll('body > section.band')]; revealIO?.disconnect();
+  if (!fx(7) || !('IntersectionObserver' in window)) { secs.forEach(x => x.classList.remove('rv', 'in')); return; }
+  revealIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  secs.forEach(x => { if (x.getBoundingClientRect().top > innerHeight) { x.classList.add('rv'); x.classList.remove('in'); revealIO.observe(x); } });
+}
+function fxStart() { fxClass(); intro(); reveal(); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ cfg, base, book }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }
