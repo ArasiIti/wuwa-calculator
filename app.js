@@ -33,7 +33,7 @@ const prune = () => { for (const k in book) if (!cfg.team.includes(k)) delete bo
 function edit(fn, full) { planRuns = 0; undo.push({ cfg: clone(cfg), book: clone(book) }); if (undo.length > 80) undo.shift(); redo = []; fn(); prune(); sel = Math.max(0, Math.min(sel, cfg.steps.length - 1)); full ? all() : calc(); }
 
 const opts = (o, v, f = k => k) => Object.keys(o).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${f(k)}</option>`).join('');
-/* ---- 立绘：自己导入的存在浏览器里，其次用 data.js 的 ART，都没有就画属性底图 ---- */
+/* ---- 立绘：用 data.js 的 ART，没有就画属性底图 ---- */
 const mine = {}; let db = null;
 const openDb = () => new Promise(ok => { try { const q = indexedDB.open('wuwa-art', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } });
 async function loadArt() { db = await openDb(); if (!db) return; const st = db.transaction('img').objectStore('img'), q = st.openCursor();
@@ -46,7 +46,7 @@ async function shrink(file) { /* 裁掉透明边，缩到 1200 高 */
   c.width = Math.round(sw * z); c.height = Math.round(sh * z); c.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(0), 'image/webp', .9)); }
 async function setArt(id, file) { const b = await shrink(file); if (mine[id]) URL.revokeObjectURL(mine[id]); mine[id] = URL.createObjectURL(b); try { db?.transaction('img', 'readwrite').objectStore('img').put(b, id); } catch {} }
-const src = id => mine[id] || ART[id];
+const src = id => ART[id] || ART[CHARS[id].name]; /* 只用网站内置的立绘（data.js 的 ART，按英文编号或中文名登记），访客不能导入或替换 */
 const wide = matchMedia('(min-width:701px)'); /* 电脑端立绘区较矮：完整显示大字，波浪纹向两侧铺满 */
 const drawn = id => { const c = CHARS[id], e = EL[c.el], W = false; let w = ''; for (let k = 0; k < 9; k++) { const y = 150 + k * 26, A = 10 + k * 3; w += `<path d="M${W ? -370 : -10} ${y}q45 ${-A} 90 0${'t90 0'.repeat(W ? 11 : 3)}" fill="none" stroke="${e}" stroke-width="${1 + k * .8}" opacity="${.85 - k * .07}"/>`; }
   return `<svg viewBox="${W ? '0 62 300 186' : '0 0 300 360'}" preserveAspectRatio="${W ? 'xMidYMid meet' : 'xMidYMid slice'}"${W ? ' style="overflow:visible"' : ''} aria-hidden="true"><circle cx="205" cy="105" r="74" fill="${e}" opacity=".55"/>${w}<text x="150" y="205" text-anchor="middle" font-size="150" font-weight="700" font-family="Songti SC,STSong,Noto Serif SC,SimSun,serif" fill="currentColor">${c.mark1 || c.name[0]}</text></svg>`; };
@@ -60,7 +60,7 @@ function drawCards() {
     return `<article class="card c${i}" style="--e:${EL[c.el]}"><button class="art" data-pick="${i}" aria-label="更换 ${i + 1} 号位角色，当前是${c.name}"><b>${i + 1}<small>${SPOT[i]}</small></b>${src(id) ? `<img src="${esc(src(id))}" alt="${c.name}立绘">` : drawn(id)}</button>
     <div class="inf"><div class="nm"><h2>${c.name}</h2><button class="sq num" data-seq="${i}" id="sq${i}" aria-haspopup="dialog"></button></div><div class="tags"><span>${c.el}</span>${Engine.mode(cfg.team, i) ? `<span class="md">${Engine.mode(cfg.team, i)}</span>` : ''}<span>${c.weapon}</span><span>${role(id)}</span></div>
     <div><div class="num cd" id="cd${i}"></div><div style="font-size:14px;color:var(--soft)">DPS 贡献</div></div><div class="sh num"><span id="cs${i}"></span><i id="cb${i}"></i></div><div class="wp"><label for="cw${i}">武器<select id="cw${i}" data-w="${i}" title="按${c.name}的伤害从高到低排"></select></label><label for="cr${i}">阶数<select id="cr${i}" data-r="${i}">${[1, 2, 3, 4, 5].map(k => `<option value="${k}">${k} 阶</option>`).join('')}</select></label></div><div class="gr" id="cg${i}"></div>
-    <div class="row"><button class="go" data-pick="${i}">换角色</button><button data-gear="${i}">配装</button><button data-art="${i}">换立绘</button></div></div></article>`; }).join('');
+    <div class="row"><button class="go" data-pick="${i}">换角色</button><button data-gear="${i}">配装</button></div></div></article>`; }).join('');
 }
 function pics() { drawCards(); cardNums(); drawRecs(); if ($('dlg').open) dlgDraw(); }
 function cardNums() { const T = R.total || 1; cfg.team.forEach((id, i) => { const g = cfg.gear[i], sh = R.by[i] / T; $('cd' + i).textContent = int(R.len ? R.by[i] / R.len : 0); $('cs' + i).textContent = '占队伍 ' + pct(sh); $('cb' + i).style.setProperty('--w', pct(sh));
@@ -334,13 +334,9 @@ $('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; drawTeam(); drawPan(); $('gear').scrollIntoView(); $('etab').querySelector('.on').focus({ preventScroll: true }); }
-  else if (d.art) { artFor = cfg.team[+d.art]; $('files').multiple = false; $('files').click(); } };
+  };
 $('cards').addEventListener('change', e => { const d = e.target.dataset, i = +(d.w ?? d.r); if (!(i >= 0)) return; edit(() => { if (d.w !== undefined) cfg.gear[i].weapon = e.target.value; else cfg.gear[i].rank = +e.target.value; remember(i); const s = $(`g${i}-${d.w !== undefined ? 'weapon' : 'rank'}`); if (s) s.value = e.target.value; }); retune(i); });
 $('note').addEventListener('click', e => { if (e.target.id === 'unswap') { $('undo').click(); rv = null; drawRecs(); $('note').textContent = '已换回原来的队友。'; } });
-$('imp').onclick = () => { artFor = null; $('files').multiple = true; $('files').click(); };
-$('files').onchange = async e => { const fs = [...e.target.files], one = artFor; e.target.value = ''; if (!fs.length) return; let n = 0; const miss = [];
-  for (const f of fs) { const s = f.name.toLowerCase(), id = one || Object.keys(CHARS).sort((p, q) => CHARS[q].name.length - CHARS[p].name.length).find(k => f.name.includes(CHARS[k].name) || s.includes(k)); if (!id) { miss.push(f.name); continue; } try { await setArt(id, f); n++; } catch { miss.push(f.name); } }
-  pics(); $('note').textContent = `已导入 ${n} 张立绘，只保存在你的浏览器里。` + (miss.length ? `没导入：${miss.slice(0, 5).join('、')}。文件名要包含角色名，例如“今汐.png”。` : ''); };
 $('etab').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gdef') { delete book[cfg.team[ei]]; edit(() => { cfg.gear[ei] = Engine.team(cfg.team).gear[ei]; }, 1); } else { ei = +b.dataset.e; drawTeam(); drawPan(); $('etab').querySelector('.on').focus(); } };
 $('team').addEventListener('change', e => { const d = e.target.dataset;
   if (d.k) { edit(() => { const g = cfg.gear[d.i]; g[d.k] = d.k === 'rank' || d.k === 'seq' ? +e.target.value : e.target.value; if (MAINK.includes(d.k)) { g.eauto = false; delete g.epin; if (g.lay === '44111' && !g.c4b) g.c4b = g.c4 === 'cr' ? 'cd' : 'cr'; } remember(d.i); if (d.k === 'seq') reseq(+d.i); }, d.k === 'lay'); if (['weapon', 'rank', 'seq'].includes(d.k)) retune(+d.i); }
@@ -377,7 +373,7 @@ function start(s) {
   cfg = check(x?.cfg) || Engine.team(DEFAULT_TEAM);
   if (x && !x.book) Engine.team(cfg.team).gear.forEach((g, i) => { if (JSON.stringify(g) !== JSON.stringify(cfg.gear[i])) remember(i); }); /* 旧存档里改过的配装 */
   prune(); base = Number.isFinite(x?.base) ? { dps: x.base, ids: null } : x?.base?.dps > 0 && (!x.base.ids || x.base.ids.every(k => Object.hasOwn(CHARS, k))) ? x.base : null;
-  sel = best(); all(); loadArt();
+  sel = best(); all();
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ cfg, base, book }));
 hot?.ready ? hot.ready(start) : start(hot?.data);

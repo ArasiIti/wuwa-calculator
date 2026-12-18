@@ -1559,9 +1559,69 @@ const ROLES = {
   heal: ['verina', 'shorekeeper', 'brant', 'cantarella', 'chisa', 'mornye', 'suisui', 'lily', 'buling', 'baizhi', 'roverA', 'roverS', 'youhu', 'jianxin'],
 };
 
-/* 立绘：把你有权使用的图片放进 art 文件夹，在这里写上路径，所有访客都能看到。
-   例：jinhsi: 'art/jinhsi.webp'。没写的角色显示属性底图；访客自己导入的图只存在他自己的浏览器里 */
+/* 立绘：把你有权使用的图片放进 art 文件夹，在下面的大括号里每行登记一张，所有访客都能看到。
+   格式：'角色中文名': 'art/文件名',   例如：
+   '爱弥斯': 'art/爱弥斯.png',
+   '琳奈': 'art/琳奈.jpg',
+   角色名要和页面上显示的完全一样（如“秧秧·玄翎”“漂泊者·衍射”），文件名大小写和扩展名也要完全一致。
+   没登记的角色显示属性底图；访客自己导入的图只存在他自己的浏览器里 */
 const ART = {
+  danjin: 'art/danjin.webp', // 丹瑾
+  rebecca: 'art/rebecca.webp', // 丽贝卡
+  qiuyuan: 'art/qiuyuan.webp', // 仇远
+  jinhsi: 'art/jinhsi.webp', // 今汐
+  lingyang: 'art/lingyang.webp', // 凌阳
+  chisa: 'art/chisa.webp', // 千咲
+  buling: 'art/buling.webp', // 卜灵
+  calcharo: 'art/calcharo.webp', // 卡卡罗
+  cartethyia: 'art/cartethyia.webp', // 卡提希娅
+  yinlin: 'art/yinlin.webp', // 吟霖
+  galbrena: 'art/galbrena.webp', // 嘉贝莉娜
+  cantarella: 'art/cantarella.webp', // 坎特蕾拉
+  ciaccona: 'art/ciaccona.webp', // 夏空
+  augusta: 'art/augusta.webp', // 奥古斯塔
+  shorekeeper: 'art/shorekeeper.webp', // 守岸人
+  encore: 'art/encore.webp', // 安可
+  iuno: 'art/iuno.webp', // 尤诺
+  brant: 'art/brant.webp', // 布兰特
+  phrolova: 'art/phrolova.webp', // 弗洛洛
+  jiyan: 'art/jiyan.webp', // 忌炎
+  zhezhi: 'art/zhezhi.webp', // 折枝
+  sanhua: 'art/sanhua.webp', // 散华
+  jingran: 'art/jingran.webp', // 景燃
+  taoqi: 'art/taoqi.webp', // 桃祈
+  camellya: 'art/camellya.webp', // 椿
+  lucilla: 'art/lucilla.webp', // 洛瑟菈
+  qingxiao: 'art/qingxiao.webp', // 清宵
+  yuanwu: 'art/yuanwu.webp', // 渊武
+  roverE: 'art/roverE.webp', // 漂泊者·导电
+  roverA: 'art/roverA.webp', // 漂泊者·气动
+  lumi: 'art/lumi.webp', // 灯灯
+  chixia: 'art/chixia.webp', // 炽霞
+  aemeath: 'art/aemeath.webp', // 爱弥斯
+  lynae: 'art/lynae.webp', // 琳奈
+  baizhi: 'art/baizhi.webp', // 白芷
+  xiangli: 'art/xiangli.webp', // 相里要
+  aalto: 'art/aalto.webp', // 秋水
+  yangyang: 'art/yangyang.webp', // 秧秧
+  xuanling: 'art/xuanling.webp', // 秧秧·玄翎
+  suisui: 'art/suisui.webp', // 穗穗
+  hiyuki: 'art/hiyuki.webp', // 绯雪
+  verina: 'art/verina.webp', // 维里奈
+  lily: 'art/lily.webp', // 莉莉
+  mornye: 'art/mornye.webp', // 莫宁
+  mortefi: 'art/mortefi.webp', // 莫特斐
+  phoebe: 'art/phoebe.webp', // 菲比
+  sigrika: 'art/sigrika.webp', // 西格莉卡
+  zani: 'art/zani.webp', // 赞妮
+  denia: 'art/denia.webp', // 达妮娅
+  youhu: 'art/youhu.webp', // 釉瑚
+  jianxin: 'art/jianxin.webp', // 鉴心
+  suoming: 'art/suoming.webp', // 锁暝
+  changli: 'art/changli.webp', // 长离
+  luuk: 'art/luuk.webp', // 陆·赫斯
+  lupa: 'art/lupa.webp', // 露帕
+  lucy: 'art/lucy.webp', // 露西
 };
 
 /* 理想副词条：每名角色保持默认的有效副词条条数（约 17 条），按所在最强队伍的总 DPS 重新分配。

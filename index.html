@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>鸣潮配队计算器</title>
-<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人、换立绘；点“推荐配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
+<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人；点“推荐配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a1c);--ink:light-dark(#10282a,#e6f0ef);--soft:light-dark(#4d6365,#9db5b5);--field:light-dark(#e4efed,#12292b);--line:light-dark(#b9cecb,#2b4648);--deep:#0b3a3d;--s0:#ff7452;--s1:#79c5ee;--s2:#ecc95c;--btn:light-dark(#fff,#1a3638)}
@@ -57,7 +57,7 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}#wave{height:210px}#share div{padding:0 6px;font-size:13px}}
 </style>
 <header><div class="band">
-  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">推荐配队</button><button id="imp">导入立绘</button><input id="files" type="file" accept="image/*" multiple hidden></div></div>
+  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">推荐配队</button></div></div>
   <div class="head"><div><p>队伍 DPS</p><div id="dps" class="num">0</div></div>
     <div class="mid"><p id="meta" class="num"></p><div id="share"></div><button id="base">设为对比基准</button></div>
     <div id="cmp"></div></div>
@@ -214,6 +214,9 @@ header .top{margin-bottom:10px}
 .inf{gap:6px}.inf .cd{font-size:clamp(30px,2.6vw,40px)}
 @media(max-width:980px){.head{grid-template-columns:auto minmax(0,1fr)}.head #cmp{grid-column:1/-1}}
 @media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}}
+
+/* 立绘上的位置标签：加深色底，浅色立绘上也看得清 */
+.art b{background:rgba(8,32,34,.62);color:#fff;padding:5px 10px 5px 9px;border-radius:10px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.art b small{color:#fff}
 </style>
 <script src="data.js"></script><script src="chains.js"></script><script src="engine.js"></script><script src="recs.js"></script><script src="app.js"></script>
 </body></html>
