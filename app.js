@@ -65,7 +65,7 @@ const drawn = id => { const c = CHARS[id], e = EL[c.el], W = false; let w = ''; 
   return `<svg viewBox="${W ? '0 62 300 186' : '0 0 300 360'}" preserveAspectRatio="${W ? 'xMidYMid meet' : 'xMidYMid slice'}"${W ? ' style="overflow:visible"' : ''} aria-hidden="true"><circle cx="205" cy="105" r="74" fill="${e}" opacity=".55"/>${w}<text x="150" y="205" text-anchor="middle" font-size="150" font-weight="700" font-family="Songti SC,STSong,Noto Serif SC,SimSun,serif" fill="currentColor">${c.mark1 || c.name[0]}</text></svg>`; };
 wide.addEventListener?.('change', () => { if (R) { drawCards(); cardNums(); } });
 const face = id => `<span class="av" style="--e:${EL[CHARS[id].el]}">${src(id) ? `<img src="${esc(src(id))}" alt="">` : (CHARS[id].mark1 || CHARS[id].name[0])}</span>`;
-const role = id => [ROLES.main.includes(id) && '主力输出', ROLES.sub.includes(id) && '副C', ROLES.heal.includes(id) && '生存'].filter(Boolean).join('／') || '任意位置';
+const role = id => [ROLES.main.includes(id) && '主力输出', ROLES.sub.includes(id) && '副C', MAIN_AT[id] !== undefined && `${MAIN_AT[id]} 链起主C`, ROLES.heal.includes(id) && '生存'].filter(Boolean).join('／') || '任意位置';
 
 /* ---- 角色卡 ---- */
 const fxGlow = () => { const e = EL[CHARS[cfg.team[0]].el]; document.querySelector('header').style.setProperty('--g1', e); };
@@ -207,14 +207,21 @@ function search(tick) { /* 分块计算，不卡页面 */
 const topOf = (id, mode) => recList.filter(x => mode === 'main' ? x.ids[0] === id : x.ids.indexOf(id) > 0);
 /* ---- 推荐配队三种：0+1（不指定主力输出，按总 DPS）、副C变主力输出、主力输出 6+1。敌人是默认设置时直接用 recs.js，改过敌人就现算 ---- */
 const MS = [...new Set(ROLES.main.concat(ROLES.sub))], HL = ROLES.heal, ok3 = ids => new Set(ids.map(who)).size === 3, ordsOf = y => ROLES.sub.includes(y) ? [ORDS[0], ORDS[1]] : [ORDS[0]];
-const topIdx = r => r.by.indexOf(Math.max(...r.by)), MODE = { all: '配队推荐', sub: '副C变主力输出推荐配队', six: '主力输出 6+1 配队推荐', tune: '调整配置后更匹配的队伍' };
-const stdRecs = () => typeof RECS !== 'undefined' && RECS.v === VERSION && RECS.x && JSON.stringify([cfg.enemy, cfg.inc]) === RECS.env;
+const topIdx = r => r.by.indexOf(Math.max(...r.by)), MODE = { all: '配队推荐', sub: '副C变主力输出推荐配队', six: '主力输出 6+1 配队推荐', high: '高链副C配队推荐', tune: '调整配置后更匹配的队伍' };
+const stdRecs = () => typeof RECS !== 'undefined' && RECS.v === VERSION && RECS.x && RECS.h && JSON.stringify([cfg.enemy, cfg.inc]) === RECS.env;
 const pure = (ids, ord) => { const c = Engine.team(ids, ord); c.enemy = clone(cfg.enemy); c.inc = cfg.inc; return c; }; /* 全员 0 链、1 阶、默认配装 */
-const makeSix = (ids, ord) => { const c = Engine.team(ids, ord, [6, 0, 0]), g = c.gear[0]; g.seq = 6; g.rank = 1; if (SIG[ids[0]]) g.weapon = SIG[ids[0]]; c.enemy = clone(cfg.enemy); c.inc = cfg.inc; return c; };
+const makeSix = (ids, ord, n = 6) => { const c = Engine.team(ids, ord, [n, 0, 0]), g = c.gear[0]; g.seq = n; g.rank = 1; if (SIG[ids[0]]) g.weapon = SIG[ids[0]]; c.enemy = clone(cfg.enemy); c.inc = cfg.inc; return c; };
 const uniq = (l, f) => { const seen = new Set(); return l.filter(x => { const q = f(x); return !seen.has(q) && seen.add(q); }); };
 const unpack = ([i, j, k, o, dps, t]) => ({ ids: [i, j, k].map(n => RECS.k[n]), ord: ORDS[o], dps, t });
 const of01 = k => topOf(k, ROLES.main.includes(k) ? 'main' : 'sub'); /* 主力输出：他站 1 号位的队伍；其他角色：他当队友的队伍 */
 const list01 = (k, tick) => search(tick).then(l => l && of01(k).slice(0, 4));
+/* 高链主C：这名角色按 MAIN_AT 的链数、专武 1 阶，队友 0+1，只收他伤害最高的队伍 */
+const makeHigh = k => (ids, ord) => makeSix(ids, ord, MAIN_AT[k] ?? 6);
+function listHigh(k, tick) {
+  if (stdRecs()) return Promise.resolve((RECS.h[k] || []).map(x => ({ ...unpack(x), t: 0 })));
+  const todo = []; for (const x of MS) for (const y of HL) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
+  return crunch(todo, tick, r => topIdx(r) === 0, 'rec', makeHigh(k)).then(l => l && uniq(l, x => x.ids.slice(1).sort().join()).slice(0, 4));
+}
 function listSix(k, tick) {
   if (stdRecs()) return Promise.resolve((RECS.x[k] || []).map(x => ({ ...unpack(x), t: 0 })));
   const todo = []; for (const x of MS) for (const y of HL) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
@@ -243,20 +250,20 @@ function autoRecs() {
   if (rv && (rv.hold || cfg.team.includes(rv.id))) return; const k = cfg.team[0], key = k + keyOf(); if (recFor === key) return; recFor = key; rv = null;
   list01(k).then(l => { if (cfg.team[0] !== k || !l?.length || rv) return; rv = { id: k, mode: 'all', list: l }; drawRecs(); });
 }
-const RNOTE = { all: '', sub: '这名角色站 1 号位，优先选他自己伤害最高的队伍', six: n => `${n} 6 链、专武 1 阶，队友 0+1，只收${n}伤害最高的队伍`, tune: '按你现在的配装算' };
+const RNOTE = { all: '', sub: '这名角色站 1 号位，优先选他自己伤害最高的队伍', six: n => `${n} 6 链、专武 1 阶，队友 0+1，只收${n}伤害最高的队伍`, high: (n, id) => `${n} ${MAIN_AT[id]} 链、专武 1 阶，队友 0+1，只收${n}伤害最高的队伍`, tune: '按你现在的配装算' };
 function drawRecs() {
   autoRecs(); if (!rv) { $('recs').innerHTML = `<p><span>正在计算 <b>${CHARS[cfg.team[0]].name}</b> 的推荐配队…</span></p>`; return; }
   /* 推荐栏跟着玩家当前的配置算：改过链数、武器的角色按改过的算，其余按 0 链、1 阶；算完按 DPS 重新排序 */
   const l = rv.list, now = cfg.team.join(), live = true, nm = CHARS[rv.id].name;
   l.forEach(x => { if (x.ids.join() === now && R) { x.show = R.dps; x.t = topIdx(R); } else { const r = Engine.run(barCfg(x), { lite: 1 }); x.show = r.dps; x.t = topIdx(r); } });
   l.sort((p, q) => q.show - p.show);
-  const note = typeof RNOTE[rv.mode] === 'function' ? RNOTE[rv.mode](nm) : RNOTE[rv.mode];
+  const note = typeof RNOTE[rv.mode] === 'function' ? RNOTE[rv.mode](nm, rv.id) : RNOTE[rv.mode];
   $('recs').innerHTML = `<p><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${note ? `<small class="rn">${note}</small>` : ''}</p><div class="row">${l.map((x, i) => `<button data-r="${i}" class="${x.ids.join() === now ? 'on' : ''}"><span class="tri">${x.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${x.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(x.show)}</b>${x.t >= 0 && x.ids[x.t] !== rv.id ? `<small class="mc">实际主力输出：${CHARS[x.ids[x.t]].name}</small>` : ''}</span></button>`).join('')}</div>`;
 }
-const barCfg = x => { if (rv?.mode !== 'six' || book[x.ids[0]]) return build(x.ids, x.ord); const c = makeSix(x.ids, x.ord); x.ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); return c; };
+const barCfg = x => { if (rv?.mode !== 'six' && rv?.mode !== 'high' || book[x.ids[0]]) return build(x.ids, x.ord); const c = rv.mode === 'high' ? makeHigh(rv.id)(x.ids, x.ord) : makeSix(x.ids, x.ord); x.ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); return c; };
 /* all：三人全回到 0+1；six：主力 6 链＋专武 1 阶（记住），队友 0+1；其他：用玩家记住的配装 */
 function load(x, mode) {
-  edit(() => { if (mode === 'all' || mode === 'six') { x.ids.forEach(id => delete book[id]); cfg = (mode === 'six' ? makeSix : pure)(x.ids, x.ord); if (mode === 'six') remember(0); } else cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1);
+  edit(() => { if (mode === 'all' || mode === 'six' || mode === 'high') { x.ids.forEach(id => delete book[id]); cfg = (mode === 'six' ? makeSix : mode === 'high' ? makeHigh(x.ids[0]) : pure)(x.ids, x.ord); if (mode !== 'all') remember(0); } else cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1);
 }
 const useTeam = x => load(x, 'keep');
 
@@ -279,17 +286,17 @@ function dlgDraw() {
   } else if (dm.t === 'mine') {
     const m = dm.mm || 'c', tb = (v, n) => `<button data-mv="${v}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}">${n}</button>`;
     const f = m === 'c' ? dm.mfc || '' : dm.mfw || '', ft = (v, n) => `<button data-mf="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${n}</button>`; /* 共鸣者按属性筛、武器按类型筛 */
-    $('dt').textContent = '我的阵容'; if (m === 'r') { $('dtab').innerHTML = tb('c', '共鸣者') + tb('w', '武器') + tb('r', '推荐配队'); return mrOpen(); } $('dtab').innerHTML = tb('c', '共鸣者') + tb('w', '武器') + tb('r', '推荐配队') + `<button id="mreset" class="rs">${m === 'c' ? '重置共鸣者' : '重置武器'}</button>` + '<span class="br"></span>' + (m === 'c' ? ft('', '全部属性') + Object.keys(EL).map(e => ft(e, e)).join('') : ft('', '全部类型') + WT.map(t => ft(t, t)).join('')); $('dn').innerHTML = mineNote();
+    $('dt').textContent = '我的阵容'; if (m === 'r') { const fr = dm.mfr || '', fb = (v, n) => `<button data-mf="${v}" class="${fr === v ? 'on' : ''}" aria-pressed="${fr === v}">${n}</button>`; $('dtab').innerHTML = tb('c', '共鸣者') + tb('w', '武器') + tb('r', '推荐配队') + '<span class="br"></span>' + fb('', '全部属性') + Object.keys(EL).map(e => fb(e, e)).join(''); return mrOpen(); } $('dtab').innerHTML = tb('c', '共鸣者') + tb('w', '武器') + tb('r', '推荐配队') + `<button id="mreset" class="rs">${m === 'c' ? '重置共鸣者' : '重置武器'}</button>` + '<span class="br"></span>' + (m === 'c' ? ft('', '全部属性') + Object.keys(EL).map(e => ft(e, e)).join('') : ft('', '全部类型') + WT.map(t => ft(t, t)).join('')); $('dn').innerHTML = mineNote();
     $('dg').innerHTML = m === 'c' ? Object.keys(EL).filter(e => !f || e === f).map(e => { const l = Object.keys(CHARS).filter(k => CHARS[k].el === e); return l.length ? `<h3>${e}</h3>` + l.map(k => mineCell('c', k)).join('') : ''; }).join('')
       : WT.filter(t => !f || t === f).map(t => { const l = Object.keys(WEAPONS).filter(w => WEAPONS[w].type === t && wStar(w) >= 4).sort((p, q) => wStar(q) - wStar(p)); /* 3 星武器不显示 */ return l.length ? `<h3>${t}</h3>` + l.map(w => mineCell('w', w)).join('') : ''; }).join('');
   } else {
-    if (dm.mode !== 'six') dm.mode = 'all'; const f = dm.rel || '', ftab = (v, n) => `<button data-f="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${n}</button>`;
-    $('dt').textContent = '主流配队'; $('dtab').innerHTML = tab('all', '配队推荐', dm.mode === 'all') + tab('six', '主力输出6+1 DPS配队推荐', dm.mode === 'six') + '<span class="br"></span>' + ftab('', '全部属性') + Object.keys(EL).map(e => ftab(e, e)).join('');
-    const ok = dm.mode === 'all' ? recKey === keyRec() && recList.length : stdRecs(), val = k => !ok ? 0 : dm.mode === 'all' ? of01(k)[0]?.dps : RECS.x[k]?.[0]?.[4];
+    if (dm.mode !== 'six' && dm.mode !== 'high') dm.mode = 'all'; const f = dm.rel || '', ftab = (v, n) => `<button data-f="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${n}</button>`;
+    $('dt').textContent = '主流配队'; $('dtab').innerHTML = tab('all', '配队推荐', dm.mode === 'all') + tab('six', '主力输出6+1 DPS配队推荐', dm.mode === 'six') + tab('high', '高链副C配队推荐', dm.mode === 'high') + '<span class="br"></span>' + ftab('', '全部属性') + Object.keys(EL).map(e => ftab(e, e)).join('');
+    const ok = dm.mode === 'all' ? recKey === keyRec() && recList.length : stdRecs(), val = k => !ok ? 0 : dm.mode === 'all' ? of01(k)[0]?.dps : (dm.mode === 'high' ? RECS.h : RECS.x)[k]?.[0]?.[4];
     const sel = l => { const r = l.filter(k => !f || CHARS[k].el === f).map(k => [k, val(k)]); if (ok) r.sort((p, q) => (q[1] || 0) - (p[1] || 0)); return r; };
-    const groups = dm.mode === 'all' ? [['主力输出', ROLES.main], ['其他', Object.keys(CHARS).filter(k => !ROLES.main.includes(k))]] : [['', ROLES.main]];
-    $('dn').innerHTML = { all: '全员按 0 链、1 阶默认配装算，选中后三人都恢复默认。上面是主力输出：换成他站 1 号位、全队伤害最高的最强队伍。下面是其他角色：换成带上他的最强队伍。', six: '这名角色 6 链、专武 1 阶，队友 0 链 1 阶，选中后队友恢复默认。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。' }[dm.mode] + (ok ? '数字是最高队伍 DPS。' : dm.mode === 'all' ? '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>' : '你改过敌人设置，点头像后现算。');
-    const cell = ([k, v]) => `<button data-c="${k}"${ok && !v ? ' disabled' : ''}>${face(k)}${CHARS[k].name}<small class="num">${ok ? v ? int(v) : '无可用队伍' : dm.mode === 'all' ? '计算中' : '点击计算'}</small></button>`;
+    const HI = Object.keys(MAIN_AT), groups = dm.mode === 'all' ? [['主力输出', ROLES.main], ['其他', Object.keys(CHARS).filter(k => !ROLES.main.includes(k))]] : dm.mode === 'high' ? [['', HI]] : [['主力输出', ROLES.main], ['高链副C', HI]];
+    $('dn').innerHTML = { all: '全员按 0 链、1 阶默认配装算，选中后三人都恢复默认。上面是主力输出：换成他站 1 号位、全队伤害最高的最强队伍。下面是其他角色：换成带上他的最强队伍。', six: '这名角色 6 链、专武 1 阶，队友 0 链 1 阶，选中后队友恢复默认。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。', high: '这些角色平时是副C，到头像下标的链数后可以当主力输出：站 1 号位、自己是全队伤害最高，而且队伍 DPS 不低于他当队友时最强队伍的 80%（按本站模型算）。按这个链数、专武 1 阶计算，队友 0 链 1 阶。点头像，主页会换成他当主力输出时总 DPS 最高的队伍。' }[dm.mode] + (ok ? '数字是最高队伍 DPS。' : dm.mode === 'all' ? '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>' : '你改过敌人设置，点头像后现算。');
+    const cell = ([k, v]) => `<button data-c="${k}"${ok && !v ? ' disabled' : ''}>${face(k)}${CHARS[k].name}<small class="num">${dm.mode === 'high' ? MAIN_AT[k] + ' 链 · ' : ''}${ok ? v ? int(v) : '无可用队伍' : dm.mode === 'all' ? '计算中' : '点击计算'}</small></button>`;
     $('dg').innerHTML = groups.map(([n, l]) => { const r = sel(l); return r.length ? (n ? `<h3>${n}</h3>` : '') + r.map(cell).join('') : ''; }).join('') || '<p>暂时没有这个属性的角色。</p>';
   }
 }
@@ -330,7 +337,7 @@ function openRec() { openDlg({ t: 'rec' }); recProg(); }
 async function choose(k) {
   const mode = dm.mode, tick = v => { const p = $('pg'); if (p) p.value = v; };
   if (mode !== 'all' && !(mode === 'sub' ? asMainStd() : stdRecs())) $('dn').innerHTML = '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>';
-  const l = await (mode === 'six' ? listSix(k, tick) : list01(k, tick)); if (!l?.length) return;
+  const l = await (mode === 'six' ? listSix(k, tick) : mode === 'high' ? listHigh(k, tick) : list01(k, tick)); if (!l?.length) return;
   rv = { id: k, mode, list: l }; $('dlg').close(); load(l[0], mode); $('dps').scrollIntoView({ block: 'center' });
 }
 function drawPal() {
@@ -537,10 +544,14 @@ function mrChunk(list, fn, tick, job) {
   let n = 0; return new Promise(ok => (function step() { if (job !== mr.job) return ok(false); const t0 = performance.now();
     while (n < list.length && performance.now() - t0 < 24) fn(list[n++]); tick(n / Math.max(1, list.length)); if (n < list.length) return setTimeout(step); ok(true); })());
 }
+/* 能不能当主力输出：主力输出角色都可以；高链主C要你的链数够 */
+const canMain = k => ROLES.main.includes(k) || MAIN_AT[k] !== undefined && (mineSet.c[k] || 0) >= MAIN_AT[k];
 async function mrPlan(tick) {
   const key = mrKeyNow(); if (mr.key === key && mr.res) return mr.res;
   const job = ++mr.job, own = Object.keys(mineSet.c).filter(k => CHARS[k]), S = new Set(own), noW = !Object.keys(mineSet.w).length;
-  const recs = typeof RECS !== 'undefined' && RECS.l ? RECS.l.map(([i, j, k, o, dps]) => ({ ids: [i, j, k].map(n => RECS.k[n]), ord: ORDS[o], dps })).sort((p, q) => q.dps - p.dps) : [];
+  /* 候选队伍：0+1 推荐，再加上主力输出 6+1 推荐（有些角色要高链才当主C，比如仇远 3 链后） */
+  const up = ([i, j, k, o, dps]) => ({ ids: [i, j, k].map(n => RECS.k[n]), ord: ORDS[o], dps }), seenC = new Set();
+  const recs = typeof RECS !== 'undefined' && RECS.l ? RECS.l.map(up).concat(Object.values(RECS.h || {}).flat().map(x => ({ ...up(x), dps: 0 })), Object.values(RECS.x || {}).flat().map(x => ({ ...up(x), dps: 0 }))).filter(x => { const q = x.ids.join(); return !seenC.has(q) && seenC.add(q); }) : [];
   /* 1. 每名角色在推荐里自己最强的队伍中，试一遍你拥有的同类武器，排出先后 */
   const wr = {}, probe = [];
   for (const id of own) { const ty = CHARS[id].weapon, ws = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).concat(fall3(ty)); wr[id] = ws.map(w => ({ w, v: 0 })); const t = recs.find(x => x.ids.includes(id)); if (t && ws.length > 1) wr[id].forEach(o => probe.push([id, t, o])); }
@@ -557,15 +568,26 @@ async function mrPlan(tick) {
   const mate = {}; recs.forEach(x => { const m = mate[x.ids[0]] ||= [new Set(), new Set()]; m[0].add(x.ids[1]); m[1].add(x.ids[2]); });
   const any = id => !ROLES.main.includes(id) && !ROLES.sub.includes(id) && !ROLES.heal.includes(id), fit = [k => ROLES.sub.includes(k) || ROLES.heal.includes(k) || any(k), k => ROLES.heal.includes(k)];
   const per = {}, tried = {}, seen = new Set(), memo = new Map(), out = [];
-  const one = x => { const m = x.ids[0]; if (!S.has(m) || (per[m] || 0) >= 2 || (tried[m] = (tried[m] || 0) + 1) > 6) return;
+  const one = (x, force) => { const m = x.ids[0]; if (!S.has(m) || !force && (tried[m] = (tried[m] || 0) + 1) > 10) return;
     const opts = [1, 2].map(q => { const k = x.ids[q]; if (S.has(k)) return [k]; const l = own.filter(c => mate[m]?.[q - 1].has(c)); return l.length ? l : own.filter(fit[q - 1]); });
     let best = null;
     for (const a of opts[0]) for (const b of opts[1]) { const ids = [m, a, b]; if (!ok3(ids)) continue;
       for (const ord of S.has(x.ids[1]) && S.has(x.ids[2]) ? [x.ord] : ordsOf(b)) { const mk = ids.join() + ORDS.indexOf(ord); let r = memo.get(mk);
         if (!r) { const ws = pick(ids), res = Engine.run(ownCfg(ids, ord, ws), { lite: 1 }); r = { ids, ord, ws, dps: res.warn.length ? 0 : res.dps }; memo.set(mk, r); }
         if (!best || r.dps > best.dps) best = r; } }
-    if (!best?.dps) return; const sk = best.ids.join(); if (seen.has(sk)) return; seen.add(sk); per[m] = (per[m] || 0) + 1; out.push({ ...best, ...refine(best.ids, best.ord, best.ws), from: x.ids }); };
-  if (!await mrChunk(recs, one, v => tick(.3 + v * .7), job)) return null;
+    if (!best?.dps) return; const sk = best.ids.join(); if (seen.has(sk)) return; seen.add(sk); per[m] = (per[m] || 0) + 1; out.push({ ...best, ...refine(best.ids, best.ord, best.ws), from: x.ids }); return true; };
+  /* 每名主力输出先试 0+1 推荐前几队和 6+1 推荐，按你的链数和武器算完，只留最好的 2 队 */
+  const firstL = recs.filter(x => x.dps), sixL = recs.filter(x => !x.dps);
+  const tL = {}, tX = {};
+  if (!await mrChunk(firstL.concat(sixL), x => { const m = x.ids[0], c = x.dps ? tL : tX; if (!S.has(m) || !canMain(m) || (c[m] = (c[m] || 0) + 1) > (x.dps ? 6 : 4)) return; one(x, 1); }, v => tick(.3 + v * .6), job)) return null;
+  { const byM = {}; out.forEach(x => (byM[x.ids[0]] ||= []).push(x)); out.length = 0; seen.clear(); Object.values(byM).forEach(l => l.sort((p, q) => q.dps - p.dps).slice(0, 2).forEach(x => { out.push(x); seen.add(x.ids.join()); })); }
+  /* 还没被任何队伍带上的角色（主力输出以外），从推荐里再找一支带上他的队伍 */
+  const left = own.filter(k => !canMain(k) && !out.some(x => x.ids.includes(k)));
+  if (!await mrChunk(left, k => { for (const x of recs) if (x.ids.indexOf(k) > 0 && S.has(x.ids[0]) && canMain(x.ids[0]) && one(x, 1) && out[out.length - 1].ids.includes(k)) return;
+    /* 推荐里没有现成的队伍：用你拥有的主力输出 + 他 + 一名治疗（他自己能治疗就换成副C位）直接算 */
+    const heal = ROLES.heal.includes(k) && !ROLES.sub.includes(k), mid = heal ? own.filter(c => c !== k && fit[0](c) && !canMain(c)) : [k], tail = heal ? [k] : own.filter(c => c !== k && ROLES.heal.includes(c)); let bb = null;
+    for (const m of own.filter(canMain)) for (const a of mid) for (const y of tail) { const ids = [m, a, y]; if (!ok3(ids)) continue; for (const ord of ordsOf(y)) { const ws = pick(ids), r = Engine.run(ownCfg(ids, ord, ws), { lite: 1 }); if (!r.warn.length && (!bb || r.dps > bb.dps)) bb = { ids, ord, ws, dps: r.dps }; } }
+    if (bb && !seen.has(bb.ids.join())) { seen.add(bb.ids.join()); out.push({ ...bb, ...refine(bb.ids, bb.ord, bb.ws), from: bb.ids }); } }, v => tick(.9 + v * .1), job)) return null;
   out.sort((p, q) => q.dps - p.dps); tick(1); if (job !== mr.job) return null; mr.key = key; mr.res = { teams: out, noW }; return mr.res;
 }
 function mrOpen() {
@@ -573,17 +595,15 @@ function mrOpen() {
   mrPlan(v => { const p = $('pg'); if (p) p.value = v; }).then(r => { if (mrRunning === key) mrRunning = ''; if (r && $('dlg').open && dm.t === 'mine' && dm.mm === 'r' && !dm.ge) mrDraw(); });
 }
 function mrDraw(st) {
-  const n = Object.keys(mineSet.c).filter(k => CHARS[k]).length;
+  const own = Object.keys(mineSet.c).filter(k => CHARS[k]), n = own.length;
   if (n < 3) { $('dn').innerHTML = '先在“共鸣者”里点亮你拥有的角色（至少 3 名），最好也在“武器”里记录武器，这里才能按你的账号配队。'; $('dg').innerHTML = ''; return; }
-  if (st === 'run') { $('dn').innerHTML = `正在按主流配队的推荐，用你的 ${n} 名共鸣者配队…<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>`; $('dg').innerHTML = ''; return; }
-  const R = mr.res;
-  $('dn').innerHTML = `照“主流配队”的推荐逐队来：你没有的角色不上场，换成你拥有的、这队伤害最高的替补（优先从推荐里和这名主力输出搭配过的角色中选）；武器只用你记录过的，没有专武就换成你拥有的、伤害最高的同类武器，再没有就用 3 星武器（按 5 阶算）。按你记录的链数、阶数和配装算，每名主力输出最多列 2 队，按队伍 DPS 从高到低排。${R.noW ? '<br><b>你还没有记录武器</b>，现在全部按 3 星武器算；去“武器”里点亮后结果会更准。' : ''}`;
-  if (!R.teams.length) { $('dg').innerHTML = '<div class="mxl"><p>你拥有的角色凑不出推荐里的队伍，再多点亮几名吧（需要主力输出、副C或辅助、能回血的角色）。</p></div>'; return; }
-  const card = (x, i) => { const c = ownCfg(x.ids, x.ord, x.ws);
-    return `<div class="mxt"><div class="mxh"><span class="mxn">${i + 1}</span><span class="tri">${x.ids.map(face).join('')}</span><span class="mxv"><b class="num">${int(x.dps)}</b><small>队伍 DPS</small></span></div>
-<ul class="mxm">${x.ids.map((k, q) => { const gg = c.gear[q], sub = x.from[q] !== k; return `<li><b class="nm">${CHARS[k].name}${sub ? `<i class="up">替补（推荐是${CHARS[x.from[q]].name}）</i>` : ''}</b><span class="mxw">${wimg(gg.weapon, 'mwi')}${gg.seq} 链 · ${esc(gg.weapon)} ${gg.rank} 阶${wStar(gg.weapon) === 3 ? '（3 星替代）' : SIG[k] && SIG[k] !== gg.weapon && mineSet.w[SIG[k]] === undefined ? '（没有专武，用替代）' : ''}</span></li>`; }).join('')}</ul>
-<button data-mr="${i}">在计算器里打开这队</button></div>`; };
-  $('dg').innerHTML = `<div class="mxl">${R.teams.map(card).join('')}</div>`;
+  const R = mr.res, ok = st !== 'run' && R, f = dm.mfr || '';
+  $('dn').innerHTML = (ok ? `和“主流配队”一样，只显示你拥有的角色。上面是主力输出：换成他站 1 号位、全队伤害最高的队伍；下面是其他角色：换成带上他的最强队伍。队友没有就换成你拥有的替补，武器只用你记录过的（没有就用 3 星武器，按 5 阶算），按你记录的链数和配装计算。数字是这支队伍的 DPS。${R.noW ? '<br><b>你还没有记录武器</b>，现在全部按 3 星武器算。' : ''}` : `正在按主流配队的推荐，用你的 ${n} 名共鸣者配队…<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>`);
+  const best = k => ok ? R.teams.reduce((b, x, q) => (canMain(k) ? x.ids[0] === k : x.ids.includes(k)) && (!b || x.dps > R.teams[b.q].dps) ? { q } : b, null) : null;
+  const cell = k => { const b = best(k), x = b && R.teams[b.q]; return [k, x ? x.dps : 0, `<button data-mrc="${b ? b.q : ''}"${ok && !x ? ' disabled' : ''}${x ? ` title="${x.ids.map(i => CHARS[i].name).join('、')}"` : ''}>${face(k)}${CHARS[k].name}<small class="num">${!ok ? '计算中' : x ? int(x.dps) : '无可用队伍'}</small></button>`]; };
+  const grp = l => { const r = l.filter(k => !f || CHARS[k].el === f).map(cell); if (ok) r.sort((p, q) => q[1] - p[1]); return r.map(x => x[2]).join(''); };
+  const mainL = own.filter(canMain), rest = own.filter(k => !canMain(k)), a = grp(mainL), b = grp(rest);
+  $('dg').innerHTML = (a ? '<h3>主力输出</h3>' + a : '') + (b ? '<h3>其他</h3>' + b : '') || '<p>你拥有的角色里暂时没有这个属性的。</p>';
 }
 function mrUse(i) {
   const x = mr.res.teams[i], c = ownCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null;
@@ -660,12 +680,13 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) return $('dlg').close(); co
     dm.ge = null; dm.mm = 'c'; dlgDraw(); $('dlg').scrollTop = dm.back || 0; $('dg').querySelector(`[data-meg="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
   if (b.dataset.mx !== undefined && dm.t === 'mx') return mxUse(+b.dataset.mx);
   if (b.dataset.mr !== undefined && dm.t === 'mine') return mrUse(+b.dataset.mr);
+  if (b.dataset.mrc && dm.t === 'mine') return mrUse(+b.dataset.mrc);
   if (b.dataset.vt && dm.t === 'view') { dm.vt = b.dataset.vt; dm.wr = 0; viewDraw(); $('dtab').querySelector('[data-vt].on')?.focus(); $('dlg').scrollTop = 0; return; }
   if (b.dataset.msig && dm.t === 'mx') { mx.sig = !mx.sig; openMx().then(() => $('dtab').querySelector('[data-msig]')?.focus()); return; }
   if (b.dataset.mlv && dm.t === 'mx') { mx.lv = +b.dataset.mlv; openMx().then(() => $('dtab').querySelector('[data-mlv].on')?.focus()); return; }
   if (b.dataset.eff && dm.t === 'mx') { mx.eff = +b.dataset.eff; mxDraw(); $('dtab').querySelector('[data-eff].on')?.focus(); return; }
   if (b.dataset.mv) { dm.mm = b.dataset.mv; dlgDraw(); $('dtab').querySelector('.on')?.focus(); return; }
-  if (b.dataset.mf !== undefined && dm.t === 'mine') { dm[dm.mm === 'w' ? 'mfw' : 'mfc'] = b.dataset.mf; dlgDraw(); $('dlg').scrollTop = 0; $('dtab').querySelector('[data-mf].on')?.focus(); return; }
+  if (b.dataset.mf !== undefined && dm.t === 'mine') { dm[dm.mm === 'w' ? 'mfw' : dm.mm === 'r' ? 'mfr' : 'mfc'] = b.dataset.mf; dlgDraw(); $('dlg').scrollTop = 0; $('dtab').querySelector('[data-mf].on')?.focus(); return; }
   if (b.dataset.own) { const kind = b.dataset.own, k = b.dataset.k, box = mineSet[kind]; if (box[k] !== undefined) delete box[k]; else box[k] = kind === 'c' ? 0 : 1; saveMine();
     const cell = b.closest('.own'); cell.outerHTML = mineCell(kind, k); $('dg').querySelector(`[data-cell="${kind}:${CSS.escape(k)}"] button`)?.focus(); $('dn').innerHTML = mineNote(); return; }
   if (b.dataset.f !== undefined) { dm.rel = b.dataset.f; dlgDraw(); $('dtab').querySelector('[data-f].on')?.focus(); }
@@ -673,7 +694,7 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) return $('dlg').close(); co
   else if (b.dataset.q) { const i = dm.i; $('dlg').close(); edit(() => { cfg.gear[i].seq = +b.dataset.q; remember(i); reseq(i); const s = $(`g${i}-seq`); if (s) s.value = b.dataset.q; }); $('sq' + i)?.focus(); retune(i); }
   else if (b.dataset.c) { if (dm.t === 'rec') return choose(b.dataset.c); const ids = cfg.team.slice(), k = b.dataset.c, at = ids.findIndex(x => who(x) === who(k)); $('dlg').close(); if (ids[dm.i] === k) return; if (at >= 0 && at !== dm.i) ids[at] = ids[dm.i]; ids[dm.i] = k;
     if (rv) rv.hold = 0; edit(() => { cfg = build(ids); sel = best(); ei = gi = dm.i; }, 1); $('cards').querySelectorAll('.go')[dm.i].focus(); } };
-$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const k = +b.dataset.r; { const x = rv.list[k]; edit(() => { cfg = barCfg(x); if (rv.mode === 'six' && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } $('recs').querySelectorAll('[data-r]')[k].focus(); } };
+$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const k = +b.dataset.r; { const x = rv.list[k]; edit(() => { cfg = barCfg(x); if ((rv.mode === 'six' || rv.mode === 'high') && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } $('recs').querySelectorAll('[data-r]')[k].focus(); } };
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.wv !== undefined) openWpn(cfg.gear[+d.wv].weapon, cfg.gear[+d.wv].rank || 1); else if (d.view !== undefined) openView(cfg.team[+d.view]); else if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }

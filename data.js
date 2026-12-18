@@ -19,7 +19,7 @@
         和游戏内挑战计时一致。帧数参考 wuwalab.com；标了 est 的没查到帧数，是估计值
    - ce：这个动作回复的协奏能量，攒满 100 才能延奏
    =========================================================== */
-const VERSION = '2.5';
+const VERSION = '2.8';
 
 /* 增益：to = self 自己 / team 全队 / next 下一位登场角色
    d 持续秒数，max 最大层数，leave 换人即失效，cond = on 仅在场 / off 仅不在场 */
@@ -429,7 +429,7 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·随风漫游', ty: 'intro', m: 189.11, t: .65, ce: 10, tag: ['intro'], er: 1 },
       echo:   { n: '声骸技能', echo: 1, t: .6, est: 1 },
-      b24:    { n: '普攻 2-4', ty: 'basic', m: [48.91, 24.46 * 2, 65.21, 33.02 * 4, 61.14 * 4], t: 1.95, ce: 26.5, uses: 3 },
+      b24:    { n: '普攻 2-4', ty: 'basic', m: [48.91, 24.46 * 2, 65.21, 33.02 * 4, 61.14 * 4], t: 1.95, ce: 26.5, uses: 3, er: 1 }, /* 普攻第 4 段附加 1 层风蚀 */
       e:      { n: '谐律速奏', ty: 'skill', m: 40.39 * 4, t: .6, ce: 15, cd: 10, tag: ['cast'], er: 1, buff: [DUZOU] },
       heavy:  { n: '重击·四拍重奏', ty: 'heavy', m: [31.41 * 10, 314.03], t: .75, ce: 25, mods: { all: .3 }, er: 1 },
       lib:    { n: '共鸣解放·歌者的三重华彩', ty: 'lib', m: 1100.42, t: .1, ce: 20, cd: 20, tag: ['lib'],
@@ -1558,6 +1558,8 @@ const DEFAULT_TEAM = ['jinhsi', 'zhezhi', 'verina'];
 
 /* 角色定位。一名角色可以出现在多个列表里，这样的角色放哪个位置都行。
    推荐配队：1 号位主 C，2 号位副 C 或辅助，3 号位生存或辅助 */
+/* 高链主C：这些角色平时是副C，到这个链数后站 1 号位、自己是全队伤害最高，且队伍 DPS 不低于他当队友时最强队伍的 80%（按模型算） */
+const MAIN_AT = { ciaccona: 1, qiuyuan: 3, lupa: 3, iuno: 3, chisa: 3, denia: 3, rebecca: 3, lynae: 5, zhezhi: 6, yinlin: 6, roccia: 6, cantarella: 6, lucilla: 6 };
 const ROLES = {
   main: ['hsin', 'lucy', 'xuanling', 'qingxiao', 'jingran', 'suoming', 'aemeath', 'hiyuki', 'sigrika', 'luuk', 'jinhsi', 'camellya', 'xiangli', 'jiyan', 'carlotta', 'zani', 'cartethyia', 'phrolova', 'augusta', 'galbrena', 'changli', 'phoebe', 'brant', 'roverE', 'roverH', 'encore', 'calcharo', 'lingyang', 'chixia'],
   sub: ['zhezhi', 'changli', 'mortefi', 'yinlin', 'sanhua', 'roccia', 'phoebe', 'cantarella', 'brant', 'lupa', 'ciaccona', 'phrolova', 'iuno', 'qiuyuan', 'chisa', 'lynae', 'lucilla', 'denia', 'rebecca', 'suoming', 'roverE', 'roverS', 'roverH', 'danjin', 'encore', 'yangyang', 'aalto', 'chixia', 'jianxin', 'lumi', 'taoqi', 'yuanwu'],
@@ -1729,4 +1731,4 @@ const MATRIX = {
   rules: ['每队 2 分钟，按造成的伤害计分', '同一个角色只能上场 1 次（上面列出的角色 2 次），武器不能在两队之间共用', '每队开打前选 1 种增幅回路，次数不限', '奇点扩张：上场队伍不限，BOSS 打完一轮会以更多血量再来一轮；4 支队伍各拿到 5000 分可以领满星声，累计 58000 分拿称号', '每个 BOSS 抗一种属性，打它时避开对应属性的主力输出', '越往后的轮次，同样的伤害换到的积分越多（每点血量的积分系数第 1 轮 0.000834，第 2 轮 0.00096，第 3 轮起 0.001043）'],
 };
 
-if (typeof module !== 'undefined') module.exports = { CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, ART, VERSION, SIG, MATRIX, WIMG };
+if (typeof module !== 'undefined') module.exports = { CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };
