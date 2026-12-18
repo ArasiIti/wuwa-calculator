@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>鸣潮配队计算器</title>
-<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人；点“推荐配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
+<meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人；点“主流配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环·轮椅轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a1c);--ink:light-dark(#10282a,#e6f0ef);--soft:light-dark(#4d6365,#9db5b5);--field:light-dark(#e4efed,#12292b);--line:light-dark(#b9cecb,#2b4648);--deep:#0b3a3d;--s0:#ff7452;--s1:#79c5ee;--s2:#ecc95c;--btn:light-dark(#fff,#1a3638)}
@@ -18,6 +18,64 @@ select,input,textarea{width:100%;min-height:44px;padding:6px 10px;border:1px sol
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.num{font-variant-numeric:tabular-nums}
 .c0{--c:var(--s0)}.c1{--c:var(--s1)}.c2{--c:var(--s2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 声骸总加成（v3.15） */
+.sbm{gap:8px;margin-bottom:10px}.sbm button{padding:6px 12px;font-size:14px}
+.ch .wide{grid-column:span 2}.gridp .meg .wide{grid-column:span 2}
+.tg{margin-bottom:10px}.tg label{font-size:14px;color:var(--soft)}.gridp .meg .tg input{width:100%;min-height:38px}
+@media(max-width:900px){.ch .wide,.gridp .meg .wide{grid-column:1/-1}.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 矩阵配队·增幅回路（v3.14） */
+.mxbuf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;padding:10px 14px;border-radius:14px;border:2px solid var(--bc);background:color-mix(in srgb,var(--bc) 14%,transparent)}
+.mxbuf small{grid-column:1/-1;font-size:12px;color:var(--soft)}.mxbuf b{font-size:19px;color:var(--bc);white-space:nowrap}.mxbuf span{font-size:13px;color:var(--soft)}
+.mxbuf em{grid-column:1/-1;font-style:normal;font-size:13px}
+.mx-gen{--bc:#e8a53c}.mx-neg{--bc:#b78cf0}.mx-base{--bc:#3fb27f}.mx-tune{--bc:#4fa3e0}
+@media(max-width:700px){.mxbuf{grid-template-columns:minmax(0,1fr)}}
+/* 开局起手（v3.12） */
+.opn{margin:0 0 14px;padding:10px 14px;border-radius:14px;border:1px dashed var(--line);font-size:15px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.opn:empty{display:none}
+.opn>b:first-child{padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px}.opn>span{font-weight:700;border-bottom:3px solid var(--c)}
+.axm{margin-bottom:12px;gap:8px}.axm button{padding:8px 16px}
+#axis.axo #tool,#axis.axo #pal,#axis.axo .ur{display:none!important}
+#steps .ro{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;font-size:15px;background:var(--c);color:#14232a}
+#steps .ro.idle{background:transparent;color:var(--ink);border:1px dashed var(--line)}#steps .ro.op{outline:2px dashed var(--ink);outline-offset:2px}
+/* 武器图标（v3.11） */
+.wic{width:44px;height:44px;border-radius:12px;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.wic .wim{width:100%;height:100%;object-fit:contain}.wic span.wim{width:100%;height:100%;display:grid;place-items:center;font-weight:700;color:#14232a;background:var(--wc)}
+.gridp .own .wi.im{padding:4px}.gridp .own .wi.im img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.mxm .mxw{display:flex;align-items:center;gap:6px}.mxm .mwi{width:28px;height:28px;flex:none;object-fit:contain;border-radius:8px;background:var(--bg)}
+.mxm span.mwi{display:grid;place-items:center;font-size:13px;font-weight:700;color:#14232a;background:var(--wc)}
+/* 我的阵容·配装（v3.10） */
+.gridp .own .meb{width:100%;min-height:32px;padding:4px 6px;font-size:13px;border-radius:10px;flex-direction:row;justify-content:center;gap:4px;color:var(--soft)}
+.gridp .own .meb.has{color:var(--ink);border-color:var(--ink);font-weight:700}
+.gridp .own .meb:disabled{opacity:.45;cursor:not-allowed}
+.gridp .meg{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1fr);gap:18px;animation:fxUp .35s both}
+.gridp .meg>div:first-child .g2{grid-template-columns:minmax(0,1fr)}
+.gridp .meg label select,.gridp .meg label input{width:100%;min-height:38px}
+.gridp .meg .mea{grid-column:1/-1;gap:10px}.gridp .meg .mea button{flex-direction:row;padding:10px 18px}
+@media(max-width:900px){.gridp .meg{grid-template-columns:minmax(0,1fr)}}
+/* 矩阵配队（v3.7） */
+#dtab .mxp{font-size:14px;color:var(--soft);padding:6px 12px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.gridp .mxl{grid-column:1/-1;display:grid;gap:14px}
+.mxt{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--field);display:grid;gap:10px;animation:fxUp .4s both}
+.mxh{display:flex;align-items:center;gap:12px}.mxn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-weight:700;flex:none}
+.mxt .tri{display:flex;gap:6px}.mxt .tri .av{width:52px;height:52px}
+.mxv{margin-left:auto;text-align:right;display:grid}.mxv b{font-size:24px;line-height:1.1}.mxv small{color:var(--soft);font-size:12px}
+.mxm{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mxm li{display:grid;gap:2px;font-size:14px}.mxm li span{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.mxm .up{font-style:normal;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--bg);vertical-align:2px}
+.mxb{margin:0;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mxb .tag{font-weight:700;padding:3px 10px;border-radius:999px;border:1.5px solid var(--ink)}
+.mxo{margin:0;font-size:12px;color:var(--soft)}
+.mxt>button{justify-self:start;flex-direction:row;padding:8px 14px}
+.gridp .mxt>button{display:inline-flex}
+.mxr{border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:14px}.mxr summary{cursor:pointer;font-weight:700;font-size:15px}
+.mxr h4{margin:12px 0 4px;font-size:14px}.mxr ul{margin:0;padding-left:20px;display:grid;gap:3px}.mxr p{margin:4px 0}
+.mxe{font-size:14px;color:var(--soft);align-self:center}.mxh2{font-size:13px;flex-basis:100%;margin-top:-2px}
+.mxs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.mxs>div{border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:grid;gap:2px;background:var(--field)}
+.mxm .nm{display:flex;align-items:center;flex-wrap:wrap;gap:2px}.mxm .nm .up{margin-left:6px}
+.mxm .sigo{font-style:normal;color:#e8a53c}
+.mxs small{color:var(--soft);font-size:12px}.mxs b{font-size:20px}.mxs .ok{color:#3fb27f}.mxs .no{color:#e0605a}
+@media(max-width:700px){.mxs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#mx2mine{justify-self:start}
+@media(max-width:700px){.mxm{grid-template-columns:minmax(0,1fr)}.mxt .tri .av{width:40px;height:40px}.mxv b{font-size:20px}}
 </style></head><body>
 
 <style>
@@ -40,7 +98,7 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 .inf{padding:0 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1;margin-top:-34px;position:relative}
 .inf h2{font:700 clamp(25px,3vw,36px)/1.1 "Songti SC","STSong","Noto Serif SC",SimSun,serif;margin:0}
 .nm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.card .inf .nm .sq{flex:none;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:15px;font-weight:700;padding:4px 12px;min-height:40px;white-space:nowrap}.sq::after{content:" ▾";font-weight:400}
-.wp{display:grid;grid-template-columns:minmax(0,1fr) 5.4em;gap:8px}.wp label{font-size:13px;color:var(--soft);min-width:0}.wp select{width:100%;min-width:0;margin-top:2px;font-size:15px;color:var(--ink);text-overflow:ellipsis}
+.wp{display:grid;grid-template-columns:auto minmax(0,1fr) 5.4em;gap:8px;align-items:end}.wp label{font-size:13px;color:var(--soft);min-width:0}.wp select{width:100%;min-width:0;margin-top:2px;font-size:15px;color:var(--ink);text-overflow:ellipsis}
 @media(max-width:700px){.wp{grid-template-columns:minmax(0,1fr)}}.sqs{grid-column:1/-1;display:grid;gap:8px}.gridp .sqs button{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:12px 14px}.sqs span{font-size:15px;line-height:1.5}.sqs small{display:block}.sqs i{font-style:normal;font-weight:700}
 .tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.tags span{border:1px solid var(--line);border-radius:4px;padding:1px 7px}.tags span:first-child{background:var(--e);border-color:var(--e);color:#14100c}
 .cd{font-size:clamp(26px,3.6vw,42px);font-weight:800;line-height:1;letter-spacing:-.02em}
@@ -57,9 +115,10 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}#wave{height:210px}#share div{padding:0 6px;font-size:13px}}
 </style>
 <header><div class="band">
-  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">推荐配队</button></div></div>
+  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">主流配队</button><button id="mine">我的阵容</button><button id="mx">矩阵配队</button></div></div>
   <div class="head"><div><p>队伍 DPS</p><div id="dps" class="num">0</div></div>
-    <div class="mid"><p id="meta" class="num"></p><div id="share"></div><button id="base">设为对比基准</button></div>
+    <div class="bw"><button id="base" title="把当前队伍设为对比基准">设为对比基准</button></div>
+    <div class="mid" hidden><p id="meta" class="num"></p><div id="share"></div></div>
     <div id="cmp"></div></div>
   <div id="recs"></div>
   <div id="cards"></div>
@@ -76,13 +135,13 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 @media(max-width:600px){.pal{grid-template-columns:minmax(0,1fr)}.pal>b{padding:0}}
 </style>
 <section class="band" id="gear"><h2>角色配装</h2><p class="sub">默认 90 级、技能 10 级、0 链（漂泊者为 6 链）、武器 1 阶，声骸为 5 星满级。链数、武器和阶数在上面的角色卡里也能改。改过的配装会记住，换队和推荐配队都会用它计算。</p><div class="row" id="etab" style="margin-bottom:16px"></div><div id="team"></div></section>
-<section class="band field"><h2>循环轴</h2>
+<section class="band field" id="axis"><h2>循环·轮椅轴</h2>
   <p class="sub">点动作可以移动、删除或改时长；点下面的动作会插到选中动作之后。动作时长按帧数换算，大招时停不计时。换角色或用推荐配队会重新生成默认轴，可以撤销。</p>
   <p style="margin-bottom:14px"><label for="ord" class="row" style="font-size:15px">出手顺序<select id="ord" style="width:auto;max-width:100%"></select></label></p>
   <p id="news" class="sub" hidden><b>站位已调整：</b>现在 1 号位是主力输出，2 号位是副C或辅助，3 号位是生存或辅助。你之前的队伍和配装都已换到新位置。</p>
-  <ul id="warn"></ul><ol id="steps"></ol>
+  <div class="row axm" id="axm" role="group" aria-label="轮椅轴类型"></div><p id="open" class="opn"></p><ul id="warn"></ul><ol id="steps"></ol>
   <div id="tool" class="row"><b id="tname"></b><button id="left">前移</button><button id="right">后移</button><button id="dup">复制</button><button id="del">删除</button><label for="tsec">时长（秒）<input id="tsec" type="number" min="0" max="20" step="0.1" inputmode="decimal"></label></div>
-  <div class="row" style="margin-bottom:12px"><button id="undo">撤销</button><button id="redo">重做</button><button id="reset">恢复默认轴</button></div>
+  <div class="row ur" style="margin-bottom:12px"><button id="undo">撤销</button><button id="redo">重做</button><button id="reset">恢复默认轴</button></div>
   <div id="pal"></div>
 </section>
 <section class="band dark" id="wavebox"><h2>伤害时间轴</h2>
@@ -96,7 +155,7 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 .ch label{font-size:14px;color:var(--soft);display:block}.ch label select,.ch label input{color:var(--ink);font-size:16px;margin-top:2px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ch h3{font-size:16px;margin:16px 0 8px}.pan{background:var(--field);border-radius:6px;padding:10px 12px;margin-top:14px;font-size:15px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.pan span{display:flex;justify-content:space-between}
-#dtab .br{flex-basis:100%;height:0}#dtab [data-f]{min-height:36px;padding:4px 12px;font-size:14px}
+#dtab .br{flex-basis:100%;height:0}#dtab [data-f],#dtab [data-mf]{min-height:36px;padding:4px 12px;font-size:14px}
 #recs .rn{display:block;font-size:12.5px;opacity:.7;margin-top:2px}#recs .mc{display:block;font-size:12px;opacity:.75;font-weight:500}
 .ideal{margin-top:8px}.ideal .hint{margin:0 0 8px;color:var(--soft);font-size:14px}.ideal b{color:var(--ink)}
 .plans{margin:0 0 22px}.plans h3{margin:0 0 4px}.plans .hint{margin:0 0 10px;color:var(--soft);font-size:14px}
@@ -137,7 +196,7 @@ code.f{display:block;background:var(--field);padding:12px;border-radius:6px;font
     <li>动作时长按最早取消帧计算，相当于手法熟练。标“估”的动作没有公开帧数，是估计值；忌炎、相里要、吟霖、漂泊者·湮灭、秋水、卡卡罗、炽霞、鉴心、灯灯、釉瑚、渊武全部是估计，按公开轴的总时长分配。</li>
     <li>“等待”是等冷却和手法损耗的时间，按一轮 25 秒补足。</li>
     <li>协奏能量会检查够不够延奏；共鸣能量和各角色的专属能量大多没有模拟。椿的红椿·蕊按估计的消耗量计算。</li>
-    <li>站位只影响显示和推荐，默认先出 3 号位、再 2 号位，最后主力输出收尾，可以在循环轴里改出手顺序。</li>
+    <li>站位只影响显示和推荐，默认先出 3 号位、再 2 号位，最后主力输出收尾，可以在循环·轮椅轴里改出手顺序。</li>
     <li>弗洛洛离场后，赫卡忒的普攻按每秒一次估计，没有查到准确间隔；她的余响会一直累积，久战时伤害比第三轮更高。</li>
     <li>虚湮效应按实际附加次数叠层（默认 3 层，千咲延奏后 6 层）。尤诺的满月领域按全程站在圈内计算。</li>
     <li>标“3 件＋2 件同属性”的套装，另外两件按自身属性伤害 10% 计算。</li>
@@ -147,7 +206,7 @@ code.f{display:block;background:var(--field);padding:12px;border-radius:6px;font
     <li>心和锁暝同队时按同奏打法，两人各出手两次。心和其他人同队时按电磁模态，此时电磁效应不减层，溢出的层数转成霆心域，由她一次引爆。丽贝卡的大招按提前放烟花计算，机枪只算 4 发。景燃的鬼护按护盾次数叠到 50 层，结果比公开数据高两成左右。</li>
     <li>夏空大招的主音间隔按 3 秒估计，没有查到准确数值。赞妮的余烬层数不会过期。</li>
     <li>推荐配队按“主力输出、副C或辅助、生存或辅助”的站位逐队计算，3 号位固定是能回血的角色，并且主力输出必须是队里伤害最高的人，并去掉冷却或协奏接不上的轴。没有考虑操作难度、生存压力和敌人机制。</li>
-    <li>共鸣链默认 0 链，漂泊者跟剧情送，默认 6 链。每条链的说明是简写；标“没有模拟”的链选了也不会改变结果。椿、琳奈、丽贝卡、清宵的个别链有估计成分。仇远 3 链起默认轴会在大招后放荷蓑出林，再打一轮答剑，结果比公开数据偏高约三成。其他角色改链数不会改循环轴。</li>
+    <li>共鸣链默认 0 链，漂泊者跟剧情送，默认 6 链。每条链的说明是简写；标“没有模拟”的链选了也不会改变结果。椿、琳奈、丽贝卡、清宵的个别链有估计成分。仇远 3 链起默认轴会在大招后放荷蓑出林，再打一轮答剑，结果比公开数据偏高约三成。其他角色改链数不会改循环·轮椅轴。</li>
     <li>武器下拉框按这名角色自己的伤害排序，不是按队伍伤害；辅助角色请以队伍 DPS 为准。比较时所有武器用同一个阶数，没有收录一星和二星武器。西升、东落按平均层数算，受击、闪避触发的武器效果没有算。</li>
     <li>漂泊者·导电在 1 号位时长按超负荷自己输出，其他位置短按给全队加攻击。千声翻涌按一轮打满两套估计。</li>
     <li>协同攻击按每秒命中一次计算；动作伤害按出手瞬间的增益结算。</li></ul></div>
@@ -156,7 +215,7 @@ code.f{display:block;background:var(--field);padding:12px;border-radius:6px;font
     <textarea id="code" rows="3" aria-label="配置代码" placeholder="在这里粘贴配置代码"></textarea>
     <div class="row" style="margin-top:8px"><button id="copy">复制当前配置</button><button id="load">载入</button><span id="msg" role="status" style="font-size:15px"></span></div></div>
 </div></section>
-<footer><div class="band">角色、武器与声骸数据整理自 <a href="https://wiki.biligame.com/wutheringwaves/">鸣潮 BWIKI</a>（2026 年 12 月），动作帧数参考 <a href="https://wuwalab.com">wuwalab</a>。本站与库洛游戏无关，游戏内容版权归其所有。</div></footer>
+<footer><div class="band">本站与库洛游戏无关，游戏内容版权归其所有。</div></footer>
 <style>
 dialog{width:min(860px,calc(100vw - 24px));max-height:min(86vh,760px);border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);--rim:var(--bg)}dialog::backdrop{background:#04181acc}
 .dh{position:sticky;top:0;z-index:2;background:var(--bg);padding:18px 20px 12px;border-bottom:1px solid var(--line)}.dh .row:first-child{justify-content:space-between;margin-bottom:10px}
@@ -204,15 +263,16 @@ header .band{padding-top:clamp(14px,2vw,24px);padding-bottom:16px}
 header .top{margin-bottom:10px}
 .head{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr);gap:10px 28px;align-items:center;padding:14px 22px}
 #dps{font-size:clamp(44px,5.2vw,76px)}
-.head .mid{display:grid;gap:8px;align-content:center}.head .mid #meta{font-size:14px;margin:0}
+.head .mid{display:none!important}
 #share{height:34px}#share div{font-size:14px}
-.head .mid #base{justify-self:start;min-height:34px;padding:4px 14px;font-size:14px}
+.head #base{display:block;min-height:34px;padding:4px 18px;font-size:14px}.head .bw{align-self:center;justify-self:end;padding:0}
 #cmp{margin-top:0;gap:6px}.vs{padding:5px 10px;gap:8px;font-size:14px}.vs .av{width:26px;height:26px;font-size:13px}
 #recs{margin-top:10px;padding-top:8px}#recs p{margin-bottom:6px}
 #recs .row>button{padding:4px 10px;min-height:0}
 #cards{margin-top:10px}
 .inf{gap:6px}.inf .cd{font-size:clamp(30px,2.6vw,40px)}
-@media(max-width:980px){.head{grid-template-columns:auto minmax(0,1fr)}.head #cmp{grid-column:1/-1}}
+@media(max-width:980px){.head{grid-template-columns:auto minmax(0,1fr)}.head #cmp{grid-column:2;grid-row:2}.head .bw{grid-column:1;grid-row:2;justify-self:end}.head>div:first-child{grid-column:1/-1}}
+@media(max-width:600px){.head #cmp,.head .bw,.head>div:first-child{grid-column:1;grid-row:auto}.head .bw{justify-self:start}}
 @media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}}
 
 /* 立绘上的位置标签：加深色底，浅色立绘上也看得清 */
@@ -267,6 +327,41 @@ html.fx7 section.rv.in{opacity:1;transform:none}
 #share .bar div{flex:1 1 0;min-width:4px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--c),#000 22%),var(--c) 55%,color-mix(in srgb,var(--c),#fff 35%));box-shadow:0 0 10px -1px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden;padding:0}
 #share .bar div::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(rgba(255,255,255,.35),transparent);border-radius:99px 99px 0 0}
 @media(max-width:700px){#share .lg{font-size:13px;gap:4px 12px}}
+
+/* 我的阵容 */
+.gridp .own{display:grid;gap:6px;align-content:start}
+.gridp .own>button{width:100%}
+.gridp .own select{width:100%;min-height:34px;padding:2px 8px;font-size:14px;border-radius:10px}
+.gridp .own select:disabled{opacity:.55;cursor:not-allowed}
+.gridp .own:not(.on)>button{filter:grayscale(1);opacity:.5}
+.gridp .own.on>button{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.gridp .own .wi{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font:700 26px/1 "Songti SC","STSong","Noto Serif SC",SimSun,serif;color:#14232a;background:var(--wc);box-shadow:inset 0 -6px 14px rgba(0,0,0,.18)}
+.gridp .own .wn{font-size:14px;line-height:1.3;text-align:center;word-break:break-all}
+.gridp .own small{font-size:12.5px;color:var(--soft)}
+.s5{--wc:linear-gradient(135deg,#ffe08a,#e8a53c)}.s4{--wc:linear-gradient(135deg,#d6b8ff,#9a6ee6)}.s3{--wc:linear-gradient(135deg,#a9d8ff,#5b9fe0)}
+#dtab .rs{margin-left:auto;min-height:36px;padding:4px 14px;font-size:14px;color:light-dark(#b4572e,#ffa07f);border-color:color-mix(in srgb,currentColor 45%,transparent);background:transparent}
+#dtab .rs:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+#dn .cnt{display:inline-block;margin-left:6px;font-weight:700;color:var(--ink)}
+
+/* 可折叠区块（v3.6）：收起时是一组圆角卡片，展开后恢复区块原样 */
+section.fold:not(.open){background:var(--bg)!important;color:var(--ink);padding-block:6px}
+section.fold:not(.open)+section.fold:not(.open){padding-top:0}
+section.fold.open{padding-bottom:clamp(28px,4vw,52px)}
+section.fold:not(.open)>:not(.fold-h){display:none!important}
+section.fold>h2{display:none}
+.fold-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;min-height:0;padding:16px 18px 16px 22px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--field) 55%,var(--bg));color:var(--ink);text-align:left;cursor:pointer;transition:background .25s,border-color .25s,transform .25s,box-shadow .25s}
+.fold-h .ft{display:grid;gap:3px;min-width:0}
+.fold-h b{font-size:clamp(17px,1.6vw,20px);font-weight:800;letter-spacing:.02em}
+.fold-h small{font-size:13.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-h i{flex:none;font-style:normal;font-size:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 8%,transparent);transition:background .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.fold-h i::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-2px) rotate(45deg)}
+@media (hover:hover){.fold-h:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent);transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(0,0,0,.6)}.fold-h:hover i{background:color-mix(in srgb,var(--ink) 15%,transparent)}}
+section.fold.open .fold-h{background:none;border-color:transparent;padding:4px 0 10px;margin-bottom:6px;border-radius:0;box-shadow:none;transform:none}
+section.fold.open .fold-h b{font-size:clamp(22px,2.4vw,30px)}
+section.fold.open .fold-h i{transform:rotate(180deg)}
+section.fold.open>:not(.fold-h){animation:fxUp .4s cubic-bezier(.2,.8,.2,1) both}
+.dark.fold.open .fold-h{color:#eef6f4}.dark.fold.open .fold-h small{color:#a9cbc7}.dark.fold.open .fold-h i{background:rgba(255,255,255,.12)}.dark.fold.open .fold-h i::after{border-color:#eef6f4}
+@media(max-width:600px){.fold-h{padding:14px 14px 14px 16px}.fold-h small{white-space:normal}}
 </style>
 <script src="data.js"></script><script src="chains.js"></script><script src="engine.js"></script><script src="recs.js"></script><script src="app.js"></script>
 </body></html>

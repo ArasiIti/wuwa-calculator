@@ -19,7 +19,7 @@
         和游戏内挑战计时一致。帧数参考 wuwalab.com；标了 est 的没查到帧数，是估计值
    - ce：这个动作回复的协奏能量，攒满 100 才能延奏
    =========================================================== */
-const VERSION = '2.2';
+const VERSION = '2.4';
 
 /* 增益：to = self 自己 / team 全队 / next 下一位登场角色
    d 持续秒数，max 最大层数，leave 换人即失效，cond = on 仅在场 / off 仅不在场 */
@@ -1338,7 +1338,10 @@ const WEAPONS = {
   '千般渡': { type: '长刃', atk: 412, sub: { hp: .722 }, mods: { all: .12 },
     on: { shield: [{ id: 'chengtian', n: '千般渡·承天', to: 'self', d: 7, max: 6, mods: { cd: .04 } }, { id: 'chengtian2', n: '千般渡·重击暴击', to: 'self', d: 7, afterMax: 'chengtian', mods: { 'crty:heavy': .12 } }, { id: 'chengtian3', n: '千般渡·无视防御', to: 'self', d: 2, mods: { 'ign:heavy': .3 } }] } },
   '天之苍苍': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { hvAdd: [{ id: 'cangcang', n: '天之苍苍', to: 'self', d: 8, mods: { 'dpty:heavy': .36, 'ign:heavy': .12 } }] } },
-  '栖霞饮露': { type: '音感仪', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { hp: .12 }, on: { outro: [{ id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 24, mods: { atk: .2 } }] } },
+  '栖霞饮露': { type: '音感仪', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { hp: .12 }, /* 自己附加霜渐得【染雪色】、自己治疗得【生漪】，各 6 秒；两个同时持有时全队攻击 +20%。在场时两样都做过，下次延奏技能再给 6 秒 */
+    on: { chAdd: [{ id: 'qixia_f', n: '染雪色', to: 'self', d: 6, mods: {} }, { id: 'qixia_c', n: '附加过霜渐', to: 'self', d: 999, mods: {} }, { id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 6, mods: { atk: .2 }, all: ['qixia_f', 'qixia_h'] }],
+      heal: [{ id: 'qixia_h', n: '生漪', to: 'self', d: 6, mods: {} }, { id: 'qixia_hm', n: '造成过治疗', to: 'self', d: 999, mods: {} }, { id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 6, mods: { atk: .2 }, all: ['qixia_f', 'qixia_h'] }],
+      outro: [{ id: 'qixia', n: '栖霞饮露·全队攻击', to: 'team', d: 6, mods: { atk: .2 }, all: ['qixia_c', 'qixia_hm'], eat: 1 }] } },
   '沉冥': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
     on: { unison: [{ id: 'chenming', n: '沉冥·导电', to: 'self', d: 30, mods: { 'el:导电': .3 } }], lowCon: [{ id: 'chenming2', n: '沉冥·怅念', to: 'self', d: 14, leave: 1, mods: { 'el:导电': .4 } }] } },
   '玉阙玄华': { type: '音感仪', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { resp: [YUQUE], flAdd: [YUQUE, { id: 'yuque2', n: '玉阙玄华·电磁加深', to: 'team', d: 30, mods: { 'dpst:fl': .3 } }] } },
@@ -1468,6 +1471,8 @@ const SETS = {
   '奔狼燎原之焰': { mods: { 'el:热熔': .1 }, on: { lib: [{ id: 'benlang', n: '奔狼燎原', to: 'team', d: 35, mods: { 'el:热熔': .15 } }, { id: 'benlang2', n: '奔狼·解放', to: 'self', d: 35, mods: { 'ty:lib': .2 } }] } },
   '碎梦亡鬼之魇': { pair: 2, one: 1, mods: {}, on: { hack: [{ id: 'suimeng', n: '碎梦亡鬼之魇', to: 'self', d: 15, mods: { 'ty:basic': .35, 'ty:heavy': .35 } }] } },
   '剪心辑梦之影': { mods: { atk: .1 }, on: { shift: [{ id: 'jianxin', n: '剪心辑梦·谐度增幅', to: 'team', d: 30, mods: { tbb: .2 } }] } },
+  /* 高天共奏之曲：2 件共鸣效率 +10%；5 件协同攻击伤害 +80%，协同攻击命中且暴击时登场角色攻击 +20%（4 秒） */
+  '高天共奏之曲': { mods: { er: .1, co: .8 }, coAtk: .2 },
   '清邪荡煞之心': { mods: { 'el:气动': .1 }, on: { shift: [{ id: 'qingxie', n: '清邪荡煞之心', to: 'self', d: 15, mods: { cd: .2, 'el:气动': .3 } }] } },
   '冥途夜行之灯': { mods: { hp: .1 }, on: { shield: [{ id: 'mingtu', n: '冥途夜行·暴击', to: 'self', d: 5, max: 4, mods: { cr: .05 } }, { id: 'mingtu2', n: '冥途夜行·热熔', to: 'self', d: 5, afterMax: 'mingtu', mods: { 'el:热熔': .15 } }] } },
   '羽落空尘之歌': { mods: { er: .1 }, on: { hvAdd: [{ id: 'yuluo', n: '玄翎之羽', to: 'self', d: 15, mods: { cr: .2, 'ty:heavy': .35 } }], chAdd: [{ id: 'yuluo2', n: '重明之羽', to: 'team', d: 10, byEr: ['atk', 0, .1, .25], mods: { atk: 0 } }] } },
@@ -1686,4 +1691,42 @@ const IDEAL = {
 };
 for (const k in IDEAL) CHARS[k].ideal = IDEAL[k];
 
-if (typeof module !== 'undefined') module.exports = { CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, ART, VERSION, SIG };
+/* 有图标的武器（图片在 wpn/ 文件夹，文件名就是武器名） */
+const WIMG = new Set(["万物持存的注释", "不屈命定之冠", "不归孤军", "不灭航路", "东落", "云琅", "今州守望", "停驻之烟", "光影双生", "凋亡频移", "凌空", "千古洑流", "千般渡", "华彩乐段", "叙别的罗曼史", "呼啸重音", "和光回唱", "大海的馈赠", "天之苍苍", "奇幻变奏", "奔雷", "存帧", "安魂", "宙算仪轨", "容赦的沉思录", "尘云旋臂", "幽冥的忘忧章", "异响空灵", "异度", "心之锚", "悖论喷流", "悲喜剧", "掣傀之手", "擎渊怒涛", "无眠烈火", "时和岁稔", "昙切", "星序协响", "昭日译注", "曜光", "林间的咏叹调", "栖霞饮露", "核熔星盘", "死与舞", "永夜长明", "永续坍缩", "永远的启明星", "沉冥", "浩境粼光", "海的呢喃", "清音", "渊海回声", "源能机锋", "溢彩荧辉", "漪澜浮录", "灼霜", "焰光裁定", "焰痕", "玉阙玄华", "玻色星仪", "琼枝冰绡", "白昼之脊", "相位涟漪", "瞬斩刀-18型", "碎骨", "穿击枪-26型", "纹秋", "翼锋", "脉冲协臂", "苍鳞千嶂", "虚饰的华尔兹", "蜃影", "血誓盟约", "行进序曲", "袍泽之固", "裁春", "裁竹", "西升", "诸方玄枢", "赝作的矮星", "赫奕流明", "酩酊的英雄志", "重破刃-41型", "金掌", "金穹", "钢影拳-21丁型", "镭射切变", "阳焰", "风流的寓言诗", "飞景", "飞逝", "驭冕铸雷之权", "骇行", "鸣动仪-25型"]);
+
+/* 终焉矩阵本期规则（每期都会换，换期后改这里）。数字整理自游戏公告和攻略站，只用数字和事实 */
+const MATRIX = {
+  name: '险境强袭', ver: '3.8', end: '2026 年 12 月 22 日 03:59（服务器时间）',
+  /* 四种增幅回路，每队选一种，次数不限 */
+  buffs: {
+    gen: { n: '通用强化', d: '敌人受到最终伤害 +20%，受到共鸣解放最终伤害再 +20%' },
+    neg: { n: '异常效应强化', d: '角色附加异常效应时，目标受到最终伤害 +25%（30 秒）；霜渐效应最终伤害 +80%' },
+    base: { n: '基础伤害强化', d: '获得护盾时最终伤害 +25%（2 秒）；声骸技能最终伤害 +65%；响应同奏时最终伤害 +55%（30 秒）' },
+    tune: { n: '谐度破坏强化', d: '附加谐度·偏移时全队最终伤害 +25%（30 秒）；造成震谐伤害后最终伤害 +30%（30 秒）' },
+  },
+  /* 本期强化共鸣者：fin 是自身最终伤害；team 是放共鸣解放后给全队的加成（按常驻算） */
+  boost: {
+    jinhsi: { fin: .25 }, changli: { fin: .25 }, jiyan: { fin: .25 }, xiangli: { fin: .25 }, camellya: { fin: .25 }, carlotta: { fin: .25 }, brant: { fin: .25 }, cantarella: { fin: .25 },
+    zhezhi: { fin: .2, team: { 'ty:skill': .3 }, t: '全队共鸣技能伤害 +30%' }, yinlin: { fin: .2, team: { 'ty:lib': .3 }, t: '全队共鸣解放伤害 +30%' },
+    roccia: { fin: .25, team: { 'el:湮灭': .3 }, t: '全队湮灭伤害 +30%' }, phoebe: { fin: .25, team: { 'el:衍射': .3 }, t: '全队衍射伤害 +30%' },
+  },
+  /* 可以上场 2 次的角色（其他角色 1 次）；武器不能在两队之间共用 */
+  /* 本期洛瑟菈临时 +1 点体力，莉莉、穗穗、莫宁 2 点（玩家确认）；守岸人、维里奈、白芷为通用辅助 */
+  vigor2: ['lucilla', 'lily', 'suisui', 'mornye', 'shorekeeper', 'verina', 'baizhi'],
+  bosses: [
+    { n: '飞廉之猩', res: '气动', t: '奇点扩张里受到伤害 -20%；每次谐度破坏后受到伤害 +12.5%，最多 4 层', fit: 'tune', dr: .2, tb: .25 },
+    { n: '达妮娅', res: '热熔', t: '受到异常效应伤害 +25%', fit: 'neg', stUp: .25 },
+    { n: '无冠者', res: '湮灭', t: '适合同奏队', fit: 'base' },
+    { n: '辛吉勒姆', res: '衍射', t: '被声骸技能命中后受到伤害提升', fit: 'base' },
+    { n: '矩阵奇藏', res: '', t: '没有抗性，伤害积分 ×1.1，击杀另加积分' },
+  ],
+  /* 奇点扩张血量和积分（社区整理的暂定数据，来源 KazamiSora/wuwa-matrix-planner，MIT）：
+     第 1、2 轮固定；第 3 轮起普通 BOSS 基础血量 19388951，第 4 轮起每只 BOSS 比上一只多 5%（跨轮累加）；
+     积分 = 打掉的血量 × 系数（每只 BOSS 取整），矩阵奇藏击杀另加 1000 分 */
+  /* BOSS 等级：第一轮 100 级，第二轮 110 级，第三轮起 120 级（玩家确认） */
+  lv: [100, 110, 120],
+  score: { hp: [[5612519, 6173771], [9541514, 12756094]], base: 19388951, step: .05, coef: [[.000834, .000918], [.00096, .001055], [.001043, .001147]], kill: 1000, res: 40, gap: 3, five: 5000, need: 4, tiers: [12000, 16000, 21000, 29000, 37000, 45000, 58000] },
+  rules: ['每队 2 分钟，按造成的伤害计分', '同一个角色只能上场 1 次（上面列出的角色 2 次），武器不能在两队之间共用', '每队开打前选 1 种增幅回路，次数不限', '奇点扩张：上场队伍不限，BOSS 打完一轮会以更多血量再来一轮；4 支队伍各拿到 5000 分可以领满星声，累计 58000 分拿称号', '每个 BOSS 抗一种属性，打它时避开对应属性的主力输出', '越往后的轮次，同样的伤害换到的积分越多（每点血量的积分系数第 1 轮 0.000834，第 2 轮 0.00096，第 3 轮起 0.001043）'],
+};
+
+if (typeof module !== 'undefined') module.exports = { CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, ART, VERSION, SIG, MATRIX, WIMG };

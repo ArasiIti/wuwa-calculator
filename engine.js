@@ -37,6 +37,10 @@ const Engine = (() => {
   function panel(id, g) {
     const c = resolve(id, g.seq), w = D.WEAPONS[g.weapon], rk = 1 + .25 * ((g.rank || 1) - 1), M = D.MAIN, s = g.s, m = {};
     add(m, c.node); add(m, c.passive); add(m, w.sub); add(m, w.mods, rk); add(m, D.SETS[g.set].mods); if (D.SETS[g.set].pair) add(m, { ['el:' + c.el]: .1 * D.SETS[g.set].pair }); add(m, D.SETS[g.set].only?.[id] || {}); add(m, D.ECHOES[g.echo].mods || {}); add(m, D.ECHOES[g.echo].extra?.[id] || {});
+    if (g.smode === 'tot' && g.tot) { /* 直接填游戏里“声骸属性总览”的总加成：已包含主词条、副词条和固定数值 */
+      /* 游戏里的攻击、生命是数值（百分比已按角色＋武器的基础值换算进去）；四种伤害加成分开列 */
+      const t = g.tot; add(m, { cr: (t.cr || 0) / 100, cd: (t.cd || 0) / 100, er: (t.er || 0) / 100, ['el:' + c.el]: (t.el || 0) / 100, 'ty:basic': (t.basic || 0) / 100, 'ty:heavy': (t.heavy || 0) / 100, 'ty:skill': (t.skill || 0) / 100, 'ty:lib': (t.lib || 0) / 100 });
+      m.cr += .05; m.cd += 1.5; m.er = (m.er || 0) + 1; return { m, bAtk: c.atk + w.atk, fAtk: t.atkv || 0, bHp: c.hp, fHp: t.hpv || 0, bDef: c.def }; }
     const four = g.lay === '44111'; /* 44111：两个 4 费、三个 1 费；43311：一个 4 费、两个 3 费、两个 1 费 */
     for (const [p, x] of four ? [[M.c4[g.c4][1], 1], [M.c4[g.c4b || g.c4][1], 1], [M.c1[g.c1][1], 1.5]] : [[M.c4[g.c4][1], 1], [M.c3[g.c3a][1], 1], [M.c3[g.c3b][1], 1], [M.c1[g.c1][1], 1]])
       for (const k in p) add(m, { [k === 'EL' ? 'el:' + c.el : k]: p[k] * x });
@@ -50,7 +54,7 @@ const Engine = (() => {
   const ST = { fz: { el: '衍射', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 3000 + 2439 * (n - 1) : 24951 + 8317 * (Math.min(13, n) - 10) }, er: { el: '气动', cap: 3, mv: n => n <= 0 ? 0 : n === 1 ? 4500 : 11250 * (Math.min(12, n) - 1) }, fb: { el: '热熔', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 8400 + 6829.2 * (n - 1) : 69863 + 23287.7 * (Math.min(13, n) - 10) }, fl: { el: '导电', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 5000 + 4065 * (n - 1) : 41585 + 13862 * (Math.min(16, n) - 10) } }, LV90 = 3674, TUNE90 = 716.22, BOSS = 14, CHAFE = { 10: 20377, 13: 40753 };
 
   function run(cfg, opt = {}) {
-    const LOOPS = 3, team = cfg.team, CH = {}, SQ = {}; team.forEach((id, i) => { SQ[id] = cfg.gear[i].seq || 0; CH[id] = resolve(id, SQ[id]); }); const P = team.map((id, i) => panel(id, cfg.gear[i]));
+    const LOOPS = opt.open ? 1 : 3, team = cfg.team, CH = {}, SQ = {}; team.forEach((id, i) => { SQ[id] = cfg.gear[i].seq || 0; CH[id] = resolve(id, SQ[id]); }); const P = team.map((id, i) => panel(id, cfg.gear[i]));
     const enemy = cfg.enemy, steps = cfg.steps.filter(x => CH[team[x.s]] && CH[team[x.s]].acts[x.a]);
     const buffs = new Map(), effects = [], warn = new Map(), log = [], hits = [], open = new Map();
     const flame = [0, 0, 0], con = [0, 0, 0], uni = { on: 0, next: -1 }, st = { fz: { n: 0, next: 0, o: 0 }, er: { n: 0, next: 0, o: 0, until: 0 }, fl: { n: 0, next: 0, o: 0, rage: 0, heart: 0, who: new Set() }, fb: { n: 0, o: 0, trail: 0, who: new Set() } }, aem = team.indexOf('aemeath'), leifa = { until: -1, n: 0 }, hsin = team.includes('suoming') ? -1 : team.indexOf('hsin'), zani = team.indexOf('zani'), blaze = { v: 0, ember: 0, max: 100 }, hunt = { until: -1, n: 0, o: -1 }, fus = SQ.lupa >= 3 ? 3 : team.filter(x => CH[x].el === '热熔').length, cam = [0, 1, 2].map(() => ({ pis: 0, bud: 0, on: 0, used: 0 })), feather = [0, 1, 2].map(() => ({ n: 0, clear: 0 })), cds = {}, snare = { o: -1, until: -1, next: 0 };
@@ -60,6 +64,9 @@ const Engine = (() => {
     const tuners = team.filter(id => CH[id].tune && !CH[id].hack && !fbOwn(id)), shifters = team.some(id => CH[id].shifts && !fbOwn(id)), hiyuki = team.includes('hiyuki');
     const strain = ['luuk', 'qingxiao', 'denia'].some(k => team.includes(k)) && !team.includes('aemeath') && !fbm; /* 集谐队；其余按震谐 */
     const hack = !strain && !team.includes('aemeath') && team.some(k => CH[k].hack), uniOn = [-1, -1, -1]; /* 骇破队 */
+    /* 终焉矩阵：cfg.mx 给出本期强化共鸣者；一次模拟同时算出四种增幅回路的伤害 */
+    const coT = [-1e9, -1e9, -1e9]; /* 最近一次协同攻击的时间（高天共奏之曲） */
+    const MX = cfg.mx || null, mxT = { gen: 0, neg: 0, base: 0, tune: 0, none: 0 }, mxEl = {}, mxSt = { v: 0 }, mxAt = { neg: -1e9, sh: -1e9, shift: -1e9, rup: [-1e9, -1e9, -1e9] };
     const hv = { n: 0, until: -1 }, xuan = team.indexOf('xuanling'), vow = { next: 0, wind: 0 }, lock = { n: 1 }, LOCK = SQ.qingxiao >= 2 ? 25 : 15, wce = {}, jing = team.indexOf('jingran'), ghost = { n: 25, on: 0, focus: 1 }, mist = { on: 0, o: -1 };
     const tn = { trail: 0, free: 0, strain: 0 }, film = { n: 0, o: -1 }, rust = new Set(SQ.hiyuki >= 3 ? ['*'] : []), words = new Set(), sun = team.map(() => ({ names: new Set(), v: 0, gift: 0 }));
     const inc = { v: 0, last: {}, fast: -1 }, incAt = [], hasJ = team.includes('jinhsi');
@@ -82,6 +89,7 @@ const Engine = (() => {
       if (b.afterMax) { const o = buffs.get(b.afterMax + '|' + owner + '|' + owner); if (!o || o.until <= t + EPS || o.st < (o.b.max || 1)) return; }
       if (b.unless) { const o = buffs.get(b.unless + '|' + owner + '|' + owner); if (o && o.until > t + EPS) return; }
       if (b.after) { const o = buffs.get(b.after + '|' + owner + '|' + owner); if (!o || o.until <= t + EPS) return; }
+      if (b.all) { if (b.all.some(id => { const o = buffs.get(id + '|' + owner + '|' + owner); return !o || o.until <= t + EPS; })) return; if (b.eat) b.all.forEach(id => buffs.delete(id + '|' + owner + '|' + owner)); } /* 几个效果同时持有才生效；eat：生效后清掉 */
       if (b.need) { const k = b.need + '|' + owner + '|' + owner, o = buffs.get(k); if (!o || o.until <= t + EPS || o.st < (o.b.max || 1)) return; buffs.delete(k); closeLane(k, t); }
       if (b.to === 'next') pending.push({ b, owner, rk }); else put(b, owner, b.to === 'team' ? 'team' : owner, rk);
     }
@@ -94,6 +102,8 @@ const Engine = (() => {
       }
       /* 能响应同奏的角色：莉莉·斑白眠梦每层同奏增益加攻击（按游戏文本）；茜染怀想之花再加 15% 攻击 */
       if (CH[team[i]].resp && (m['fin@tz'] || m['atk@tz'] || m['atk@uni'])) { let n = 0; for (const x of buffs.values()) if (x.b.id === 'tongzou' && x.target === i && x.until > at + EPS) n = Math.max(n, x.st); m.fin = (m.fin || 0) + (m['fin@tz'] || 0) * Math.min(4, n); m.atk = (m.atk || 0) + (m['atk@tz'] || 0) * Math.min(4, n) + (m['atk@uni'] || 0); }
+      if (MX?.boost) for (const id of team) { const q = MX.boost[id]?.team; if (q) add(m, q); } /* 矩阵强化共鸣者给全队的加成，按常驻算 */
+      if (i === cur) for (let k = 0; k < team.length; k++) { const q = D.SETS[cfg.gear[k].set].coAtk; if (q && at - coT[k] <= 4) { add(m, { atk: q }); break; } } /* 高天共奏之曲：协同攻击后 4 秒内登场角色攻击提升 */
       const w = D.WEAPONS[cfg.gear[i].weapon];
       if (w.feather) add(m, { 'ty:skill': w.feather * feather[i].n * rank(i) });
       if (domain && domain.until > at + EPS) {
@@ -125,10 +135,20 @@ const Engine = (() => {
     const give0 = (id, b) => give(b, team.indexOf(id));
     const teamId = id => { for (const b of buffs.values()) if (b.b.id === id && b.until > t + EPS) return 1; return 0; };
     const teamHas = k => { for (const b of buffs.values()) if (b.b[k] && b.until > t + EPS) return 1; return 0; };
+    const KEL = { fz: '衍射', er: '气动', fl: '导电', fb: '热熔', ch: '冷凝' };
+    function H(h, kind, ty, el) {
+      hits.push(h); if (!MX) return; const at = h.at + start, id = team[h.i], b = 1 + (MX.boost?.[id]?.fin || 0); let tz = 0;
+      if (CH[id].resp) for (const x of buffs.values()) if (x.b.id === 'tongzou' && x.target === h.i && x.until > at - EPS) { tz = 1; break; }
+      const v = h.v * b; mxT.none += v; const e = KEL[kind] || el || '物理'; mxEl[e] = (mxEl[e] || 0) + v; if (KEL[kind]) mxSt.v += v;
+      mxT.gen += v * (1.2 + (ty === 'lib' ? .2 : 0));
+      mxT.neg += v * (1 + (at - mxAt.neg <= 30 ? .25 : 0) + (kind === 'ch' ? .8 : 0));
+      mxT.base += v * (1 + (kind === 'dmg' && ty === 'echo' ? .65 : 0) + (at - mxAt.sh <= 2 ? .25 : 0) + (tz ? .55 : 0));
+      mxT.tune += v * (1 + (at - mxAt.shift <= 30 ? .25 : 0) + (at - mxAt.rup[h.i] <= 30 ? .3 : 0));
+    }
     /* 异常伤害：算在最后叠层的人头上 */
     function statusHit(k, at, n, who) {
       const S = ST[k], m = mods(who, at), deep = 1 + (m['dpst:' + k] || 0), res = resMult((enemy.res[S.el] ?? 10) / 100 - (m['res:' + S.el] || 0)), df = defMult(90, enemy.lv, m.ignst, m.dr);
-      if (rec) hits.push({ i: who, n: k === 'fz' ? '光噪效应' : '风蚀效应', v: LV90 * S.mv(n) / 1e4 * deep * res * df, at: at - start, step: -1, z: {} });
+      if (rec) H({ i: who, n: k === 'fz' ? '光噪效应' : '风蚀效应', v: LV90 * S.mv(n) / 1e4 * deep * res * df, at: at - start, step: -1, z: {} }, k);
     }
     const capAdd = k => k === 'fz' ? (teamHas('capUp') || teamHas('capUp2') ? 3 : 0) : 3 * (teamHas('capUp') + teamHas('capUp2') + (k === 'er' ? teamHas('capUp3') + teamHas('capUp4') : 0));
     /* 导电漂泊者的电髓：附加异常效应后换成全伤害加深 */
@@ -136,11 +156,11 @@ const Engine = (() => {
       for (const [k, b] of buffs) if (b.b.id === 'diansui' && b.target === who && b.until > t + EPS) { buffs.delete(k); put({ id: 'diansui2', n: '电髓·全伤害加深', to: 'self', d: 14, leave: 1, mods: { dp: .25 } }, b.owner, who, 1); } }
     /* 电磁效应：每 3 秒结算一次并减半；溢出的层数变成电磁爆发，加进下一次结算。心在电磁模态时不减层，爆发转成她的霆心域 */
     function flareHit(at, who, mv, name) {
-      const m = mods(who, at); mv *= (1 + (m['dpst:fl'] || 0)) * (hsin >= 0 && SQ.hsin >= 6 ? 2.04 : 1); if (rec) hits.push({ i: who, n: name, v: LV90 * mv / 1e4 * resMult((enemy.res.导电 ?? 10) / 100 - (m['res:导电'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: at - start, step: -1, z: {} });
+      const m = mods(who, at); mv *= (1 + (m['dpst:fl'] || 0)) * (hsin >= 0 && SQ.hsin >= 6 ? 2.04 : 1); if (rec) H({ i: who, n: name, v: LV90 * mv / 1e4 * resMult((enemy.res.导电 ?? 10) / 100 - (m['res:导电'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: at - start, step: -1, z: {} }, 'fl');
     }
     function fbHit(who, mv, name) {
       const m = mods(who, t), cr = aem >= 0 && fbm && SQ.aemeath >= 6 ? 2.4 : 1;
-      if (rec) hits.push({ i: who, n: name, v: cr * LV90 * mv / 1e4 * (1 + (m['dpst:fb'] || 0)) * resMult((enemy.res.热熔 ?? 10) / 100 - (m['res:热熔'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: t - start, step: -1, z: {} });
+      if (rec) H({ i: who, n: name, v: cr * LV90 * mv / 1e4 * (1 + (m['dpst:fb'] || 0)) * resMult((enemy.res.热熔 ?? 10) / 100 - (m['res:热熔'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: t - start, step: -1, z: {} }, 'fb');
     }
     /* 聚爆效应：叠满层数上限时爆炸并清空；每次附加给爱弥斯 1 层聚爆轨迹 */
     function fusion(n, who) {
@@ -155,16 +175,16 @@ const Engine = (() => {
     }
     function inflict(k, n, who, at) {
       const s = st[k], g = cfg.gear[who], fireAdd = on => { (D.WEAPONS[g.weapon].on?.[on] || []).forEach(b => give(b, who, rank(who))); (D.SETS[g.set].on?.[on] || []).forEach(b => give(b, who)); const es = D.ECHOES[g.echo].self; if (es?.on.includes(on)) give(es.b, who); };
-      fireAdd(k + 'Add'); thread(who); marrow(who); if (k === 'fl') return flare(n, who, at); if (k === 'fb') return fusion(n, who);
+      mxAt.neg = at; fireAdd(k + 'Add'); thread(who); marrow(who); if (k === 'fl') return flare(n, who, at); if (k === 'fb') return fusion(n, who);
       if (k === 'fz' && zani >= 0) { statusHit('fz', at, n, who); blaze.ember = Math.min(60, blaze.ember + n); blaze.v = Math.min(blaze.max, blaze.v + 5 * n); return; }
       if (s.n <= 0) s.next = at + 3; s.n = Math.min(ST[k].cap + capAdd(k), s.n + n); s.o = who; if (k === 'er') s.until = at + 15;
     }
     /* 霜渐效应：绯雪在队时变成霜冻，每次附加都按层数上限结算；洛瑟菈的胶卷会跟着多附加 2 次 */
     function frost(n, who, dt, chain) {
       const g = cfg.gear[who], on = D.WEAPONS[g.weapon].on?.chAdd || [], so = D.SETS[g.set].on?.chAdd || [];
-      on.forEach(b => give(b, who, rank(who))); so.forEach(b => give(b, who)); thread(who); marrow(who);
+      mxAt.neg = t; on.forEach(b => give(b, who, rank(who))); so.forEach(b => give(b, who)); thread(who); marrow(who);
       if (!hiyuki) return; rust.add(team[who]); const self = team[who] === 'hiyuki', mv = CHAFE[teamHas('capUp') || teamHas('capUp2') ? 13 : 10];
-      const last = SQ.hiyuki >= 6 && rust.size > 2 ? 1.25 : 1, one = v => { const m = mods(who, t); if (rec) hits.push({ i: who, n: '霜冻效应', v: last * LV90 * v / 1e4 * (1 + (m['dpst:ch'] || 0)) * resMult((enemy.res.冷凝 ?? 10) / 100 - (m['res:冷凝'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: t - start, step: -1, z: {} }); };
+      const last = SQ.hiyuki >= 6 && rust.size > 2 ? 1.25 : 1, one = v => { const m = mods(who, t); if (rec) H({ i: who, n: '霜冻效应', v: last * LV90 * v / 1e4 * (1 + (m['dpst:ch'] || 0)) * resMult((enemy.res.冷凝 ?? 10) / 100 - (m['res:冷凝'] || 0)) * defMult(90, enemy.lv, m.ignst, m.dr), at: t - start, step: -1, z: {} }, 'ch'); };
       for (let k = 0; k < n; k++) { one(mv); if ((self || SQ.hiyuki >= 6) && rust.size > 1) one(SQ.hiyuki >= 3 ? 59976 : 10200); }
       if (!chain && film.n > 0 && who !== film.o) { const q = Math.min(film.n, n, 1 + Math.floor(dt / .5)); film.n -= q; if (q) frost(2 * q, film.o, 0, 1); }
     }
@@ -172,7 +192,7 @@ const Engine = (() => {
     function tuneHit(i, el, mv, name, k = 1) {
       if (team[i] === 'aemeath' && SQ.aemeath >= 6 && name !== '谐度破坏') k *= 2.4; /* 80% 暴击、275% 暴伤 */
       const m = mods(i, t), v = TUNE90 * mv / 100 * k * BOSS * (1 + (m.tbb || 0)) * resMult((enemy.res[el] ?? 10) / 100 - (m['res:' + el] || 0)) * defMult(90, enemy.lv, m.ign, m.dr);
-      if (rec) hits.push({ i, n: name, v, at: t - start, step: -1, z: {} });
+      if (name !== '谐度破坏' && !strain && !hack) mxAt.rup[i] = t; /* +30% 只认震谐伤害（玩家实测：露西丽贝卡队吃不到） */ if (rec) H({ i, n: name, v, at: t - start, step: -1, z: {} }, 'tune', undefined, el);
     }
     function mark(k) { const c = CH[team[k]]; if (!c.mark) return; const er = mods(k, t).er - 1; put({ ...c.mark, d: SQ.mornye >= 1 ? 20 : c.mark.d, mods: { all: Math.max(0, Math.min(.4, er * .25)), ...(SQ.mornye >= 2 ? { cd: Math.max(0, Math.min(.32, er * .2)) } : {}) } }, k, 'team', 1); }
     function tuneBreak(i) {
@@ -191,13 +211,14 @@ const Engine = (() => {
     /* 虚湮效应：每层降低目标 2% 防御，默认 3 层，千咲延奏后 6 层 */
     function havoc(n, who) {
       const g = cfg.gear[who]; (D.WEAPONS[g.weapon].on?.hvAdd || []).forEach(b => give(b, who, rank(who))); (D.SETS[g.set].on?.hvAdd || []).forEach(b => give(b, who));
-      rust.add(team[who]); hv.n = Math.min(3 + (teamHas('capUp') ? 3 : 0) + (teamHas('capUp5') ? 3 : 0), (hv.until > t ? hv.n : 0) + n); hv.until = t + 15; thread(who); marrow(who);
+      mxAt.neg = t; rust.add(team[who]); hv.n = Math.min(3 + (teamHas('capUp') ? 3 : 0) + (teamHas('capUp5') ? 3 : 0), (hv.until > t ? hv.n : 0) + n); hv.until = t + 15; thread(who); marrow(who);
       if (xuan >= 0) { const c = CH.xuanling; if (who !== xuan && teamId('ygong0')) put({ id: 'ygong2', n: '移宫换羽', to: 'self', d: 20, mods: { 'dpel:湮灭': .2 } }, xuan, who, 1); if (t >= vow.next - EPS) { vow.next = t + 1; put(c.vow, xuan, xuan, 1); vow.wind = Math.min(6, vow.wind + 1); } }
     }
     /* 虚无绞痕：目标受击时每 2 秒附加一层虚湮效应 */
     function bane() { if (snare.until < t - EPS || t < snare.next - EPS) return; snare.next = t + (SQ.chisa >= 4 ? 1 : 2); havoc(1, snare.o); }
     /* 护盾：每次获得护盾触发套装、武器和满月领域 */
     function shield(i, n) {
+      mxAt.sh = t;
       if (jing >= 0) { ghost.n = Math.min(50, ghost.n + (i === jing ? n : 2 * n + (ghost.focus ? 15 : 0))); if (i !== jing) ghost.focus = 0; }
       const g = cfg.gear[i], w = D.WEAPONS[g.weapon].on?.shield || [], s = D.SETS[g.set].on?.shield || [];
       w.forEach(b => give({ ...b, n2: n }, i, rank(i))); s.forEach(b => give({ ...b, n2: n }, i));
@@ -222,12 +243,12 @@ const Engine = (() => {
       if (!mult) return 0;
       const c = CH[team[i]], m = mods(i, at), el = a.el || c.el; add(m, extra || {});
       const ty = a.ty || 'echo', base = stat(P[i], m, a.base || 'atk');
-      const bonus = 1 + (m.all || 0) + (m['el:' + el] || 0) + (m['ty:' + ty] || 0) * (ty === 'basic' && team[i] === 'rebecca' && SQ.rebecca >= 6 ? 1.4 : 1);
+      const bonus = 1 + (m.all || 0) + (m['el:' + el] || 0) + (m['ty:' + ty] || 0) * (ty === 'basic' && team[i] === 'rebecca' && SQ.rebecca >= 6 ? 1.4 : 1) + (a.coord ? m.co || 0 : 0); if (a.coord) coT[i] = at;
       const deep = 1 + (m.dp || 0) + (m['dpel:' + el] || 0) + (m['dpty:' + ty] || 0) + (a.st ? m['dpst:' + a.st] || 0 : 0) + (a.coord ? m.dpco || 0 : 0);
       const cr = a.crit ? 1 : Math.max(0, Math.min(1, m.cr + (m['crty:' + ty] || 0))), crit = 1 + cr * (m.cd + (m['cdty:' + ty] || 0) - 1);
       const res = resMult((enemy.res[el] ?? 10) / 100 - (m['res:' + el] || 0) - (m['rest:' + ty] || 0)), df = defMult(90, enemy.lv, (m.ign || 0) + (m['ign:' + ty] || 0), m.dr);
       const v = base * mult / 100 * bonus * deep * crit * res * df * (1 + (m.fin || 0) + (m['fin:' + ty] || 0)) * (tn.strain && c.tune && !c.hack ? 1 + tn.strain * (m.tbb || 0) * .12 : 1);
-      if (rec) hits.push({ i, n: name, v, at: at - start, step, z: { base, mult, bonus, deep, crit, res, df, cr, cd: m.cd } });
+      if (rec) H({ i, n: name, v, at: at - start, step, z: { base, mult, bonus, deep, crit, res, df, cr, cd: m.cd } }, 'dmg', ty, el);
       return v;
     }
     const GIFT = i => ({ dp: (SQ.sigrika >= 6 ? .45 : .3) * sun[i].gift, ign: SQ.sigrika >= 6 ? .075 * sun[i].gift : 0 });
@@ -250,7 +271,7 @@ const Engine = (() => {
 
     for (let L = 0; L < LOOPS; L++) {
       rec = L === LOOPS - 1; if (rec) { start = t; }
-      steps.forEach((x, si) => {
+      (L === 0 ? openSteps(cfg, steps) : steps).forEach((x, si) => { if (x._i !== undefined) si = x._i;
         const i = x.s, c = CH[team[i]], a = hiyuki && c.acts[x.a].chafe ? { ...c.acts[x.a], ...c.acts[x.a].chafe } : c.acts[x.a], g = cfg.gear[i], w = D.WEAPONS[g.weapon], set = D.SETS[g.set], ec = D.ECHOES[g.echo], rk = rank(i), tag = a.tag || [];
         const isIntro = tag.includes('intro'), isOutro = tag.includes('outro');
         if (cur !== i) {
@@ -296,7 +317,7 @@ const Engine = (() => {
         if (a.eatStatus) { for (const x of buffs.values()) if (x.b.id === 'yanlan' && x.target === i && x.until > t + EPS) { put({ id: 'yanlan2', n: '烟岚·攻击', to: 'self', d: 6, leave: 1, mods: { atk: x.b.atk } }, x.owner, i, 1); break; }
           marrow(i); if (a.eatStatus === 'hv' && hv.n > 0) { hv.n--; if (teamHas('capUp2')) give({ id: 'shanhe2', n: '山河水境·湮灭', to: 'self', d: 30, mods: { ign: .06, 'res:湮灭': .12 } }, i); if (vow.wind >= 6 && i === xuan) { vow.wind = 0; havoc(6, i); } } }
         if (a.lockAdd) lock.n = Math.min(LOCK, lock.n + a.lockAdd);
-        if (a.shift && c.hack) { if (hack) { fire('hack'); const rb = team.indexOf('rebecca'); if (rb >= 0) put({ id: 'lbk2', n: '丽贝卡·谐度增幅', to: 'self', d: 30, mods: { tbb: .3 } }, rb, rb, 1); const q = buffs.get('fanzhi|' + team.indexOf('lucy') + '|team'); if (q && q.until > t + EPS && team[i] !== 'lucy') put({ id: 'fanzhi2', n: '反制程序', to: 'self', d: 14, leave: 1, mods: { dp: .2 } }, q.owner, i, 1); } } else if (a.shift && fbOwn(team[i])) { if (team[i] === 'aemeath') inflict('fb', a.shift, i, t); } else if (a.shift) { fire('shift'); if (bas0) for (let q = 0; q < a.shift; q++) fire('shiftBasic'); shifted(i); }
+        if (a.shift && c.hack) { if (hack) { mxAt.shift = t; /* 骇破·偏移也算谐度·偏移 */ fire('hack'); const rb = team.indexOf('rebecca'); if (rb >= 0) team.forEach((id, k) => { if (id === 'rebecca' || id === 'lucy') put({ id: 'lbk2', n: '丽贝卡·谐度增幅', to: 'self', d: 30, mods: { tbb: .3 } }, rb, k, 1); }); /* 露西和丽贝卡都吃 */ const q = buffs.get('fanzhi|' + team.indexOf('lucy') + '|team'); if (q && q.until > t + EPS && team[i] !== 'lucy') put({ id: 'fanzhi2', n: '反制程序', to: 'self', d: 14, leave: 1, mods: { dp: .2 } }, q.owner, i, 1); } } else if (a.shift && fbOwn(team[i])) { if (team[i] === 'aemeath') inflict('fb', a.shift, i, t); } else if (a.shift) { mxAt.shift = t; fire('shift'); if (bas0) for (let q = 0; q < a.shift; q++) fire('shiftBasic'); shifted(i); }
         if (a.film) { film.n = Math.min(10, film.n + a.film); film.o = i; }
         if (a.echo || a.echoCast) { teamEcho(i, a.echo ? g.echo : a.n); fire('echoCast'); (c.onEcho || []).forEach(b => give(b, i)); if (c.echoCe) con[i] = Math.min(100, con[i] + c.echoCe); }
         if (a.needHunt) { if (!(hunt.o === i && hunt.until > t && hunt.n >= 2)) W(si, '追猎还没叠满，这里会是普通变奏'); hunt.until = -1; } else if (isIntro && hunt.until > t + EPS) hunt.n++;
@@ -407,16 +428,24 @@ const Engine = (() => {
     for (const h of hits) { by[h.i] += h.v; const k = h.i + h.n; (acts[k] ||= { i: h.i, n: h.n, v: 0, c: 0 }).v += h.v; acts[k].c++; }
     const lanes = {};
     if (!opt.lite) for (const o of log) { const a = Math.max(0, o.a - start), b = Math.min(len, o.b - start); if (b - a > .05) { const k = o.n + o.target; (lanes[k] ||= { n: o.n, target: o.target, owner: o.owner, seg: [] }).seg.push([a, b]); } }
-    return { dps: len ? total / len : 0, total, len, by, hits, acts: Object.values(acts).sort((a, b) => b.v - a.v), lanes: Object.values(lanes), warn: [...warn.values()].sort((a, b) => a.i - b.i), inc: incAt,
+    const mx = MX ? { ...Object.fromEntries(Object.entries(mxT).map(([k, v]) => [k, len ? v / len : 0])), el: Object.fromEntries(Object.entries(mxEl).map(([k, v]) => [k, mxT.none ? v / mxT.none : 0])), st: mxT.none ? mxSt.v / mxT.none : 0, shift: mxAt.shift > -1e8 ? 1 : 0 } : null;
+    return { dps: len ? total / len : 0, total, len, by, hits, mx, acts: Object.values(acts).sort((a, b) => b.v - a.v), lanes: Object.values(lanes), warn: [...warn.values()].sort((a, b) => a.i - b.i), inc: incAt,
       panel: P.map(p => ({ atk: stat(p, p.m, 'atk'), hp: stat(p, p.m, 'hp'), cr: p.m.cr, cd: p.m.cd, er: p.m.er, m: p.m })) };
   }
 
+  /* 开局起手：第一位上场的角色前面没有人延奏，不能变奏入场，改成先平A攒共鸣回路；之后每轮照常变奏入场 */
+  function opening(cfg, steps = cfg.steps) {
+    const x = steps[0]; if (!x) return null; const id = cfg.team[x.s], c = D.CHARS[id], a = c?.acts[x.a]; if (!a || !(a.tag || []).includes('intro')) return null;
+    const k = c.acts.basic && c.acts.basic.ty === 'basic' ? 'basic' : Object.keys(c.acts).find(q => c.acts[q].ty === 'basic' && !(c.acts[q].tag || []).length);
+    return { s: x.s, a: k || null, t: k ? c.acts[k].t : 0, from: x.a };
+  }
+  const openSteps = (cfg, steps) => { const o = opening(cfg, steps), l = steps.map((x, i) => ({ ...x, _i: i })); if (!o) return l; if (o.a) l[0] = { s: o.s, a: o.a, t: o.t, _i: 0 }; else l.shift(); return l; };
   /* 每条副词条换来多少队伍 DPS：按单条中档数值 */
   const ROLL = { cr: ['暴击', 8.1], cd: ['暴击伤害', 16.2], atk: ['攻击%', 8.6], fatk: ['固定攻击', 40], ty: ['类型伤害', 8.6], er: ['共鸣效率', 9.2], hp: ['生命%', 8.6] };
   function gains(cfg, i) {
     const base = run(cfg, { lite: 1 }).dps; if (!base) return [];
     return Object.entries(ROLL).map(([k, [n, v]]) => {
-      const c = { ...cfg, gear: cfg.gear.map((g, j) => j === i ? { ...g, s: { ...g.s, [k]: (+g.s[k] || 0) + v } } : g) };
+      const c = { ...cfg, gear: cfg.gear.map((g, j) => j !== i ? g : g.smode === 'tot' && g.tot ? { ...g, tot: { ...g.tot, [k]: (+g.tot[k] || 0) + v } } : { ...g, s: { ...g.s, [k]: (+g.s[k] || 0) + v } }) };
       return { k, n, v, g: run(c, { lite: 1 }).dps / base - 1 };
     }).sort((a, b) => b.g - a.g);
   }
@@ -460,6 +489,6 @@ const Engine = (() => {
     return { out, ers }; };
   const echoText = (g, el) => { const N = { cr: '暴击', cd: '暴伤', atk: '攻击', hp: '生命', heal: '治疗', er: '共鸣效率', el: (el || '属性') + '伤害' };
     return g.lay === '44111' ? `4 费${N[g.c4]}＋${N[g.c4b || g.c4]}，1 费${N[g.c1]}×3` : `4 费${N[g.c4]}，3 费${N[g.c3a]}＋${N[g.c3b]}，1 费${N[g.c1]}×2`; };
-  return { run, gains, team, panel, defMult, resMult, fusionTeam, mode, layouts, echoText };
+  return { run, gains, team, panel, defMult, resMult, fusionTeam, mode, layouts, echoText, opening };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
