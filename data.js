@@ -1566,6 +1566,7 @@ const ROLES = {
    角色名要和页面上显示的完全一样（如“秧秧·玄翎”“漂泊者·衍射”），文件名大小写和扩展名也要完全一致。
    没登记的角色显示属性底图；访客自己导入的图只存在他自己的浏览器里 */
 const ART = {
+  hsin: 'art/hsin.webp', // 心
   danjin: 'art/danjin.webp', // 丹瑾
   rebecca: 'art/rebecca.webp', // 丽贝卡
   qiuyuan: 'art/qiuyuan.webp', // 仇远
