@@ -735,7 +735,8 @@ function mrUse(i) {
 const INFO = {};
 function openView(id) {
   openDlg({ t: 'view', vid: id, vt: dm.t === 'view' && dm.vid === id ? dm.vt : 'base', vl: dm.vl || 10, wr: 0 });
-  if (INFO[id]) return; fetch(LANG === 'zh-Hans' ? `info/${id}.json` : `info-${LANG}/${id}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { INFO[id] = j; }, () => { INFO[id] = { err: 1 }; }).then(() => { if ($('dlg').open && dm.t === 'view' && dm.vid === id) viewDraw(); });
+  if (INFO[id]) return; const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  (LANG === 'zh-Hans' ? get(`info/${id}.json`) : get(`info-${LANG}/${id}.json`).catch(() => get(`info/${id}.json`))) /* 这个语言的资料缺了就退回中文资料 */.then(j => { INFO[id] = j; }, () => { INFO[id] = { err: 1 }; }).then(() => { if ($('dlg').open && dm.t === 'view' && dm.vid === id) viewDraw(); });
 }
 const vTpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
 /* 技能数据表只显示选中的等级：第一列是名称，再加上这一级的数值 */
