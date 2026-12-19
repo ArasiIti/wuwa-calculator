@@ -729,8 +729,8 @@ const CHARS = {
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'b4', 'e', 'lib', 'b14', 'banish', 'echo', 'lib2', 'outro'],
-    gearFb: { set: '熔山裂谷' },
-    gear: { weapon: '赝作的矮星', set: '剪心辑梦之影', echo: '无铭探索者', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'lib' },
+    gearFb: { set: '斑驳粉饰之沫', echo: '共鸣回响·达妮娅' },
+    gear: { weapon: '赝作的矮星', set: '剪心辑梦之影', echo: '迷胧幻蛾', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'lib' },
   },
   qingxiao: {
     name: '清宵', el: '气动', weapon: '迅刀', hp: 10300, atk: 462, def: 1112,
@@ -1477,6 +1477,8 @@ const SETS = {
   '冥途夜行之灯': { mods: { hp: .1 }, on: { shield: [{ id: 'mingtu', n: '冥途夜行·暴击', to: 'self', d: 5, max: 4, mods: { cr: .05 } }, { id: 'mingtu2', n: '冥途夜行·热熔', to: 'self', d: 5, afterMax: 'mingtu', mods: { 'el:热熔': .15 } }] } },
   '羽落空尘之歌': { mods: { er: .1 }, on: { hvAdd: [{ id: 'yuluo', n: '玄翎之羽', to: 'self', d: 15, mods: { cr: .2, 'ty:heavy': .35 } }], chAdd: [{ id: 'yuluo2', n: '重明之羽', to: 'team', d: 10, byEr: ['atk', 0, .1, .25], mods: { atk: 0 } }] } },
   '衔梦照世之心': { mods: { 'el:导电': .1 }, on: { unison: [XIANMENG], flAdd: [XIANMENG] } },
+  /* 斑驳粉饰之沫：附加聚爆效应时自身热熔 +10%（15 秒），期间延奏让下一位变奏登场角色热熔 +25%（15 秒） */
+  '斑驳粉饰之沫': { mods: { 'el:热熔': .1 }, on: { fbAdd: [{ id: 'banbo', n: '斑驳粉饰·自身', to: 'self', d: 15, mods: { 'el:热熔': .1 } }], outro: [{ id: 'banbo2', n: '斑驳粉饰·下一位热熔', to: 'next', d: 15, after: 'banbo', mods: { 'el:热熔': .25 } }] } },
   '镜影流电之瞬': { mods: { 'el:导电': .1 }, on: { flAdd: [{ id: 'jingying', n: '镜影流电·自身', to: 'self', d: 15, mods: { 'el:导电': .1 } }], outro: [{ id: 'jingying2', n: '镜影流电·下一位导电', to: 'next', d: 15, after: 'jingying', mods: { 'el:导电': .25 } }] } },
   '茜染怀想之花': { mods: {}, on: { heal: [{ id: 'qianran', n: '茜染怀想之花', to: 'team', d: 30, mods: { atk: .1, 'atk@uni': .15 } }] } }, /* 获得或响应同奏的角色攻击再 +15% */
   '逆光跃彩之约': { mods: { 'el:衍射': .1 }, on: { outro: [{ id: 'niguang', n: '逆光跃彩之约', to: 'next', d: 15, leave: 1, mods: { atk: .15, 'atk@tbb': .3 } }] } },
@@ -1525,6 +1527,12 @@ const ECHOES = {
   '万囮牢·朽躯': { el: '热熔', base: 'hp', m: [10.2, .37 * 19], cd: 20, mods: { 'el:热熔': .12, 'ty:heavy': .12 } },
   '千傀重楼': { el: '湮灭', m: [109.44, 41.04 * 4], cd: 20, mods: { 'el:湮灭': .12, 'ty:heavy': .12 } },
   '共鸣回响·天演溯心': { el: '导电', m: [27.36 * 4, 164.16], cd: 20, mods: { 'el:导电': .1 }, self: { on: ['unison', 'flAdd'], b: { id: 'tianyan', n: '天演溯心', to: 'self', d: 30, mods: { 'el:导电': .1 } } } },
+  /* 迷胧幻蛾（3 费）：衍射伤害；使用后 15 秒内延奏，下一位变奏登场角色攻击 +12%（库街区 wiki） */
+  '迷胧幻蛾': { el: '衍射', m: 405, cd: 25, buff: [{ id: 'milong0', n: '迷胧幻蛾待命', to: 'self', d: 15, hide: 1, mods: {} }],
+    onOutro: { need: 'milong0', buff: { id: 'milong', n: '迷胧幻蛾', to: 'next', d: 15, mods: { atk: .12 } } } },
+  /* 共鸣回响·达妮娅（4 费）：热熔伤害；使用后 15 秒内延奏，下一位变奏登场角色热熔伤害加成 +12% */
+  '共鸣回响·达妮娅': { el: '热熔', m: 273.6, cd: 20, buff: [{ id: 'dnecho0', n: '共鸣回响·达妮娅待命', to: 'self', d: 15, hide: 1, mods: {} }],
+    onOutro: { need: 'dnecho0', buff: { id: 'dnecho', n: '共鸣回响·达妮娅', to: 'next', d: 15, mods: { 'el:热熔': .12 } } } },
   '海维夏': { el: '衍射', m: 27.36 * 10, cd: 20, buff: [{ id: 'haiweixia0', n: '海维夏待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'haiweixia0', buff: { id: 'haiweixia', n: '海维夏', to: 'next', d: 15, mods: { all: .1 } } } },
   '截形煞': { el: '热熔', m: 273.6, cd: 20, mods: { er: .1 } }, /* 茜染怀想之花套的首位声骸：佩戴者共鸣效率 +10% */
@@ -1731,4 +1739,9 @@ const MATRIX = {
   rules: ['每队 2 分钟，按造成的伤害计分', '同一个角色只能上场 1 次（上面列出的角色 2 次），武器不能在两队之间共用', '每队开打前选 1 种增幅回路，次数不限', '奇点扩张：上场队伍不限，BOSS 打完一轮会以更多血量再来一轮；4 支队伍各拿到 5000 分可以领满星声，累计 58000 分拿称号', '每个 BOSS 抗一种属性，打它时避开对应属性的主力输出', '越往后的轮次，同样的伤害换到的积分越多（每点血量的积分系数第 1 轮 0.000834，第 2 轮 0.00096，第 3 轮起 0.001043）'],
 };
 
-if (typeof module !== 'undefined') module.exports = { CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };
+/* 3 号位候选：主力输出自己能回血（如布兰特）时，3 号位不必再放奶妈 */
+/* 主C判定：1 号位伤害最高；或者 1 号位和伤害最高的人都是主C／副C两用角色（如布兰特和长离），且 1 号位伤害不低于最高者的 75% */
+const FLEX = ROLES.main.filter(k => ROLES.sub.includes(k));
+const LEAD = (ids, by) => { const mx = Math.max(...by), i = by.indexOf(mx); return i === 0 || FLEX.includes(ids[0]) && FLEX.includes(ids[i]) && by[0] >= mx * .75; };
+const Y3 = m => ROLES.heal.includes(m) ? [...new Set(ROLES.heal.concat(ROLES.sub))] : ROLES.heal;
+if (typeof module !== 'undefined') module.exports = { Y3, LEAD, FLEX, CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };

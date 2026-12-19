@@ -1,5 +1,26 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>鸣潮配队计算器</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><script src="i18n.js"></script><title>鸣潮配队计算器 - 三人配队 DPS 模拟与矩阵配队</title>
+<meta name="description" content="鸣潮（Wuthering Waves）三人配队 DPS 计算器：自由换人、按链数和武器模拟循环伤害，提供主流配队推荐、我的阵容推荐和终焉矩阵配队规划。玩家自制的非官方工具。">
+<meta name="keywords" content="鸣潮,鳴潮,Wuthering Waves,WuWa,명조,配队,配隊,編成,DPS,计算器,計算機,calculator,终焉矩阵,終焉マトリクス,Endstate Matrix,伤害计算">
+<link rel="canonical" href="https://wangao0828-max.github.io/wuwa-calculator/">
+<link rel="alternate" hreflang="zh-Hans" href="https://wangao0828-max.github.io/wuwa-calculator/?lang=zh-Hans">
+<link rel="alternate" hreflang="zh-Hant" href="https://wangao0828-max.github.io/wuwa-calculator/?lang=zh-Hant">
+<link rel="alternate" hreflang="ja" href="https://wangao0828-max.github.io/wuwa-calculator/?lang=ja">
+<link rel="alternate" hreflang="en" href="https://wangao0828-max.github.io/wuwa-calculator/?lang=en">
+<link rel="alternate" hreflang="ko" href="https://wangao0828-max.github.io/wuwa-calculator/?lang=ko">
+<link rel="alternate" hreflang="x-default" href="https://wangao0828-max.github.io/wuwa-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="鸣潮配队计算器 / Wuthering Waves Team DPS Calculator">
+<meta property="og:url" content="https://wangao0828-max.github.io/wuwa-calculator/">
+<meta property="og:title" content="鸣潮配队计算器 - 三人配队 DPS 模拟与矩阵配队">
+<meta property="og:description" content="鸣潮（Wuthering Waves）三人配队 DPS 计算器：自由换人、按链数和武器模拟循环伤害，提供主流配队推荐、我的阵容推荐和终焉矩阵配队规划。玩家自制的非官方工具。">
+<meta property="og:image" content="https://wangao0828-max.github.io/wuwa-calculator/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="鸣潮配队计算器 - 三人配队 DPS 模拟与矩阵配队">
+<meta name="twitter:description" content="鸣潮（Wuthering Waves）三人配队 DPS 计算器：自由换人、按链数和武器模拟循环伤害，提供主流配队推荐、我的阵容推荐和终焉矩阵配队规划。玩家自制的非官方工具。">
+<meta name="twitter:image" content="https://wangao0828-max.github.io/wuwa-calculator/og.png">
 <meta name="claude:search" content="鸣潮三人配队 DPS 计算器，玩家自制的非官方工具。三张角色卡可以自由换人，点“查看”看角色技能、倍率和共鸣链；点“主流配队”选主力输出或副C头像，页面算出最适合的队伍和 DPS；改链数或武器后会自动换上更匹配的队友。还能编辑循环·轮椅轴、看伤害占比、增益覆盖和副词条收益。深青色页头配声波状伤害时间轴。Wuthering Waves team builder and DPS calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -58,6 +79,11 @@ select,input,textarea{width:100%;min-height:44px;padding:6px 10px;border:1px sol
 button.wic{padding:0;min-height:0;cursor:pointer;transition:border-color .2s,transform .2s}@media (hover:hover){button.wic:hover{border-color:var(--ink);transform:translateY(-2px)}}
 .wvh{display:flex;gap:14px;align-items:center}.wvh .wvi{width:72px;height:72px;object-fit:contain;border-radius:16px;background:var(--field);border:1px solid var(--line);flex:none}.wvh span.wvi{display:grid;place-items:center;font-size:28px;font-weight:700}.wvn{font-size:20px;display:block;margin-bottom:6px}
 .wvd{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--field)}.wvd .rk{color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
+/* 语言切换（v3.43） */
+.langw{position:relative;display:inline-flex}button.lang{display:inline-grid;place-items:center;padding:0;width:42px;min-height:42px;border-radius:999px}
+.langm{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:grid;min-width:150px;padding:6px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 32px rgb(0 0 0/.28)}
+.langm[hidden]{display:none}.langm button{border:0;background:transparent;color:inherit;text-align:left;padding:8px 12px;border-radius:9px;min-height:36px;font-weight:500}.langm button:hover,.langm button:focus-visible{background:var(--field)}.langm button[aria-checked=true]{font-weight:700}.langm button[aria-checked=true]::after{content:" ✓"}
+:lang(zh-TW) body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}:lang(ja) body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",system-ui,sans-serif}:lang(ko) body{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}:lang(en) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 /* 我的阵容·配装（v3.10） */
 .gridp .own .meb{width:100%;min-height:32px;padding:4px 6px;font-size:13px;border-radius:10px;flex-direction:row;justify-content:center;gap:4px;color:var(--soft)}
 .gridp .own .meb.has{color:var(--ink);border-color:var(--ink);font-weight:700}
@@ -130,7 +156,7 @@ header .art{color:var(--ink);background:color-mix(in srgb,var(--e) 30%,var(--bg)
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}#wave{height:210px}#share div{padding:0 6px;font-size:13px}}
 </style>
 <header><div class="band">
-  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">主流配队</button><button id="mine">我的阵容</button><button id="mx">矩阵配队</button></div></div>
+  <div class="row top"><div><h1>鸣潮配队计算器</h1><small>玩家自制的非官方工具，测试版，结果仅供参考</small></div><div class="row"><button id="rec" class="main">主流配队</button><button id="mine">我的阵容</button><button id="mx">矩阵配队</button><span class="langw"><button id="lang" class="lang" aria-haspopup="menu" aria-expanded="false" title="语言 / Language" aria-label="语言 / Language"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg></button><span id="langm" class="langm" role="menu" hidden translate="no"></span></span></div></div>
   <div class="head"><div><p>队伍 DPS</p><div id="dps" class="num">0</div></div>
     <div class="bw"><button id="base" title="把当前队伍设为对比基准">设为对比基准</button></div>
     <div class="mid" hidden><p id="meta" class="num"></p><div id="share"></div></div>
@@ -220,7 +246,7 @@ code.f{display:block;background:var(--field);padding:12px;border-radius:6px;font
     <li>绯雪的归刃每轮按 1 点锻雪计算；洛瑟菈有绯雪时按霜渐模态，否则按声骸模态；达妮娅在队里、且没有陆·赫斯和清宵时，达妮娅和爱弥斯按聚爆模态计算，其余按震谐或集谐。聚爆效应叠满层数上限时爆炸（有爱弥斯时超过 5 层就按上限引爆），倍率按层数上限算，千咲、穗穗能把上限加到 13 层；光翼共奏按聚爆轨迹引爆一次，不清层。熵变强化的持续时间是估计值，达妮娅 6 链的聚爆效果没有模拟。</li>
     <li>心和锁暝同队时按同奏打法，两人各出手两次。心和其他人同队时按电磁模态，此时电磁效应不减层，溢出的层数转成霆心域，由她一次引爆。丽贝卡的大招按提前放烟花计算，机枪只算 4 发。景燃的鬼护按护盾次数叠到 50 层，结果比公开数据高两成左右。</li>
     <li>夏空大招的主音间隔按 3 秒估计，没有查到准确数值。赞妮的余烬层数不会过期。</li>
-    <li>推荐配队按“主力输出、副C或辅助、生存或辅助”的站位逐队计算，3 号位固定是能回血的角色，并且主力输出必须是队里伤害最高的人，并去掉冷却或协奏接不上的轴。没有考虑操作难度、生存压力和敌人机制。</li>
+    <li>推荐配队按“主力输出、副C或辅助、生存或辅助”的站位逐队计算，3 号位固定是能回血的角色（主力输出自己能回血时，如布兰特，3 号位可以换成其他角色），并且主力输出必须是队里伤害最高的人（布兰特、长离这类主C／副C两用角色，伤害达到队里最高者的 75% 也可以当主力输出），并去掉冷却或协奏接不上的轴。没有考虑操作难度、生存压力和敌人机制。</li>
     <li>共鸣链默认 0 链，漂泊者跟剧情送，默认 6 链。每条链的说明是简写；标“没有模拟”的链选了也不会改变结果。椿、琳奈、丽贝卡、清宵的个别链有估计成分。仇远 3 链起默认轴会在大招后放荷蓑出林，再打一轮答剑，结果比公开数据偏高约三成。其他角色改链数不会改循环·轮椅轴。</li>
     <li>武器下拉框按这名角色自己的伤害排序，不是按队伍伤害；辅助角色请以队伍 DPS 为准。比较时所有武器用同一个阶数，没有收录一星和二星武器。西升、东落按平均层数算，受击、闪避触发的武器效果没有算。</li>
     <li>漂泊者·导电在 1 号位时长按超负荷自己输出，其他位置短按给全队加攻击。千声翻涌按一轮打满两套估计。</li>
@@ -232,12 +258,13 @@ code.f{display:block;background:var(--field);padding:12px;border-radius:6px;font
 </div></section>
 <footer><div class="band">本站与库洛游戏无关，游戏内容版权归其所有。</div></footer>
 <style>
-dialog{width:min(860px,calc(100vw - 24px));max-height:min(86vh,760px);border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);--rim:var(--bg)}dialog::backdrop{background:#04181acc}
+dialog{width:min(860px,calc(100vw - 24px));max-height:min(86vh,760px);border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);--rim:var(--bg)}dialog::backdrop{background:#04181acc}#ask{width:min(420px,calc(100vw - 32px));padding:22px 22px 18px}#ask p{margin:0 0 18px;line-height:1.6;font-size:15px}#ask .askb{display:flex;justify-content:flex-end;gap:10px}#ask .askb button{min-width:84px}
 .dh{position:sticky;top:0;z-index:2;background:var(--bg);padding:18px 20px 12px;border-bottom:1px solid var(--line)}.dh .row:first-child{justify-content:space-between;margin-bottom:10px}
 .gridp{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;padding:16px 20px 22px}
 .gridp button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 10px;line-height:1.3}.gridp h3{grid-column:1/-1;font-size:16px;margin-top:4px}.gridp .av{width:68px;height:68px;font-size:30px}.gridp small{font-size:14px;color:var(--soft)}.gridp button[aria-current=true]{border-color:var(--ink);border-width:2px}
 progress{width:100%;height:8px;accent-color:#ff7452}
 </style>
+<dialog id="ask" aria-labelledby="askm"><p id="askm"></p><div class="askb"><button id="askn">取消</button><button id="asky" class="pri">确定</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div class="row"><h2 id="dt" style="margin:0"></h2><button id="dx">关闭</button></div><div class="row" id="dtab"></div><p id="dn" style="font-size:15px;color:var(--soft);margin-top:10px"></p></div><div class="gridp" id="dg"></div></dialog>
 <style>
 /* ---- 视觉层：页头光晕、毛玻璃、悬停抬起 ---- */
@@ -378,5 +405,5 @@ section.fold.open>:not(.fold-h){animation:fxUp .4s cubic-bezier(.2,.8,.2,1) both
 .dark.fold.open .fold-h{color:#eef6f4}.dark.fold.open .fold-h small{color:#a9cbc7}.dark.fold.open .fold-h i{background:rgba(255,255,255,.12)}.dark.fold.open .fold-h i::after{border-color:#eef6f4}
 @media(max-width:600px){.fold-h{padding:14px 14px 14px 16px}.fold-h small{white-space:normal}}
 </style>
-<script src="data.js"></script><script src="chains.js"></script><script src="engine.js"></script><script src="recs.js"></script><script src="app.js"></script>
+<script>(function(){const b=document.getElementById("lang"),m=document.getElementById("langm");m.innerHTML=LANGS.map(l=>`<button role="menuitemradio" aria-checked="${l===LANG}" data-l="${l}" lang="${l}">${LANG_NATIVE[l]}</button>`).join("");const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v)};b.onclick=e=>{e.stopPropagation();show(m.hidden)};m.onclick=e=>{const l=e.target.closest("[data-l]")?.dataset.l;if(l&&l!==LANG)setLang(l);else show(false)};document.addEventListener("click",e=>{if(!e.target.closest(".langw"))show(false)});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){show(false);b.focus()}})})();</script><script src="data.js"></script><script src="chains.js"></script><script src="engine.js"></script><script src="recs.js"></script><script src="app.js"></script>
 </body></html>

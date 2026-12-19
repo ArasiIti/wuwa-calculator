@@ -62,9 +62,10 @@ async function setArt(id, file) { const b = await shrink(file); if (mine[id]) UR
 const src = id => ART[id] || ART[CHARS[id].name]; /* 只用网站内置的立绘（data.js 的 ART，按英文编号或中文名登记），访客不能导入或替换 */
 const wide = matchMedia('(min-width:701px)'); /* 电脑端立绘区较矮：完整显示大字，波浪纹向两侧铺满 */
 const drawn = id => { const c = CHARS[id], e = EL[c.el], W = false; let w = ''; for (let k = 0; k < 9; k++) { const y = 150 + k * 26, A = 10 + k * 3; w += `<path d="M${W ? -370 : -10} ${y}q45 ${-A} 90 0${'t90 0'.repeat(W ? 11 : 3)}" fill="none" stroke="${e}" stroke-width="${1 + k * .8}" opacity="${.85 - k * .07}"/>`; }
-  return `<svg viewBox="${W ? '0 62 300 186' : '0 0 300 360'}" preserveAspectRatio="${W ? 'xMidYMid meet' : 'xMidYMid slice'}"${W ? ' style="overflow:visible"' : ''} aria-hidden="true"><circle cx="205" cy="105" r="74" fill="${e}" opacity=".55"/>${w}<text x="150" y="205" text-anchor="middle" font-size="150" font-weight="700" font-family="Songti SC,STSong,Noto Serif SC,SimSun,serif" fill="currentColor">${c.mark1 || c.name[0]}</text></svg>`; };
+  return `<svg viewBox="${W ? '0 62 300 186' : '0 0 300 360'}" preserveAspectRatio="${W ? 'xMidYMid meet' : 'xMidYMid slice'}"${W ? ' style="overflow:visible"' : ''} aria-hidden="true"><circle cx="205" cy="105" r="74" fill="${e}" opacity=".55"/>${w}<text x="150" y="205" text-anchor="middle" font-size="150" font-weight="700" font-family="Songti SC,STSong,Noto Serif SC,SimSun,serif" fill="currentColor" translate="no">${ini(c)}</text></svg>`; };
 wide.addEventListener?.('change', () => { if (R) { drawCards(); cardNums(); } });
-const face = id => `<span class="av" style="--e:${EL[CHARS[id].el]}">${src(id) ? `<img src="${esc(src(id))}" alt="">` : (CHARS[id].mark1 || CHARS[id].name[0])}</span>`;
+const ini = c => (window.LANG && LANG !== 'zh-Hans') ? [...tr(c.name)][0] : (c.mark1 || c.name[0]);
+const face = id => `<span class="av" style="--e:${EL[CHARS[id].el]}">${src(id) ? `<img src="${esc(src(id))}" alt="">` : `<b translate="no">${ini(CHARS[id])}</b>`}</span>`;
 const role = id => [ROLES.main.includes(id) && '主力输出', ROLES.sub.includes(id) && '副C', MAIN_AT[id] !== undefined && `${MAIN_AT[id]} 链起主C`, ROLES.heal.includes(id) && '生存'].filter(Boolean).join('／') || '任意位置';
 
 /* ---- 角色卡 ---- */
@@ -100,10 +101,10 @@ function retune(i) {
   clearTimeout(tuneT); tuneT = setTimeout(async () => {
     const id = cfg.team[i], snap = JSON.stringify([cfg.team, cfg.gear]), S = ROLES.sub, H = ROLES.heal, todo = [], ok = ids => ids.includes(id) && new Set(ids.map(who)).size === 3;
     /* 只保留改了配置的这名角色，另外两个位置都重新挑：主力输出站 1 号位、全队伤害最高，按队伍总 DPS 选 */
-    for (const m of ROLES.main) for (const x of S) for (const y of H) { const ids = [m, x, y]; if (!ok(ids)) continue; todo.push([ids, ORDS[0]]); if (S.includes(y)) todo.push([ids, ORDS[1]]); }
+    for (const m of ROLES.main) for (const x of S) for (const y of Y3(m)) { const ids = [m, x, y]; if (!ok(ids)) continue; todo.push([ids, ORDS[0]]); if (S.includes(y)) todo.push([ids, ORDS[1]]); }
     const cur = Engine.run(build(cfg.team, cfg.ord), { lite: 1 }).dps;
     $('note').textContent = `正在按${CHARS[id].name}的新配置找更匹配的队友…`;
-    const l = await crunch(todo, null, r => r.by[0] >= Math.max(...r.by), 'tune'); if (!l || JSON.stringify([cfg.team, cfg.gear]) !== snap) return;
+    const l = await crunch(todo, null, (r, ids) => LEAD(ids, r.by), 'tune'); if (!l || JSON.stringify([cfg.team, cfg.gear]) !== snap) return;
     const list = uniq(l, x => x.ids.slice().sort().join()), top = list[0];
     if (!top || top.dps <= cur * 1.003) { $('note').textContent = `${CHARS[id].name}现在的队友已经是最匹配的。`; return; }
     const out = cfg.team.filter(k => !top.ids.includes(k)), inn = top.ids.filter(k => !cfg.team.includes(k));
@@ -199,9 +200,9 @@ function search(tick) { /* 分块计算，不卡页面 */
   if (std && !mine.size) { recList = keep; recKey = key; return Promise.resolve(recList); }
   const job = ++recJob, todo = [], best = new Map(), any = id => !ROLES.main.includes(id) && !ROLES.sub.includes(id) && !ROLES.heal.includes(id);
   const all = Object.keys(CHARS), M = all.filter(k => fit[0](k) || any(k)), S = all.filter(k => ROLES.sub.includes(k) || any(k)), H = ROLES.heal; /* 没写定位的角色主力输出、副C 都试 */
-  for (const m of M) for (const x of S) for (const y of H) if (new Set([m, x, y].map(who)).size === 3 && (!std || mine.has(m) || mine.has(x) || mine.has(y))) { todo.push([[m, x, y], ORDS[0]]); if (ROLES.sub.includes(y)) todo.push([[m, x, y], ORDS[1]]); }
+  for (const m of M) for (const x of S) for (const y of (ROLES.heal.includes(m) ? Y3(m) : H)) if (new Set([m, x, y].map(who)).size === 3 && (!std || mine.has(m) || mine.has(x) || mine.has(y))) { todo.push([[m, x, y], ORDS[0]]); if (ROLES.sub.includes(y)) todo.push([[m, x, y], ORDS[1]]); }
   return new Promise(ok => { let n = 0; (function step() { if (job !== recJob) return ok(null); const t0 = performance.now();
-    while (n < todo.length && performance.now() - t0 < 24) { const [ids, ord] = todo[n++], r = Engine.run(pure(ids, ord), { lite: 1 }); if (r.warn.length || r.by[0] < Math.max(...r.by)) continue; /* 主力输出 得是队里伤害最高的 */ const k = ids[0] + '|' + [ids[1], ids[2]].sort(), o = best.get(k); if (!o || r.dps > o.dps) best.set(k, { ids, ord, dps: r.dps }); }
+    while (n < todo.length && performance.now() - t0 < 24) { const [ids, ord] = todo[n++], r = Engine.run(pure(ids, ord), { lite: 1 }); if (r.warn.length || !LEAD(ids, r.by)) continue; /* 主力输出 得是队里伤害最高的（两用角色见 LEAD） */ const k = ids[0] + '|' + [ids[1], ids[2]].sort(), o = best.get(k); if (!o || r.dps > o.dps) best.set(k, { ids, ord, dps: r.dps }); }
     tick?.(n / todo.length); if (n < todo.length) return setTimeout(step); recList = keep.concat([...best.values()]).sort((p, q) => q.dps - p.dps); recKey = key; try { localStorage.setItem('wuwa-rec', JSON.stringify({ k: VERSION + key, l: recList })); } catch {} ok(recList); })(); });
 }
 const topOf = (id, mode) => recList.filter(x => mode === 'main' ? x.ids[0] === id : x.ids.indexOf(id) > 0);
@@ -219,13 +220,13 @@ const list01 = (k, tick) => search(tick).then(l => l && of01(k).slice(0, 4));
 const makeHigh = k => (ids, ord) => makeSix(ids, ord, MAIN_AT[k] ?? 6);
 function listHigh(k, tick) {
   if (stdRecs()) return Promise.resolve((RECS.h[k] || []).map(x => ({ ...unpack(x), t: 0 })));
-  const todo = []; for (const x of MS) for (const y of HL) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
-  return crunch(todo, tick, r => topIdx(r) === 0, 'rec', makeHigh(k)).then(l => l && uniq(l, x => x.ids.slice(1).sort().join()).slice(0, 4));
+  const todo = []; for (const x of MS) for (const y of Y3(k)) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
+  return crunch(todo, tick, (r, ids) => LEAD(ids, r.by), 'rec', makeHigh(k)).then(l => l && uniq(l, x => x.ids.slice(1).sort().join()).slice(0, 4));
 }
 function listSix(k, tick) {
   if (stdRecs()) return Promise.resolve((RECS.x[k] || []).map(x => ({ ...unpack(x), t: 0 })));
-  const todo = []; for (const x of MS) for (const y of HL) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
-  return crunch(todo, tick, r => topIdx(r) === 0, 'rec', makeSix).then(l => l && uniq(l, x => x.ids.slice(1).sort().join()).slice(0, 4));
+  const todo = []; for (const x of MS) for (const y of Y3(k)) if (x !== k && ok3([k, x, y])) for (const o of ordsOf(y)) todo.push([[k, x, y], o]);
+  return crunch(todo, tick, (r, ids) => LEAD(ids, r.by), 'rec', makeSix).then(l => l && uniq(l, x => x.ids.slice(1).sort().join()).slice(0, 4));
 }
 /* 副C当主力输出：默认配装的结果在 recs.js 里；改过配装时现算 */
 const asMainStd = k => !Object.keys(book).length && typeof RECS !== 'undefined' && RECS.v === VERSION && RECS.s && JSON.stringify([cfg.enemy, cfg.inc]) === RECS.env;
@@ -233,15 +234,15 @@ const fromRecs = l => (l || []).map(([i, j, k, o, dps]) => ({ ids: [i, j, k].map
 function asMain(k, tick) {
   if (asMainStd(k)) return Promise.resolve(fromRecs(RECS.s[k]));
   const S = ROLES.sub.concat(ROLES.heal.filter(h => !ROLES.sub.includes(h))), todo = [];
-  for (const x of S) for (const y of ROLES.heal) if (new Set([k, x, y].map(who)).size === 3) { todo.push([[k, x, y], ORDS[0]]); if (ROLES.sub.includes(y)) todo.push([[k, x, y], ORDS[1]]); }
-  return crunch(todo, tick, () => true).then(l => l && l.sort((p, q) => q.top - p.top || q.dps - p.dps).slice(0, 4)); /* 先选这名角色伤害最高的队伍 */
+  for (const x of S) for (const y of Y3(k)) if (new Set([k, x, y].map(who)).size === 3) { todo.push([[k, x, y], ORDS[0]]); if (ROLES.sub.includes(y)) todo.push([[k, x, y], ORDS[1]]); }
+  return crunch(todo, tick, () => true).then(l => l && uniq(l.sort((p, q) => q.top - p.top || q.dps - p.dps), x => x.ids.slice(1).sort().join()).slice(0, 4)); /* 先选这名角色伤害最高的队伍 */
 }
 /* 分块逐队模拟，不卡页面；keep 决定一队算不算数 */
 const crunchJob = {};
 function crunch(todo, tick, keep, lane = 'a', make = build) {
   const job = crunchJob[lane] = (crunchJob[lane] || 0) + 1, best = new Map(); let n = 0;
   return new Promise(ok => (function step() { if (job !== crunchJob[lane]) return ok(null); const t0 = performance.now();
-    while (n < todo.length && performance.now() - t0 < 24) { const [ids, ord] = todo[n++], r = Engine.run(make(ids, ord), { lite: 1 }); if (r.warn.length || !keep(r, ids)) continue; const key = ids.join(), o = best.get(key); if (!o || r.dps > o.dps) best.set(key, { ids, ord, dps: r.dps, top: r.by[0] >= Math.max(...r.by), t: topIdx(r) }); }
+    while (n < todo.length && performance.now() - t0 < 24) { const [ids, ord] = todo[n++], r = Engine.run(make(ids, ord), { lite: 1 }); if (r.warn.length || !keep(r, ids)) continue; const key = ids.join(), o = best.get(key); if (!o || r.dps > o.dps) best.set(key, { ids, ord, dps: r.dps, top: LEAD(ids, r.by), t: topIdx(r) }); }
     tick?.(n / todo.length); if (n < todo.length) return setTimeout(step); ok([...best.values()].sort((p, q) => q.dps - p.dps)); })());
 }
 /* 推荐配队常驻：默认显示 1 号位角色的 0+1 推荐；玩家点过的推荐、自动换人给的备选会保留到队伍变了为止 */
@@ -423,7 +424,7 @@ function mxPool(own) {
   const S = new Set(own); let l = [];
   if (typeof RECS !== 'undefined' && RECS.l) l = RECS.l.map(([i, j, k, o]) => ({ ids: [i, j, k].map(n => RECS.k[n]), ord: ORDS[o] }));
   else { const any = id => !ROLES.main.includes(id) && !ROLES.sub.includes(id) && !ROLES.heal.includes(id), M = own.filter(k => ROLES.main.includes(k) || any(k)), X = own.filter(k => ROLES.sub.includes(k) || any(k)), H = own.filter(k => ROLES.heal.includes(k));
-    for (const m of M) for (const x of X) for (const y of H) if (ok3([m, x, y])) l.push({ ids: [m, x, y], ord: ORDS[0] }); }
+    for (const m of M) for (const x of X) for (const y of (ROLES.heal.includes(m) ? own.filter(k => Y3(m).includes(k)) : H)) if (ok3([m, x, y])) l.push({ ids: [m, x, y], ord: ORDS[0] }); }
   return l.filter(x => x.ids.every(k => S.has(k)));
 }
 /* 分块跑，不卡页面 */
@@ -566,10 +567,10 @@ async function mrPlan(tick) {
     return { ws, dps: cur }; };
   /* 2. 推荐里和这名主力输出搭配过的角色，按位置记下来，替补优先从里面选 */
   const mate = {}; recs.forEach(x => { const m = mate[x.ids[0]] ||= [new Set(), new Set()]; m[0].add(x.ids[1]); m[1].add(x.ids[2]); });
-  const any = id => !ROLES.main.includes(id) && !ROLES.sub.includes(id) && !ROLES.heal.includes(id), fit = [k => ROLES.sub.includes(k) || ROLES.heal.includes(k) || any(k), k => ROLES.heal.includes(k)];
+  const any = id => !ROLES.main.includes(id) && !ROLES.sub.includes(id) && !ROLES.heal.includes(id), fit = [k => ROLES.sub.includes(k) || ROLES.heal.includes(k) || any(k), (k, m) => Y3(m).includes(k)];
   const per = {}, tried = {}, seen = new Set(), memo = new Map(), out = [];
   const one = (x, force) => { const m = x.ids[0]; if (!S.has(m) || !force && (tried[m] = (tried[m] || 0) + 1) > 10) return;
-    const opts = [1, 2].map(q => { const k = x.ids[q]; if (S.has(k)) return [k]; const l = own.filter(c => mate[m]?.[q - 1].has(c)); return l.length ? l : own.filter(fit[q - 1]); });
+    const opts = [1, 2].map(q => { const k = x.ids[q]; if (S.has(k)) return [k]; const l = own.filter(c => mate[m]?.[q - 1].has(c)); return l.length ? l : own.filter(c => fit[q - 1](c, m)); });
     let best = null;
     for (const a of opts[0]) for (const b of opts[1]) { const ids = [m, a, b]; if (!ok3(ids)) continue;
       for (const ord of S.has(x.ids[1]) && S.has(x.ids[2]) ? [x.ord] : ordsOf(b)) { const mk = ids.join() + ORDS.indexOf(ord); let r = memo.get(mk);
@@ -613,14 +614,14 @@ function mrUse(i) {
 const INFO = {};
 function openView(id) {
   openDlg({ t: 'view', vid: id, vt: dm.t === 'view' && dm.vid === id ? dm.vt : 'base', vl: dm.vl || 10, wr: 0 });
-  if (INFO[id]) return; fetch(`info/${id}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { INFO[id] = j; }, () => { INFO[id] = { err: 1 }; }).then(() => { if ($('dlg').open && dm.t === 'view' && dm.vid === id) viewDraw(); });
+  if (INFO[id]) return; fetch(LANG === 'zh-Hans' ? `info/${id}.json` : `info-${LANG}/${id}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { INFO[id] = j; }, () => { INFO[id] = { err: 1 }; }).then(() => { if ($('dlg').open && dm.t === 'view' && dm.vid === id) viewDraw(); });
 }
 const vTpl = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
 /* 技能数据表只显示选中的等级：第一列是名称，再加上这一级的数值 */
 function lvOnly(h, lv) {
   const f = vTpl(h);
-  f.querySelectorAll('table').forEach(tb => { const rows = [...tb.querySelectorAll('tr')]; if (!rows.length || rows[0].cells[0]?.textContent.trim() !== '等级') { const w = document.createElement('div'); w.className = 'vsc'; tb.replaceWith(w); w.append(tb); return; }
-    rows.forEach((r, q) => { [...r.cells].forEach((c, k) => { if (k && k !== lv) c.remove(); }); if (!q) { r.cells[0].textContent = '技能数据'; if (r.cells[1]) r.cells[1].textContent = `Lv ${lv}`; r.className = 'vh'; } });
+  f.querySelectorAll('table').forEach(tb => { const rows = [...tb.querySelectorAll('tr')]; if (!rows.length || !tb.classList.contains('lv') && rows[0].cells[0]?.textContent.trim() !== '等级') { const w = document.createElement('div'); w.className = 'vsc'; tb.replaceWith(w); w.append(tb); return; }
+    rows.forEach((r, q) => { [...r.cells].forEach((c, k) => { if (k && k !== lv) c.remove(); }); if (!q) { r.cells[0].textContent = tr('技能数据'); if (r.cells[1]) r.cells[1].textContent = `Lv ${lv}`; r.className = 'vh'; } });
     tb.className = 'vlt'; });
   const d = document.createElement('div'); d.append(f); return d.innerHTML;
 }
@@ -629,36 +630,45 @@ function viewDraw() {
   $('dt').innerHTML = `${esc(c.name)}${x?.sub ? ` <small class="vsub">${esc(x.sub)}</small>` : ''}`;
   if (!x) { $('dtab').innerHTML = ''; $('dn').textContent = '正在读取角色资料…'; $('dg').innerHTML = ''; return; }
   if (x.err) { $('dtab').innerHTML = ''; $('dn').textContent = '角色资料没能读取，请检查网络后再点一次“查看”。'; $('dg').innerHTML = ''; return; }
+  const OFF = x.src === 'encore', NT = OFF ? ' translate="no"' : ''; /* 其他语言是游戏官方原文，不再经过翻译层 */
   const tabs = [['base', '基础信息'], ...x.skills.map(([n], q) => ['s' + q, n]), ['chain', '共鸣链'], ...(SIG[id] ? [['wpn', '专属武器']] : [])], vt = tabs.some(t => t[0] === dm.vt) ? dm.vt : 'base';
-  $('dtab').innerHTML = tabs.map(([v, n]) => `<button data-vt="${v}" class="${vt === v ? 'on' : ''}" aria-pressed="${vt === v}">${esc(n)}</button>`).join('');
-  $('dn').innerHTML = `资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。`;
+  $('dtab').innerHTML = tabs.map(([v, n]) => `<button data-vt="${v}" class="${vt === v ? 'on' : ''}" aria-pressed="${vt === v}"${OFF && v[0] === 's' ? NT : ''}>${esc(n)}</button>`).join('');
+  $('dn').innerHTML = OFF ? SRC_ENCORE : `资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。`;
   let body = '';
-  if (vt === 'base') body = `<div class="vchips">${x.info.map(t => `<span>${esc(t)}</span>`).join('')}</div><h4>90 级基础属性</h4><div class="vsc">${x.stats}</div><h4>战斗风格</h4><div class="vsty">${x.style}</div>`;
+  if (vt === 'base') body = `<div class="vchips"${NT}>${x.info.map(t => `<span>${esc(t)}</span>`).join('')}</div><h4>90 级基础属性</h4><div class="vsc">${x.stats || `<table><tr><td>基础生命</td><td class="num">${int(c.hp)}</td></tr><tr><td>基础攻击</td><td class="num">${int(c.atk)}</td></tr><tr><td>基础防御</td><td class="num">${int(c.def)}</td></tr></table>`}</div>${x.style ? `<h4>战斗风格</h4><div class="vsty">${x.style}</div>` : ''}`;
   else if (vt === 'wpn') { body = wpnBody(SIG[id], dm.wr || (at >= 0 && cfg.gear[at].weapon === SIG[id] ? cfg.gear[at].rank : 1)); if (!WINFO) loadW().then(() => { if ($('dlg').open && dm.t === 'view' && dm.vt === 'wpn') viewDraw(); }); }
   else if (vt === 'chain') { const rows = [...vTpl(x.chain).querySelectorAll('tr')].filter(r => r.cells.length >= 2 && r.cells[0].textContent.trim() !== '名称');
-    body = (seq !== null ? `<p class="vnow">当前队伍里是 <b>${seq} 链</b>${seq ? '，已解锁的共鸣链标亮了' : '，还没有解锁共鸣链'}。</p>` : '') + rows.map((r, q) => `<div class="vchn${seq !== null && q < seq ? ' on' : ''}"><div class="vcn"><span class="num">${q + 1} 链</span><b>${esc(r.cells[0].textContent.trim())}</b></div><div>${r.cells[1].innerHTML}</div></div>`).join(''); }
-  else { const lv = Math.min(10, Math.max(1, dm.vl || 10)); body = `<label class="vlv">技能等级<select id="vlv" data-vl="1">${Array.from({ length: 10 }, (_, q) => `<option value="${q + 1}"${q + 1 === lv ? ' selected' : ''}>Lv ${q + 1}</option>`).join('')}</select></label>` + lvOnly(x.skills[+vt.slice(1)][1], lv); }
+    body = (seq !== null ? `<p class="vnow">当前队伍里是 <b>${seq} 链</b>${seq ? '，已解锁的共鸣链标亮了' : '，还没有解锁共鸣链'}。</p>` : '') + rows.map((r, q) => `<div class="vchn${seq !== null && q < seq ? ' on' : ''}"><div class="vcn"><span class="num">${q + 1} 链</span><b${NT}>${esc(r.cells[0].textContent.trim())}</b></div><div${NT}>${r.cells[1].innerHTML}</div></div>`).join(''); }
+  else { const lv = Math.min(10, Math.max(1, dm.vl || 10)); body = `<label class="vlv">技能等级<select id="vlv" data-vl="1">${Array.from({ length: 10 }, (_, q) => `<option value="${q + 1}"${q + 1 === lv ? ' selected' : ''}>Lv ${q + 1}</option>`).join('')}</select></label>` + `<div${NT}>${lvOnly(x.skills[+vt.slice(1)][1], lv)}</div>`; }
   $('dg').innerHTML = `<div class="vw">${body}</div>`;
 }
 /* ---- 武器资料：数据来自库街区鸣潮WIKI，存在 weapons.json，第一次打开时加载 ---- */
 let WINFO = null, wLoad = null;
-const loadW = () => wLoad ||= fetch('weapons.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { WINFO = j; }, () => { WINFO = {}; wLoad = null; });
+const SRC_ENCORE = '资料来自 <a href="https://encore.moe" target="_blank" rel="noopener">encore.moe</a>（游戏官方文本），以游戏内为准。';
+const loadW = () => wLoad ||= Promise.all(['weapons.json', LANG === 'zh-Hans' ? null : `weapons-${LANG}.json`].map(u => u && fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))))
+  .then(([j, o]) => { if (o) for (const k in j) if (o[k]) j[k] = { ...j[k], ...o[k], off: 1 }; WINFO = j; }, () => { WINFO = {}; wLoad = null; });
 /* 被动里的 (12%/15%/18%/21%/24%) 只显示选中阶数的数值 */
-const rankText = (h, r) => h.replace(/[（(]?\s*<b>\s*[（(]?\s*([^<]+?)\s*[）)]?\s*<\/b>\s*[）)]?/g, (m, v) => { const p = v.split('/').map(x => x.trim()); return p.length === 5 ? `<b class="rk" title="1～5 阶：${esc(p.join(' / '))}">${esc(p[r - 1])}</b>` : m; });
+const wst = t => { const q = t.split('：'); return q.length === 2 ? tr(q[0]) + (LANG.startsWith('zh') ? '：' : ': ') + q[1] : tr(t); };
+const rankText = (h, r) => h.replace(/(\s*)(?:[（(]\s*)?<b>\s*[（(]?\s*([^<]+?)\s*[）)]?\s*<\/b>(?:\s*[）)])?(\s*)/g, (m, a, v, z) => { const p = v.split('/').map(x => x.trim()); return p.length === 5 ? `${a}<b class="rk" title="${esc(tr('1～5 阶'))}：${esc(p.join(' / '))}">${esc(p[r - 1])}</b>${z}` : m; });
 function wpnBody(w, r) {
   r = Math.min(5, Math.max(1, r || 1));
   if (!WINFO) return '<p>正在读取武器资料…</p>';
   const x = WINFO[w], m = WEAPONS[w]; if (!x) return `<p>暂时没有${esc(w)}的资料。</p>`;
   const owner = Object.keys(SIG).find(k => SIG[k] === w), star = m?.star || 5;
-  return `<div class="wvh">${wimg(w, 'wvi')}<div><b class="wvn">${esc(w)}</b><div class="vchips"><span>${'★'.repeat(star)}</span><span>${esc(x.type)}</span>${x.ver ? `<span>${esc(x.ver)} 实装</span>` : ''}${owner ? `<span>${esc(CHARS[owner].name)}的专武</span>` : ''}</div></div></div>
-<h4>90 级属性</h4><div class="vchips">${x.s90.map(t => `<span>${esc(t)}</span>`).join('')}</div><p class="vnow">1 级：${x.s1.map(esc).join('，')}</p>
-<label class="vlv">谐振阶数<select id="wrk" data-wr="1">${[1, 2, 3, 4, 5].map(k => `<option value="${k}"${k === r ? ' selected' : ''}>${k} 阶</option>`).join('')}</select></label><div class="wvd">${rankText(x.desc, r)}</div>
-<p class="vnow">资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。</p>`;
+  return `<div class="wvh">${wimg(w, 'wvi')}<div><b class="wvn">${esc(w)}</b><div class="vchips"><span>${'★'.repeat(star)}</span><span${x.off ? ' translate="no"' : ''}>${esc(x.type)}</span>${x.ver ? `<span>${esc(x.ver)} 实装</span>` : ''}${owner ? `<span>${esc(CHARS[owner].name)}的专武</span>` : ''}</div></div></div>
+<h4>90 级属性</h4><div class="vchips" translate="no">${x.s90.map(t => `<span>${esc(wst(t))}</span>`).join('')}</div><p class="vnow" translate="no">${esc(tr('1 级'))}${LANG.startsWith('zh') ? '：' : ': '}${x.s1.map(t => esc(wst(t))).join(LANG.startsWith('zh') ? '，' : ', ')}</p>
+<label class="vlv">谐振阶数<select id="wrk" data-wr="1">${[1, 2, 3, 4, 5].map(k => `<option value="${k}"${k === r ? ' selected' : ''}>${k} 阶</option>`).join('')}</select></label><div class="wvd"${x.off ? ' translate="no"' : ''}>${x.rn ? `<p><b>${esc(x.rn)}</b></p>` : ''}${rankText(x.desc, r)}</div>
+<p class="vnow">${x.off ? SRC_ENCORE : `资料来自 <a href="https://wiki.kurobbs.com/mc/item/${encodeURIComponent(x.wid)}" target="_blank" rel="noopener">库街区鸣潮WIKI</a>（${esc(String(x.upd).slice(0, 10))} 更新），以游戏内为准。`}</p>`;
 }
 function openWpn(w, r) { openDlg({ t: 'wv', wn: w, wr: r || 1 }); if (!WINFO) loadW().then(() => { if ($('dlg').open && dm.t === 'wv') wpnDraw(); }); }
 function wpnDraw() { $('dt').textContent = '武器资料'; $('dtab').innerHTML = ''; $('dn').textContent = ''; $('dg').innerHTML = `<div class="vw">${wpnBody(dm.wn, dm.wr)}</div>`; }
 $('rec').onclick = openRec;
-$('mx').onclick = () => { if (confirm('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
+/* 页面内确认框：Claude 里的预览和一些内嵌环境会拦截浏览器自带的 confirm() */
+const ask = msg => new Promise(res => { const d = $('ask'); $('askm').textContent = msg;
+  const done = v => { d.onclose = null; $('asky').onclick = $('askn').onclick = null; if (d.open) d.close(); res(v); };
+  $('asky').onclick = () => done(true); $('askn').onclick = () => done(false); d.onclose = () => done(false);
+  d.onclick = e => { if (e.target === d) done(false); }; d.showModal(); $('asky').focus(); });
+$('mx').onclick = async () => { if (await ask('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
 $('mine').onclick = () => openDlg({ t: 'mine', ge: null });
 $('dlg').addEventListener('change', e => { const d = e.target.dataset;
   if (d.wr !== undefined && (dm.t === 'view' || dm.t === 'wv')) { dm.wr = +e.target.value; dlgDraw(); $('wrk')?.focus(); return; }
@@ -668,15 +678,15 @@ $('dlg').addEventListener('change', e => { const d = e.target.dataset;
   if (d.mes && dm.gd) { dm.gd.s[d.mes] = Math.min(999, Math.max(0, +e.target.value || 0)); return; }
   if (!d.ownq) return; mineSet[d.ownq][d.k] = +e.target.value; saveMine(); });
 $('dx').onclick = () => $('dlg').close();
-$('dlg').onclick = e => { if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('button'); if (!b) return;
+$('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'mreset') { const kind = dm.mm === 'w' ? 'w' : 'c', n = Object.keys(mineSet[kind]).length, what = kind === 'c' ? '共鸣者' : '武器';
-    if (!n) return; if (!confirm(`确定清空已记录的 ${n} ${kind === 'c' ? '名共鸣者（连同填写的配装）' : '把武器'}吗？清空后无法恢复。`)) return; mineSet[kind] = {}; if (kind === 'c') mineSet.e = {}; saveMine(); dlgDraw(); return; }
+    if (!n) return; if (!await ask(`确定清空已记录的 ${n} ${kind === 'c' ? '名共鸣者（连同填写的配装）' : '把武器'}吗？清空后无法恢复。`)) return; mineSet[kind] = {}; if (kind === 'c') mineSet.e = {}; saveMine(); dlgDraw(); return; }
   if (b.dataset.em === 'me' && dm.gd) { if (b.dataset.v === 'tot') { if (dm.gd.smode !== 'tot') { dm.gd.smode = 'tot'; dm.gd.tot = dm.gd.tot && dm.gd.tot.atkv !== undefined ? cleanTot(dm.gd.tot) : totFrom(dm.ge, dm.gd); } } else delete dm.gd.smode; meDraw(); $('dg').querySelector('[data-em="me"].on')?.focus(); return; }
   if (b.id === 'mx2mine') { openDlg({ t: 'mine', ge: null }); return; }
   if (b.dataset.meg) { dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || meBase(dm.ge); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
   if (b.id === 'me-back' || b.id === 'me-save' || b.id === 'me-clear') { const id = dm.ge;
     if (b.id === 'me-save') { const g = dm.gd, e = { s: {} }; MEK.forEach(k => { if (g[k] !== undefined) e[k] = g[k]; }); if (g.smode === 'tot') e.tot = cleanTot(g.tot); SK.forEach(k => { e.s[k] = Math.min(999, Math.max(0, +g.s[k] || 0)); }); mineSet.e[id] = e; saveMine(); }
-    if (b.id === 'me-clear') { if (!confirm(`清除${CHARS[id].name}记录的配装吗？`)) return; delete mineSet.e[id]; saveMine(); }
+    if (b.id === 'me-clear') { if (!await ask(`清除${CHARS[id].name}记录的配装吗？`)) return; delete mineSet.e[id]; saveMine(); }
     dm.ge = null; dm.mm = 'c'; dlgDraw(); $('dlg').scrollTop = dm.back || 0; $('dg').querySelector(`[data-meg="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
   if (b.dataset.mx !== undefined && dm.t === 'mx') return mxUse(+b.dataset.mx);
   if (b.dataset.mr !== undefined && dm.t === 'mine') return mrUse(+b.dataset.mr);
