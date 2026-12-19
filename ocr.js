@@ -36,7 +36,9 @@
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
     const d = x.getImageData(0, 0, W, H), p = d.data;
     for (let i = 0; i < p.length; i += 4) { const v = Math.max(p[i], p[i + 1], p[i + 2]) > 120 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; }
-    x.putImageData(d, 0, 0); return c;
+    x.putImageData(d, 0, 0);
+    /* 四周补 30 像素白边：截图最上面被切掉一半的那行也能认 */
+    const o = document.createElement('canvas'); o.width = W + 60; o.height = H + 60; const y = o.getContext('2d'); y.fillStyle = '#fff'; y.fillRect(0, 0, o.width, o.height); y.drawImage(c, 30, 30); return o;
   }
   const fileImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { ok(im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => no(new Error(f.name + ' 不是图片')); im.src = u; });
 
@@ -63,12 +65,38 @@
   }
   const near = (a, b) => { if (!a || !b) return 0; let s = 0; for (const ch of a) if (b.includes(ch)) s++; return s / Math.max(a.length, b.length); };
 
-  async function readNum(canvas, line) {
-    const ws = (line.words || []).filter(w => /\d/.test(w.text)); if (!ws.length) return null;
-    const x0 = Math.max(0, Math.min(...ws.map(w => w.bbox.x0)) - 12), x1 = Math.min(canvas.width, Math.max(...ws.map(w => w.bbox.x1)) + 70);
+  /* 数字只取项目名后面紧跟的那一串：不把左边的图标、右边的声骸等级（+25）一起框进去 */
+  const HAN = /[\u4e00-\u9fff]/;
+  function numWords(line, lab) {
+    const W = line.words || []; let last = -1;
+    W.forEach((w, i) => { const c = cjk(w.text); if (c && lcs(c, lab) > 0) last = i; });
+    if (last < 0) W.forEach((w, i) => { if (HAN.test(w.text) && !W.slice(0, i).some(x => /\d/.test(x.text))) last = i; });
+    const out = [];
+    for (const w of W.slice(last + 1)) {
+      if (!out.length) { if (HAN.test(w.text) && !/\d/.test(w.text)) continue; if (/\d/.test(w.text)) out.push(w); continue; }
+      if (HAN.test(w.text)) break;
+      const h = w.bbox.y1 - w.bbox.y0; if (w.bbox.x0 - out[out.length - 1].bbox.x1 < Math.max(12, h * .6) && /[\d.%]/.test(w.text)) out.push(w); else break;
+    }
+    return out.length ? out : W.filter(w => /\d/.test(w.text));
+  }
+  /* 合理范围：超出范围的读数（多读了图标或角标）不要 */
+  const RANGE = { 生命: [100, 60000], 攻击: [10, 3000], 防御: [10, 3000], 暴击: [0, 100], 暴击伤害: [0, 400], 共鸣效率: [0, 300], 治疗效果加成: [0, 100] };
+  async function readNum(canvas, line, lab) {
+    const ws = numWords(line, lab); if (!ws.length) return null;
+    const x0 = Math.max(0, Math.min(...ws.map(w => w.bbox.x0)) - 12), x1 = Math.min(canvas.width, Math.max(...ws.map(w => w.bbox.x1)) + 20);
     const y0 = Math.max(0, line.bbox.y0 - 10), y1 = Math.min(canvas.height, line.bbox.y1 + 10);
     const r = await num.recognize(canvas, { rectangle: { left: x0, top: y0, width: x1 - x0, height: y1 - y0 } });
-    return r.data.text.trim() || ws.map(w => w.text).join('');
+    const pct = !FLAT.includes(lab), [lo, hi] = RANGE[lab] || [0, 200];
+    for (const t of [r.data.text.trim(), ws.map(w => w.text).join('')]) { const v = parse(t, pct); if (v !== null && Number.isFinite(v) && v >= lo && v <= hi) return v; }
+    return null;
+  }
+  /* 项目名认不出的行：夹在两个认出的行中间、或紧挨着认出的行，就按固定顺序补上（数字带不带 % 要对得上） */
+  function fillPos(rows, ORD) {
+    const idx = rows.map(r => r.lab ? ORD.indexOf(r.lab) : null), used = new Set(rows.map(r => r.lab).filter(Boolean));
+    rows.forEach((r, i) => { if (r.lab) return;
+      let a = null, b = null; for (let k = i - 1; k >= 0; k--) if (idx[k] !== null) { a = idx[k]; break; } for (let k = i + 1; k < rows.length; k++) if (idx[k] !== null) { b = idx[k]; break; }
+      let c = null; if (b !== null && rows[i + 1]?.lab && (a === null || a === b - 2) && b > 0) c = b - 1; else if (a !== null && rows[i - 1]?.lab && (b === null || b === a + 2) && a + 1 < ORD.length) c = a + 1;
+      if (c === null || used.has(ORD[c])) return; const pct = /\d\s*[.%]|%/.test(r.l.text); if (pct === !FLAT.includes(ORD[c])) { r.lab = ORD[c]; used.add(ORD[c]); idx[i] = c; } });
   }
   function parse(s, pct) {
     if (!s) return null; s = s.replace(/\s/g, '');
@@ -84,7 +112,7 @@
     for (const f of files) {
       n++; onp?.(`识别第 ${n}/${files.length} 张…`);
       const c = prep(await fileImg(f)), r = await zh.recognize(c), lines = r.data.lines || [], all = cjk(r.data.text);
-      const page = /阶/.test(r.data.text) && /Lv|培养|替换/.test(r.data.text) && !/伤害加成/.test(all) ? 'weapon' : /合鸣|声骸技能|COST/.test(r.data.text) ? 'echo' : 'stats';
+      const page = /阶/.test(all) && /Lv|培养|替换/.test(r.data.text) && !/伤害加成/.test(all) ? 'weapon' : /合鸣|声骸技能|声骸推荐/.test(all) || /COST|osST/i.test(r.data.text) ? 'echo' : 'stats';
       out.pages.push(page);
       if (page === 'weapon') {
         const rk = r.data.text.match(/([1-5])\s*阶/); if (rk) out.rank = +rk[1];
@@ -101,11 +129,10 @@
       }
       /* 属性行：一行里有项目名和数字。项目名认不出的行按游戏里的固定顺序补 */
       const rows = lines.filter(l => /\d/.test(l.text)).map(l => ({ l, lab: null }));
-      align(rows, page === 'stats' ? LABELS : ['生命', '攻击', '防御', '共鸣效率', '暴击', '暴击伤害']);
+      const ORD = page === 'stats' ? LABELS : ['生命', '攻击', '防御', '共鸣效率', '暴击', '暴击伤害']; align(rows, ORD); fillPos(rows, ORD);
       for (const { l, lab } of rows) {
         if (!lab || out.stats[lab] !== undefined && page === 'echo') continue;
-        const v = parse(await readNum(c, l), !FLAT.includes(lab));
-        if (v !== null && Number.isFinite(v)) out.stats[lab] = v;
+        const v = await readNum(c, l, lab); if (v !== null) out.stats[lab] = v;
       }
     }
     const S = out.stats, el = opt.el;
