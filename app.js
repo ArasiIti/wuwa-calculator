@@ -73,8 +73,8 @@ const role = id => [ROLES.main.includes(id) && '主力输出', ROLES.sub.include
 /* ---- 角色卡 ---- */
 const fxGlow = () => { const e = EL[CHARS[cfg.team[0]].el]; document.querySelector('header').style.setProperty('--g1', e); };
 /* ---- 动效：开场、数字滚动、换角色淡入、弹窗、光晕变色、悬停扫光、滚动渐显；系统开了“减少动态效果”时全部关闭 ---- */
-const FX = { 1: '开场展开动画', 2: '数字滚动和占比条过渡', 3: '换角色时立绘淡入', 4: '弹窗动画', 5: '顶部光晕随 1 号位属性变色', 6: '立绘悬停扫光', 7: '往下滚动时区块渐显' };
-const fxOn = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }; /* 七项动效全部启用 */
+const FX = { 1: '开场展开动画', 2: '数字滚动和占比条过渡', 3: '换角色时立绘淡入', 4: '弹窗动画', 5: '顶部光晕随 1 号位属性变色', 6: '立绘悬停扫光', 7: '往下滚动时区块渐显', 8: '按钮触感、数字微光、光晕流动' };
+const fxOn = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }; /* 八项动效全部启用 */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fx = n => !calm && !!fxOn[n];
 const fxClass = () => { for (const n in FX) document.documentElement.classList.toggle('fx' + n, fx(n)); };
 function tween(el, to, fmt = int) { /* 数字从旧值滚到新值 */
@@ -364,7 +364,7 @@ function meDraw() {
 <h4>需要截哪几张</h4><ol><li><b>属性详情（必须，2 张）</b>：在声骸页点属性下面的“···”打开属性详情。第 1 张截上半部分（生命～重击伤害加成），往下滑再截第 2 张（共鸣解放伤害加成～治疗效果加成）。两张合起来要包含所有项目，重叠没关系。</li><li><b>声骸页（建议）</b>：用来读合鸣套装，也能补上生命、攻击、防御。</li><li><b>武器页（可选）</b>：用来读武器名和谐振阶数，保存时会记进“拥有的武器”。</li></ol>
 <h4>截图要求</h4><ul><li>游戏语言要设为简体中文。</li><li>直接截全屏就行，不用裁剪；项目名和右边的数字要在同一张图里完整露出来。</li><li>别用太小或模糊的图，手机截图也可以。</li></ul>
 <h4>怎么操作</h4><ul><li>点带“+”的框添加截图，一次可以选多张，最多 5 张。</li><li>点已经放好的图可以放大查看；要换图，先点图片左上角的 × 删掉，再重新添加。</li><li>点“识别并写入”后，请对照游戏核对一遍：标黄的项是没认出来的，需要手动填。点“保存配装”后才会保存。</li><li>截图只在你的浏览器里识别，不会上传。第一次使用要下载约 10 MB 的识别数据，之后会快很多。</li></ul>
-<h4>示例图</h4><p class="hint">示例只截了左侧，你截全屏即可。</p><div class="ocrex"><figure><img src="ocr-ex/s1.jpg" alt="属性详情上半部分的示例截图" loading="lazy"><figcaption>属性详情 第 1 张（必须）</figcaption></figure><figure><img src="ocr-ex/s2.jpg" alt="属性详情下半部分的示例截图" loading="lazy"><figcaption>属性详情 第 2 张（必须）</figcaption></figure><figure><img src="ocr-ex/e.jpg" alt="声骸页左侧的示例截图" loading="lazy"><figcaption>声骸页（建议）</figcaption></figure><figure><img src="ocr-ex/w.jpg" alt="武器页左侧的示例截图" loading="lazy"><figcaption>武器页（可选）</figcaption></figure></div></details></p><div class="ocrts">${tiles}</div><div class="row"><button id="me-ocrgo" class="main"${F.length ? '' : ' disabled'}>识别并写入</button><span id="me-ocrs" class="hint" aria-live="polite">${oc.msg || ''}</span></div>${oc.log ? `<details class="ocrlog"><summary>识别详情（认错时可以把这里截图发给作者）</summary>${oc.log.map((p, i) => `<h4>第 ${i + 1} 张：${{ weapon: '武器页', echo: '声骸页', stats: '属性详情' }[p.page]}</h4><ul>${p.rows.map(r => `<li><code translate="no">${esc(r.t)}</code>${p.page === 'weapon' ? '' : r.lab ? ` → <span>${esc(r.lab)}</span> <span translate="no">${r.v ?? '—'}</span>` : ' → <span>未对上项目</span>'}</li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
+<h4>示例图</h4><p class="hint">示例只截了左侧，你截全屏即可。</p><div class="ocrex"><figure><button class="ocrexb" data-ocex="ocr-ex/s1.jpg" aria-label="放大：属性详情上半部分的示例截图"><img src="ocr-ex/s1.jpg" alt="" loading="lazy"></button><figcaption>属性详情 第 1 张（必须）</figcaption></figure><figure><button class="ocrexb" data-ocex="ocr-ex/s2.jpg" aria-label="放大：属性详情下半部分的示例截图"><img src="ocr-ex/s2.jpg" alt="" loading="lazy"></button><figcaption>属性详情 第 2 张（必须）</figcaption></figure><figure><button class="ocrexb" data-ocex="ocr-ex/e.jpg" aria-label="放大：声骸页左侧的示例截图"><img src="ocr-ex/e.jpg" alt="" loading="lazy"></button><figcaption>声骸页（建议）</figcaption></figure><figure><button class="ocrexb" data-ocex="ocr-ex/w.jpg" aria-label="放大：武器页左侧的示例截图"><img src="ocr-ex/w.jpg" alt="" loading="lazy"></button><figcaption>武器页（可选）</figcaption></figure></div></details></p><div class="ocrts">${tiles}</div><div class="row"><button id="me-ocrgo" class="main"${F.length ? '' : ' disabled'}>识别并写入</button><span id="me-ocrs" class="hint" aria-live="polite">${oc.msg || ''}</span></div>${oc.log ? `<details class="ocrlog"><summary>识别详情（认错时可以把这里截图发给作者）</summary>${oc.log.map((p, i) => `<h4>第 ${i + 1} 张：${{ weapon: '武器页', echo: '声骸页', stats: '属性详情' }[p.page]}</h4><ul>${p.rows.map(r => `<li><code translate="no">${esc(r.t)}</code>${p.page === 'weapon' ? '' : r.lab ? ` → <span>${esc(r.lab)}</span> <span translate="no">${r.v ?? '—'}</span>` : ' → <span>未对上项目</span>'}</li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
   $('dg').innerHTML = `<div class="meg ch">${ocH}<div><h3>套装与首位声骸</h3><div class="g2">${S('set', '合鸣套装', SETS, k => k + (SETS[k].one ? '（1 件＋4 件同属性）' : SETS[k].pair ? '（3 件＋2 件同属性）' : ''))}${S('echo', '首位声骸', ECHOES)}</div></div>
 ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('me', 1)}<p class="hint">照着游戏里${c.name}的“声骸 → 属性总览”逐项抄：生命、攻击填数值，其他填百分比，没有的项填 0。已经包含主词条和副词条（不含武器和套装效果）。</p><div class="g3 tg">${totHTML(g, c.el, 'me', 'me-')}</div></div>
 ` : `<div><h3>声骸主词条</h3>${echoMode('me', 0)}<div class="g2">${S('lay', '声骸布局', { 43311: 1, 44111: 1 }, k => k === '43311' ? '43311（4-3-3-1-1）' : '44111（4-4-1-1-1）')}${S('c4', '4 费', MAIN.c4, k => MAIN.c4[k][0])}${f4 ? S('c4b', '第二个 4 费', MAIN.c4, k => MAIN.c4[k][0]) : S('c3a', '3 费', MAIN.c3, k => MAIN.c3[k][0]) + S('c3b', '3 费', MAIN.c3, k => MAIN.c3[k][0])}${S('c1', f4 ? '三个 1 费' : '两个 1 费', MAIN.c1, k => f4 ? MAIN.c1[k][0].replace(/×2$/, '×3') : MAIN.c1[k][0])}</div></div>
@@ -449,7 +449,7 @@ function drawWave() {
 function calc() {
   R = Engine.run(cfg); const T = R.total || 1;
   if ($('mlh')) $('mlh').textContent = `轮椅轴一轮 ${R.simLen.toFixed(1)} 秒。实际轴长填 0 就按轮椅轴算；你实战打一轮更久时，填你实际用的秒数，DPS 会按这个时间重算。`;
-  tween($('dps'), R.dps); fxGlow(); $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : ''); if (R.len > R.simLen + .05) $('meta').insertAdjacentHTML('beforeend', '<span>（按你填的实际轴长）</span>');
+  tween($('dps'), R.dps); fxGlow(); { const d = $('dps'); d.classList.remove('pulse'); void d.offsetWidth; d.classList.add('pulse'); } $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : ''); if (R.len > R.simLen + .05) $('meta').insertAdjacentHTML('beforeend', '<span>（按你填的实际轴长）</span>');
   /* 占比：上面一行图例（色点、名字、百分比），下面一条细长渐变条；条用固定的三段，换数据时只改宽度，能平滑过渡 */
   if (!$('share').querySelector('.bar')) $('share').innerHTML = `<div class="lg">${[0, 1, 2].map(i => `<span class="c${i}"><i></i><b></b><em class="num"></em></span>`).join('')}</div><div class="bar">${[0, 1, 2].map(i => `<div class="c${i}"></div>`).join('')}</div>`;
   const lg = $('share').querySelectorAll('.lg span'), seg = $('share').querySelectorAll('.bar div');
@@ -910,9 +910,9 @@ $('dlg').addEventListener('change', e => { if (e.target.dataset.oci !== undefine
   if (!d.ownq) return; mineSet[d.ownq][d.k] = +e.target.value; saveMine(); });
 $('dx').onclick = () => $('dlg').close();
 /* 放大看截图：单独开一个最上层的窗口，点任意处或按 Esc 关掉，回到原来的窗口 */
-function ocrZoom(i) { const f = dm.ocrF?.[i]; if (!f) return; let z = $('ocrzd');
-  if (!z) { z = document.createElement('dialog'); z.id = 'ocrzd'; z.className = 'ocrzoom'; z.innerHTML = '<img alt=""><button class="ocrzx" aria-label="关闭">×</button>'; document.body.appendChild(z); z.onclick = () => z.close(); z.addEventListener('close', () => document.querySelector(`[data-ocz="${z.dataset.i}"]`)?.focus()); }
-  z.dataset.i = i; z.setAttribute('aria-label', `第 ${i + 1} 张截图`); z.querySelector('img').src = f.url; z.showModal(); z.querySelector('button').focus(); }
+function ocrZoom(i, src, back) { const f = src ? { url: src } : dm.ocrF?.[i]; if (!f) return; let z = $('ocrzd');
+  if (!z) { z = document.createElement('dialog'); z.id = 'ocrzd'; z.className = 'ocrzoom'; z.innerHTML = '<img alt=""><button class="ocrzx" aria-label="关闭">×</button>'; document.body.appendChild(z); z.onclick = () => z.close(); z.addEventListener('close', () => document.querySelector(z.dataset.back)?.focus()); }
+  z.dataset.back = back || `[data-ocz="${i}"]`; z.setAttribute('aria-label', src ? '示例图' : `第 ${i + 1} 张截图`); z.querySelector('img').src = f.url; z.showModal(); z.querySelector('button').focus(); }
 $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close(); const tj = e.target.closest('.twj'); if (tj) { tj.classList.toggle('op'); return; } const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'mcopy') { const t = $('mexp'); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} } $('mcopied').textContent = ok ? '已复制' : '请手动全选上面的代码复制'; return; }
   if (b.id === 'mimport') { let v; try { v = readCode($('mimp').value); } catch { $('mimpmsg').textContent = '代码不对，请确认是完整复制的阵容代码（WW1: 开头）'; return; }
@@ -922,6 +922,7 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
   if (b.dataset.em === 'me' && dm.gd) { if (b.dataset.v === 'tot') { if (dm.gd.smode !== 'tot') { dm.gd.smode = 'tot'; dm.gd.tot = dm.gd.tot && dm.gd.tot.atkv !== undefined ? cleanTot(dm.gd.tot) : totFrom(dm.ge, dm.gd); } } else delete dm.gd.smode; meDraw(); $('dg').querySelector('[data-em="me"].on')?.focus(); return; }
   if (b.id === 'mx2mine') { openDlg({ t: 'mine', ge: null }); return; }
   if (b.dataset.ocz !== undefined) { ocrZoom(+b.dataset.ocz); return; }
+  if (b.dataset.ocex) { ocrZoom(-1, b.dataset.ocex, `[data-ocex="${b.dataset.ocex}"]`); return; }
   if (b.id === 'me-ocrgo') { meOcr(dm.ocrF.map(f => f.file)); return; }
   if (b.dataset.ocdel !== undefined) { const [f] = dm.ocrF.splice(+b.dataset.ocdel, 1); URL.revokeObjectURL(f.url); meDraw(); document.querySelector('.ocrts .ocrtile:not(.has) input, .ocrts .ocrdel')?.focus(); return; }
   if (b.dataset.meg) { dm.ocr = null; (dm.ocrF || []).forEach(f => URL.revokeObjectURL(f.url)); dm.ocrF = []; dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || (g => { g.smode = 'tot'; g.tot = totFrom(dm.ge, g); return g; })(meBase(dm.ge)); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
