@@ -99,8 +99,10 @@ const reseq = i => { if (CHARS[cfg.team[i]].comboSeq) cfg.steps = Engine.team(cf
 let tuneT = 0;
 function retune(i) {
   clearTimeout(tuneT); tuneT = setTimeout(async () => {
-    const id = cfg.team[i], snap = JSON.stringify([cfg.team, cfg.gear]), S = ROLES.sub, H = ROLES.heal, todo = [], ok = ids => ids.includes(id) && new Set(ids.map(who)).size === 3;
-    /* 只保留改了配置的这名角色，另外两个位置都重新挑：主力输出站 1 号位、全队伤害最高，按队伍总 DPS 选 */
+    const id = cfg.team[i], lead = cfg.team[0], snap = JSON.stringify([cfg.team, cfg.gear]), S = ROLES.sub, H = ROLES.heal, todo = [];
+    /* 保留改了配置的这名角色和他的位置：他在 1 号位就只找他当主力输出的队伍；他是队友就连主力输出一起保留，只换另一个队友。
+       不这样限制的话，改回 0 链时会被换进别人当主C的队伍，和上面“X 的配队推荐”对不上 */
+    const ok = ids => new Set(ids.map(who)).size === 3 && (i === 0 ? ids[0] === id : ids[0] === lead && ids.includes(id));
     for (const m of ROLES.main) for (const x of S) for (const y of Y3(m)) { const ids = [m, x, y]; if (!ok(ids)) continue; todo.push([ids, ORDS[0]]); if (S.includes(y)) todo.push([ids, ORDS[1]]); }
     const cur = Engine.run(build(cfg.team, cfg.ord), { lite: 1 }).dps;
     $('note').textContent = `正在按${CHARS[id].name}的新配置找更匹配的队友…`;
@@ -258,8 +260,13 @@ function drawRecs() {
   const l = rv.list, now = cfg.team.join(), live = true, nm = CHARS[rv.id].name;
   l.forEach(x => { if (x.ids.join() === now && R) { x.show = R.dps; x.t = topIdx(R); } else { const r = Engine.run(barCfg(x), { lite: 1 }); x.show = r.dps; x.t = topIdx(r); } });
   l.sort((p, q) => q.show - p.show);
+  /* 主流配队：社区公认的标准阵容，单独一排放在 DPS 推荐上面；DPS 推荐里有同一队就不再重复显示 */
+  let ms = null; if (rv.mode === 'all') { const t = META.find(t => t[0] === rv.id) || META.find(t => t.includes(rv.id));
+    if (t && t.every(k => CHARS[k])) { const i = l.findIndex(x => x.ids.join() === t.join()); if (i >= 0) ms = l.splice(i, 1)[0];
+      else { ms = { ids: t.slice(), ord: ORDS[0] }; const r = Engine.run(barCfg(ms), { lite: 1 }); ms.show = r.dps; ms.t = topIdx(r); } } }
+  rv.ms = ms;
   const note = typeof RNOTE[rv.mode] === 'function' ? RNOTE[rv.mode](nm, rv.id) : RNOTE[rv.mode];
-  $('recs').innerHTML = `<p><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${note ? `<small class="rn">${note}</small>` : ''}</p><div class="row">${l.map((x, i) => `<button data-r="${i}" class="${x.ids.join() === now ? 'on' : ''}"><span class="tri">${x.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${x.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(x.show)}</b>${x.t >= 0 && x.ids[x.t] !== rv.id ? `<small class="mc">实际主力输出：${CHARS[x.ids[x.t]].name}</small>` : ''}</span></button>`).join('')}</div>`;
+  $('recs').innerHTML = `<p><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${note ? `<small class="rn">${note}</small>` : ''}</p>${ms ? `<div class="row msrow"><span class="msl">主流配队</span><button data-r="m" class="${ms.ids.join() === now ? 'on' : ''}"><span class="tri">${ms.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${ms.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(ms.show)}</b></span></button></div><p class="msd"><span>DPS 最高的队伍</span></p>` : ''}<div class="row">${l.map((x, i) => `<button data-r="${i}" class="${x.ids.join() === now ? 'on' : ''}"><span class="tri">${x.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${x.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(x.show)}</b>${x.t >= 0 && x.ids[x.t] !== rv.id ? `<small class="mc">实际主力输出：${CHARS[x.ids[x.t]].name}</small>` : ''}</span></button>`).join('')}</div>`;
 }
 const barCfg = x => { if (rv?.mode !== 'six' && rv?.mode !== 'high' || book[x.ids[0]]) return build(x.ids, x.ord); const c = rv.mode === 'high' ? makeHigh(rv.id)(x.ids, x.ord) : makeSix(x.ids, x.ord); x.ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); return c; };
 /* all：三人全回到 0+1；six：主力 6 链＋专武 1 阶（记住），队友 0+1；其他：用玩家记住的配装 */
@@ -836,7 +843,7 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
   else if (b.dataset.q) { const i = dm.i; $('dlg').close(); edit(() => { cfg.gear[i].seq = +b.dataset.q; remember(i); reseq(i); const s = $(`g${i}-seq`); if (s) s.value = b.dataset.q; }); $('sq' + i)?.focus(); retune(i); }
   else if (b.dataset.c) { if (dm.t === 'rec') return choose(b.dataset.c); const ids = cfg.team.slice(), k = b.dataset.c, at = ids.findIndex(x => who(x) === who(k)); $('dlg').close(); if (ids[dm.i] === k) return; if (at >= 0 && at !== dm.i) ids[at] = ids[dm.i]; ids[dm.i] = k;
     if (rv) rv.hold = 0; edit(() => { cfg = build(ids); sel = best(); ei = gi = dm.i; }, 1); $('cards').querySelectorAll('.go')[dm.i].focus(); } };
-$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const k = +b.dataset.r; { const x = rv.list[k]; edit(() => { cfg = barCfg(x); if ((rv.mode === 'six' || rv.mode === 'high') && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } $('recs').querySelectorAll('[data-r]')[k].focus(); } };
+$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const m = b.dataset.r === 'm', k = +b.dataset.r; { const x = m ? rv.ms : rv.list[k]; edit(() => { cfg = barCfg(x); if ((rv.mode === 'six' || rv.mode === 'high') && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } (m ? $('recs').querySelector('[data-r="m"]') : $('recs').querySelectorAll('[data-r]:not([data-r="m"])')[k])?.focus(); } };
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.wv !== undefined) openWpn(cfg.gear[+d.wv].weapon, cfg.gear[+d.wv].rank || 1); else if (d.view !== undefined) openView(cfg.team[+d.view]); else if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }
