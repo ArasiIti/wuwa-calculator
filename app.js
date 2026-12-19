@@ -282,6 +282,7 @@ function dlgDraw() {
     $('dg').innerHTML = '<div class="sqs">' + [0, 1, 2, 3, 4, 5, 6].map(k => { const q = k && CHAINS[id][k - 1]; return `<button data-q="${k}" aria-current="${k === now}"><b>${k} 链</b><span>${k ? q[0] + (q[1] || SEQX[id]?.includes(k) ? '' : '<small>不影响伤害，或没有模拟</small>') : '没有共鸣链'}</span><i class="num">${int(at(k))}</i></button>`; }).join('') + '</div>';
   } else if (dm.t === 'view') { viewDraw();
   } else if (dm.t === 'wv') { wpnDraw();
+  } else if (dm.t === 'tw') { twDraw(twS.mine && twS.key === twKeyNow() ? undefined : 'run');
   } else if (dm.t === 'mx') { mxDraw(mx.res && mx.key === mxKeyNow() ? undefined : 'run');
   } else if (dm.t === 'mine' && dm.ge) { meDraw();
   } else if (dm.t === 'mine') {
@@ -537,6 +538,126 @@ function mxUse(i) {
   const x = mxOrder().o[i], c = mxCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null;
   edit(() => { x.ids.forEach((id, q) => { const g = clone(c.gear[q]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); $('dps').scrollIntoView({ block: 'center' });
 }
+/* ---- 深塔配队：深境区左中右三座塔。中间深境之塔 4 层按每层环境逐段折算；左右两塔按第 4 层的环境单独模拟
+   疲劳度：每名角色 10 点，三座塔共用；左右塔打满 4 层要 10 点，深境之塔每层 5 点 ---- */
+let twS = { key: '', all: null, mine: null, job: 0 }; if (location.hostname === '127.0.0.1') window.__tw = twS;
+const TWF = TOWER.floors, TWS = TOWER.sides, TW_K = 24;
+/* 6 个单位：左塔（4 层一起，10 点）、深境之塔 1～4 层（各 5 点）、右塔（4 层一起，10 点） */
+const TWU = [{ k: 'L', n: TWS[0].n, cost: 10, side: 0 }, ...TWF.map((F, f) => ({ k: 'M' + f, n: '深境之塔' + F.n, cost: 5, f })), { k: 'R', n: TWS[1].n, cost: 10, side: 1 }];
+const twVal = (x, u) => u.side !== undefined ? x.sd[u.side] : x.tw[u.f];
+const twEnv = c => { c.enemy = clone(cfg.enemy); c.enemy.lv = TOWER.lv; c.inc = cfg.inc; c.tw = TWF; delete c.mx; return c; };
+const sideEnv = (c, S) => { c = clone(c); c.enemy.lv = S.lv; c.enemy.res = { ...S.res }; c.env = S.env; delete c.tw; return c; };
+const twKeyNow = () => JSON.stringify([mineSet, cfg.inc, VERSION]);
+/* 我的阵容：专武有就用；没有就用拥有的同类武器里星级、基础攻击最高的；都没有用 3 星。不同队伍可以共用武器 */
+const twW = id => { const ty = CHARS[id].weapon, sig = SIG[id]; if (sig && mineSet.w[sig] !== undefined) return sig;
+  const l = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).sort((p, q) => wStar(q) - wStar(p) || WEAPONS[q].atk - WEAPONS[p].atk); return l[0] || fall3(ty); };
+function twChunk(list, fn, tick, job) {
+  let n = 0; return new Promise(ok => (function step() { if (job !== twS.job) return ok(false); const t0 = performance.now();
+    while (n < list.length && performance.now() - t0 < 24) fn(list[n++]); tick(n / Math.max(1, list.length)); if (n < list.length) return setTimeout(step); ok(true); })());
+}
+const twTop = (rows, u, k, per = k) => { const n = {}; return uniq(rows.slice().sort((p, q) => twVal(q, u) - twVal(p, u)), x => x.ids.slice().sort().join()).filter(x => (n[x.ids[0]] = (n[x.ids[0]] || 0) + 1) <= per).slice(0, k); };
+const twRun = c => { const r = Engine.run(twEnv(c), { lite: 1 }); if (r.warn.length) return null; return { tw: r.tw, dps: r.dps, ...(() => { const rs = TWS.map(S => Engine.run(sideEnv(c, S), { lite: 1 })); return { sd: rs.map(x => x.dps), sb: rs.map(x => x.by.map(v => v / x.len)) }; })() }; };
+/* 6 个单位分配：每名角色疲劳度不超过 10；先尽量填满单位，再让“和本单位最强队伍相比”最差的那个单位尽量高，最后比总和 */
+function twAssign(rows, cs = TWU.map(u => u.cost), used0 = {}) {
+  const C = TWU.map(u => twTop(rows.filter(x => x.ids.every(k => (used0[who(k)] || 0) < 10)), u, TW_K, 3)), top = TWU.map((u, q) => C[q][0] ? twVal(C[q][0], u) : 1), used = { ...used0 }, pick = []; let best = null;
+  const order = TWU.map((_, q) => q).sort((a, b) => cs[b] - cs[a]); let nodes = 0;
+  (function go(n, filled, low, sum) {
+    if (++nodes > 3e5) return; /* 搜索上限，防止卡住 */
+    if (best && filled + (order.length - n) < best.filled) return;
+    if (best && filled + (order.length - n) === best.filled && low <= best.low - 1e-9 && n < order.length) return;
+    if (n === order.length) { if (!best || filled > best.filled || filled === best.filled && (low > best.low + 1e-9 || Math.abs(low - best.low) < 1e-9 && sum > best.sum)) best = { filled, low, sum, pick: pick.slice() }; return; }
+    const q = order[n], u = TWU[q], uc = cs[q];
+    for (const x of C[q]) { const ks = x.ids.map(who); if (ks.some(k => (used[k] || 0) + uc > 10)) continue; const v = twVal(x, u) / top[q];
+      if (best && filled + 1 + (order.length - n - 1) === best.filled && Math.min(low, v) < best.low - 1e-9) continue;
+      ks.forEach(k => used[k] = (used[k] || 0) + uc); pick[q] = x; go(n + 1, filled + 1, Math.min(low, v), sum + v); pick[q] = undefined; ks.forEach(k => used[k] -= uc); }
+    go(n + 1, filled, low, sum); /* 这个单位留空 */
+  })(0, 0, Infinity, 0);
+  return best && best.filled ? best.pick : null;
+}
+/* 挑战记录复写：上期左右两塔第 1～2 层（24 枚印记以上）或第 1～3 层（30 枚以上）满印记时，这期自动复写，
+   用的还是上期那几名角色，他们照样扣这几层的疲劳度。所以左右两塔这期只要打剩下的层 */
+const TC_KEY = 'wuwa-tc', tcF = a => [0, 1, 2].map(i => Array.isArray(a?.[i]) ? a[i].filter(k => CHARS[k]).slice(0, 3) : []);
+const twTc = (() => { try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && typeof v === 'object') return { n: [0, 2, 3].includes(v.n) ? v.n : 0, L: tcF(v.L), R: tcF(v.R) }; } catch {} return { n: 0, L: tcF(), R: tcF() }; })();
+const saveTc = () => { try { localStorage.setItem(TC_KEY, JSON.stringify(twTc)); } catch {} };
+const twLocked = () => { const u = {}; if (twTc.n) ['L', 'R'].forEach(s => twTc[s].slice(0, twTc.n).forEach((ids, f) => ids.forEach(k => { k = who(k); u[k] = (u[k] || 0) + f + 1; }))); return u; };
+/* 没有复写时，给左右两塔第 1～3 层每层推荐 1 名角色单人打：只挑输出角色，优先 2.0 以前的角色、再优先这期完全没用到的；
+   第 3 层最难，先给最强的。单人伤害没法直接模拟，按这名角色在你的队伍里打出的个人伤害估算（取最高那队） */
+function twSolo(rows, plan, cs, used0) {
+  const used = { ...used0 }; plan.forEach((x, q) => x && x.ids.forEach(k => { k = who(k); used[k] = (used[k] || 0) + cs[q]; }));
+  const val = [{}, {}]; rows.forEach(x => x.sb && x.ids.forEach((id, i) => [0, 1].forEach(s => { if ((val[s][id] || 0) < x.sb[s][i]) val[s][id] = x.sb[s][i]; })));
+  const pool = Object.keys(mineSet.c).filter(k => CHARS[k] && (ROLES.main.includes(k) || ROLES.sub.includes(k) && !ROLES.heal.includes(k)));
+  const tier = k => (PRE2.includes(k) ? 0 : 4) + (ROLES.main.includes(k) ? 0 : 2) + (used[who(k)] ? 1 : 0), taken = new Set(), out = [[null, null, null], [null, null, null]];
+  for (const [s, f] of [[0, 2], [1, 2], [0, 1], [1, 1], [0, 0], [1, 0]]) {
+    const q = s ? TWU.length - 1 : 0; if (cs[q] !== 4) continue;
+    let b = null; for (const k of pool) { if (taken.has(who(k)) || (used[who(k)] || 0) + f + 1 > 10 || !val[s][k]) continue;
+      if (!b || tier(k) < tier(b) || tier(k) === tier(b) && val[s][k] > val[s][b]) b = k; }
+    if (b) { taken.add(who(b)); used[who(b)] = (used[who(b)] || 0) + f + 1; out[s][f] = { id: b, v: val[s][b] }; } }
+  return out.map((o, s) => cs[s ? TWU.length - 1 : 0] === 4 && o.every(Boolean) ? o : null);
+}
+function twMake() {
+  const R = twS, pk = JSON.stringify(twTc); if (R.pk === pk) return; R.pk = pk; R.rec = null;
+  if (!R.mine || !R.mine.length) { R.plan = null; R.cs = TWU.map(u => u.cost); return; }
+  const base = twLocked(), side = twTc.n === 3 ? 4 : twTc.n === 2 ? 7 : 10, last = TWU.length - 1;
+  let cs = TWU.map(u => u.side !== undefined ? side : u.cost);
+  if (!twTc.n) { cs = TWU.map(u => u.side !== undefined ? 4 : u.cost);
+    for (let t = 0; t < 3; t++) { const plan = twAssign(R.mine, cs, base); if (!plan) break; const rec = twSolo(R.mine, plan, cs, base);
+      if ((cs[0] !== 4 || rec[0]) && (cs[last] !== 4 || rec[1])) { R.plan = plan; R.rec = rec; R.cs = cs; return; }
+      cs = cs.slice(); if (cs[0] === 4 && !rec[0]) cs[0] = 10; if (cs[last] === 4 && !rec[1]) cs[last] = 10; }
+    cs = TWU.map(u => u.cost); }
+  R.plan = twAssign(R.mine, cs, base); R.cs = cs;
+}
+async function twPlan(tick) {
+  const key = twKeyNow(); if (twS.key === key && twS.mine) return twS;
+  const job = ++twS.job, all = [], mine = [], own = Object.keys(mineSet.c).filter(k => CHARS[k]);
+  const poolA = [];
+  const poolM = own.length >= 3 ? mxPool(own) : [], nA = poolA.length, nM = poolM.length, T = nA + nM;
+  const okA = await twChunk(poolA, x => { const r = twRun(pure(x.ids, x.ord)); if (r) all.push({ ...x, ...r }); }, v => tick(v * nA / Math.max(1, T)), job); if (!okA) return null;
+  const okM = await twChunk(poolM, x => { const ws = x.ids.map(twW), r = twRun(ownCfg(x.ids, x.ord, ws)); if (r) mine.push({ ...x, ws, ...r }); }, v => tick((nA + v * nM) / Math.max(1, T)), job); if (!okM) return null;
+  Object.assign(twS, { key, all, mine, pk: '', own: own.length }); twMake(); tick(1); return twS;
+}
+const twAlt = (q, k) => twTop(twS.mine.filter(x => !twS.plan || x !== twS.plan[q]), TWU[q], k, 2);
+function twDraw(st) {
+  $('dt').textContent = '深塔配队'; $('dtab').innerHTML = `<span class="mxp">本期：${TOWER.name}（${TOWER.ver}，到 ${TOWER.end}）</span>`;
+  const rules = `<details class="mxr"><summary>本期规则和计算方法</summary><h4>规则</h4><ul>${TOWER.rules.map(r => `<li>${r}</li>`).join('')}</ul><h4>怎么算的</h4><ul><li>每支队伍按默认轴算一轮 DPS。深境之塔按每层敌人的属性抗性和深境干扰逐段折算，所以同一支队伍在 4 层的伤害不一样；左右两塔按第 4 层的环境单独模拟</li><li>敌人基础抗性 20%，和敌人同属性的伤害按 60% 抗性算，再加上深境干扰的抗性增减；深境之塔敌人 100 级，左右塔第 4 层 90 级</li><li>深境之塔第 3、4 层“开战 60 秒后伤害逐渐提升”对所有队伍都一样，没有算进去；“全属性抗性 +15%”在队伍附加异常效应后 15 秒内、或附加谐度·偏移后 30 秒内按解除算；左塔“敌人有异常效应时伤害加深”同样按附加异常效应后 15 秒内算</li><li>没有各层敌人的血量数据，所以这里只比 DPS，不预测通关时间和星数</li><li>左右两塔前三层的推荐：每层派 1 名输出角色单人打，优先 2.0 以前实装的角色，再优先这期没用到的；第 3 层给最强的。没法直接模拟单人，按这名角色在你的队伍里的个人伤害估算</li><li>只用“我的阵容”里你拥有的共鸣者，按你记录的链数和武器算，有专武用专武，没有就用拥有的同类武器里星级、基础攻击最高的</li><li>4 队分配：先尽量让每座塔、每层都有队伍；再比较每个位置的队伍和这个位置最强队伍的差距，让差距最大的那个位置尽量好</li></ul></details>`;
+  const own = Object.keys(mineSet.c).filter(k => CHARS[k]).length;
+  if (own < 3) { twS.rules = false; $('dn').innerHTML = '先在“我的阵容”里点亮你拥有的共鸣者（至少 3 名），最好也记录武器，这里才能按你的账号分配三座塔的队伍。'; $('dg').innerHTML = `<div class="mxl"><button id="mx2mine" class="main">去设置我的阵容</button>${rules}</div>`; return; }
+  if (st === 'run') { $('dn').innerHTML = `正在按三座塔的环境计算…<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>`; $('dg').innerHTML = `<div class="mxl">${rules}</div>`; return; }
+  twMake(); const R = twS, plan = R.plan, V = twS.view || 'M', F = twS.floor || 0;
+  const team = (x, q, i, src) => `<div class="twr"><span class="tri">${x.ids.map(face).join('')}</span><span class="twn">${x.ids.map(k => CHARS[k].name).join('、')}</span><b class="num">${int(twVal(x, TWU[q]))}</b><button data-tw="${src}|${q}|${i}">打开</button></div>`;
+  const foeOf = u => u.side !== undefined ? `${TWS[u.side].foe}，${TWS[u.side].el}属性` : TWF[u.f].foe + (TWF[u.f].foe.includes('属性') ? '' : '，' + TWF[u.f].el + '属性');
+  $('dn').innerHTML = `<span class="twdn">点一座塔展开。三座塔共用疲劳度（每名角色 10 点），打满一般要 4 支队伍。</span>`;
+  const sk = q => q ? 'R' : 'L', rng = c => c === 4 ? '第 4 层' : c === 7 ? '第 3～4 层' : '第 1～4 层';
+  const mini = ids => `<span class="tri">${ids.map(face).join('')}</span><span class="twn">${ids.length ? ids.map(k => CHARS[k].name).join('、') : '还没选'}</span>`;
+  const copy = q => { const s = sk(q), seg = [[0, '不复写'], [2, '1～2 层'], [3, '1～3 层']];
+    return `<small class="twh">上期挑战记录复写 <button class="tcq" data-tcq="1" aria-label="复写是什么">？</button></small><div class="row twfs tcs">${seg.map(([n, t]) => `<button data-tcn="${n}" class="${twTc.n === n ? 'on' : ''}" aria-pressed="${twTc.n === n}">${t}</button>`).join('')}</div>
+${twTc.n ? `<div class="tcc">${twTc[s].slice(0, twTc.n).map((ids, f) => `<button data-tcp="${s}|${f}"><small>第 ${f + 1} 层</small><span class="tri">${ids.length ? ids.map(face).join('') : '<em>＋</em>'}</span></button>`).join('')}</div>` : ''}`; };
+  const pick = () => { const { s, f } = twS.tp, cur = twTc[s][f], own = Object.keys(mineSet.c).filter(k => CHARS[k]);
+    return `<small class="twh"><span>${s === 'L' ? TWS[0].n : TWS[1].n}</span> <span>第 ${f + 1} 层：选上期打这层的角色（最多 3 名）</span></small><div class="tcg">${own.map(k => `<button data-tck="${k}" class="${cur.includes(k) ? 'on' : ''}" aria-pressed="${cur.includes(k)}">${face(k)}<small>${CHARS[k].name}</small></button>`).join('')}</div><div class="row"><button data-tcd="1" class="on">完成</button></div>`; };
+  const body = q => { const u = TWU[q], E = u.side !== undefined ? TWS[u.side] : TWF[u.f], sd = u.side !== undefined;
+    if (sd && twS.tp && twS.tp.s === sk(u.side)) return pick();
+    const c = plan && R.cs ? R.cs[q] : u.cost, rc = sd && R.rec ? R.rec[u.side] : null;
+    return `<p class="twe"><small>${sd ? '第 4 层敌人' : '敌人'}</small><b>${foeOf(u)}</b></p><p class="twj" title="${E.t}">${E.t}</p>
+${sd ? copy(u.side) : ''}
+<small class="twh">${sd ? `我的阵容（${rng(c)}）` : '我的阵容'}</small>${plan && plan[q] ? team(plan[q], q, q, 'p') : `<p class="hint">${plan ? '疲劳度不够，这里没排上队伍。' : '你拥有的角色还凑不出完整的三人队伍。'}</p>`}
+${rc ? `<small class="twh">建议第 1～3 层各派 1 名角色单人打（优先 2.0 以前的角色）</small><div class="tcc tso">${rc.map((o, f) => `<div>${face(o.id)}<span class="tsi"><small>第 ${f + 1} 层</small>${PRE2.includes(o.id) ? '<small class="tpre">2.0 前</small>' : ''}<span class="twn">${CHARS[o.id].name}</span><small class="num">约 ${int(o.v)}</small></span></div>`).join('')}</div><p class="hint tch">单人伤害按这名角色在你的队伍里的个人伤害估算，实际会低一些；能否满印记请自己试。拿满后以后每期都会复写在这里。</p>` : sd && plan && !twTc.n ? '<p class="hint tch">你拥有的输出角色不够每层单人打，这里按同一队打满 4 层算。</p>' : ''}
+<div class="${sd ? 'twa sm' : 'twa'}${rc ? ' rc' : ''}"><small class="twh" title="按这个位置的伤害排，没有考虑和其他塔共用的疲劳度">其他可选队伍（不算疲劳度）</small>${twAlt(q, rc ? 1 : sd ? 2 : 3).map((x, i) => team(x, q, i, 'a')).join('')}</div>`; };
+  const towers = [['L', TWS[0].n, TWS[0].el + '属性'], ['M', '深境之塔（中）', '4 层'], ['R', TWS[1].n, TWS[1].el + '属性']];
+  const panel = ([k, n, sub]) => k !== V ? `<button class="twp" data-twv="${k}" aria-expanded="false"><span class="twc"><b>${n}</b><small>${sub}</small></span></button>`
+    : `<section class="twp on" aria-label="${n}"><h3>${n}</h3>${k === 'M' ? `<div class="row twfs">${TWF.map((f, q) => `<button data-twf="${q}" class="${q === F ? 'on' : ''}" aria-pressed="${q === F}">${f.n}</button>`).join('')}</div>${body(1 + F)}` : body(k === 'L' ? 0 : 5)}${k !== 'M' && !plan ? '<p class="hint">按第 4 层算，前 3 层通常可以用同一队顺手打完。</p>' : ''}</section>`;
+  $('dtab').insertAdjacentHTML('beforeend', ` <button id="twrb" class="twrb" aria-pressed="${!!twS.rules}">${twS.rules ? '返回三座塔' : '规则和算法'}</button>`);
+  const tqH = `<small class="twh">挑战记录复写是什么</small><ul class="tcx"><li>上期结算时有 24 枚以上印记，且左右两塔第 1～2 层满印记：这期自动复写这 2 层。</li><li>30 枚以上，且第 1～3 层满印记：自动复写这 3 层。</li><li>复写沿用上期的角色，照样扣疲劳度（第 1 层 1 点、第 2 层 2 点、第 3 层 3 点）；每期满足条件就一直复写。</li><li>所以前三层适合交给以后不太用的角色，之后每期只打左右第 4 层和深境之塔 4 层。</li><li>在上面选复写了几层，再点每层选当时用的角色。</li></ul><div class="row"><button data-tqd="1" class="on">返回</button></div>`;
+  $('dg').innerHTML = twS.tq ? `<div class="mxl"><section class="twp on">${tqH}</section></div>` : twS.rules ? `<div class="mxl">${rules.replace('<details class="mxr">', '<details class="mxr" open>')}</div>` : `<div class="mxl"><div class="twx">${towers.map(panel).join('')}</div></div>`;
+}
+async function openTw() {
+  openDlg({ t: 'tw' }); twS.rules = false; twS.tq = false; twS.tp = null; if (twS.key === twKeyNow() && twS.mine) return twDraw();
+  twDraw('run'); const r = await twPlan(v => { const p = $('pg'); if (p) p.value = v; }); if (r && $('dlg').open && dm.t === 'tw') twDraw();
+}
+function twUse(src, q, i) {
+  const u = TWU[q], x = src === 'p' ? twS.plan[q] : src === 'r' ? twS.rec[u.side] : twAlt(q, 4)[i]; src = 'p'; $('dlg').close(); rv = null;
+  if (src === 'p') { const c = ownCfg(x.ids, x.ord, x.ws); edit(() => { x.ids.forEach((id, k) => { const g = clone(c.gear[k]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); }
+  else edit(() => { x.ids.forEach(id => delete book[id]); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1);
+  $('note').textContent = `已换成${u.n}的队伍：按这里的环境 DPS 约 ${int(twVal(x, u))}；主页显示的是默认敌人设置下的 DPS。`; $('dps').scrollIntoView({ block: 'center' });
+}
 /* ---- 我的阵容·推荐配队：照“主流配队”的推荐逐队来；没有的角色换成自己拥有的、这队伤害最高的替补，武器同理 ---- */
 let mr = { key: '', res: null, job: 0 }, mrRunning = '';
 const ownCfg = (ids, ord, ws) => { const c = mxCfg(ids, ord, ws); c.enemy = clone(cfg.enemy); delete c.mx; return c; }; /* 和矩阵配队一样按你记录的链数、武器、配装算，但不带矩阵增益 */
@@ -668,6 +789,7 @@ const ask = msg => new Promise(res => { const d = $('ask'); $('askm').textConten
   const done = v => { d.onclose = null; $('asky').onclick = $('askn').onclick = null; if (d.open) d.close(); res(v); };
   $('asky').onclick = () => done(true); $('askn').onclick = () => done(false); d.onclose = () => done(false);
   d.onclick = e => { if (e.target === d) done(false); }; d.showModal(); $('asky').focus(); });
+$('tw').onclick = () => openTw();
 $('mx').onclick = async () => { if (await ask('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
 $('mine').onclick = () => openDlg({ t: 'mine', ge: null });
 $('dlg').addEventListener('change', e => { const d = e.target.dataset;
@@ -678,7 +800,7 @@ $('dlg').addEventListener('change', e => { const d = e.target.dataset;
   if (d.mes && dm.gd) { dm.gd.s[d.mes] = Math.min(999, Math.max(0, +e.target.value || 0)); return; }
   if (!d.ownq) return; mineSet[d.ownq][d.k] = +e.target.value; saveMine(); });
 $('dx').onclick = () => $('dlg').close();
-$('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close(); const b = e.target.closest('button'); if (!b) return;
+$('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close(); const tj = e.target.closest('.twj'); if (tj) { tj.classList.toggle('op'); return; } const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'mreset') { const kind = dm.mm === 'w' ? 'w' : 'c', n = Object.keys(mineSet[kind]).length, what = kind === 'c' ? '共鸣者' : '武器';
     if (!n) return; if (!await ask(`确定清空已记录的 ${n} ${kind === 'c' ? '名共鸣者（连同填写的配装）' : '把武器'}吗？清空后无法恢复。`)) return; mineSet[kind] = {}; if (kind === 'c') mineSet.e = {}; saveMine(); dlgDraw(); return; }
   if (b.dataset.em === 'me' && dm.gd) { if (b.dataset.v === 'tot') { if (dm.gd.smode !== 'tot') { dm.gd.smode = 'tot'; dm.gd.tot = dm.gd.tot && dm.gd.tot.atkv !== undefined ? cleanTot(dm.gd.tot) : totFrom(dm.ge, dm.gd); } } else delete dm.gd.smode; meDraw(); $('dg').querySelector('[data-em="me"].on')?.focus(); return; }
@@ -688,6 +810,15 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
     if (b.id === 'me-save') { const g = dm.gd, e = { s: {} }; MEK.forEach(k => { if (g[k] !== undefined) e[k] = g[k]; }); if (g.smode === 'tot') e.tot = cleanTot(g.tot); SK.forEach(k => { e.s[k] = Math.min(999, Math.max(0, +g.s[k] || 0)); }); mineSet.e[id] = e; saveMine(); }
     if (b.id === 'me-clear') { if (!await ask(`清除${CHARS[id].name}记录的配装吗？`)) return; delete mineSet.e[id]; saveMine(); }
     dm.ge = null; dm.mm = 'c'; dlgDraw(); $('dlg').scrollTop = dm.back || 0; $('dg').querySelector(`[data-meg="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
+  if (b.id === 'twrb' && dm.t === 'tw') { twS.rules = !twS.rules; twDraw(); $('twrb')?.focus(); return; }
+  if (dm.t === 'tw' && (b.dataset.tcq || b.dataset.tqd)) { twS.tq = !!b.dataset.tcq; twS.tp = null; twDraw(); $('dg').querySelector(twS.tq ? '[data-tqd]' : '[data-tcq]')?.focus(); return; }
+  if (dm.t === 'tw' && b.dataset.tcn !== undefined) { twTc.n = +b.dataset.tcn; saveTc(); twS.tp = null; twDraw(); $('dg').querySelector('[data-tcn].on')?.focus(); return; }
+  if (dm.t === 'tw' && b.dataset.tcp) { const [s, f] = b.dataset.tcp.split('|'); twS.tp = { s, f: +f }; twDraw(); $('dg').querySelector('[data-tck]')?.focus(); return; }
+  if (dm.t === 'tw' && b.dataset.tck) { const { s, f } = twS.tp, a = twTc[s][f], k = b.dataset.tck, i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else if (a.length < 3) a.push(k); else return; saveTc(); twDraw(); $('dg').querySelector(`[data-tck="${CSS.escape(k)}"]`)?.focus(); return; }
+  if (dm.t === 'tw' && b.dataset.tcd) { const s = twS.tp.s, f = twS.tp.f; twS.tp = null; twDraw(); $('dg').querySelector(`[data-tcp="${s}|${f}"]`)?.focus(); return; }
+  if (b.dataset.twv && dm.t === 'tw') { twS.tp = null; twS.tq = false; twS.view = b.dataset.twv; twDraw(); $('dg').querySelector('.twp.on h3')?.focus?.(); return; }
+  if (b.dataset.twf && dm.t === 'tw') { twS.floor = +b.dataset.twf; twDraw(); $('dg').querySelector('[data-twf].on')?.focus(); return; }
+  if (b.dataset.tw && dm.t === 'tw') { const [src, f, i] = b.dataset.tw.split('|'); return twUse(src, +f, +i); }
   if (b.dataset.mx !== undefined && dm.t === 'mx') return mxUse(+b.dataset.mx);
   if (b.dataset.mr !== undefined && dm.t === 'mine') return mrUse(+b.dataset.mr);
   if (b.dataset.mrc && dm.t === 'mine') return mrUse(+b.dataset.mrc);

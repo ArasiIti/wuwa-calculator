@@ -54,7 +54,7 @@ const Engine = (() => {
   const ST = { fz: { el: '衍射', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 3000 + 2439 * (n - 1) : 24951 + 8317 * (Math.min(13, n) - 10) }, er: { el: '气动', cap: 3, mv: n => n <= 0 ? 0 : n === 1 ? 4500 : 11250 * (Math.min(12, n) - 1) }, fb: { el: '热熔', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 8400 + 6829.2 * (n - 1) : 69863 + 23287.7 * (Math.min(13, n) - 10) }, fl: { el: '导电', cap: 10, mv: n => n <= 0 ? 0 : n <= 10 ? 5000 + 4065 * (n - 1) : 41585 + 13862 * (Math.min(16, n) - 10) } }, LV90 = 3674, TUNE90 = 716.22, BOSS = 14, CHAFE = { 10: 20377, 13: 40753 };
 
   function run(cfg, opt = {}) {
-    const LOOPS = opt.open ? 1 : 3, team = cfg.team, CH = {}, SQ = {}; team.forEach((id, i) => { SQ[id] = cfg.gear[i].seq || 0; CH[id] = resolve(id, SQ[id]); }); const P = team.map((id, i) => panel(id, cfg.gear[i]));
+    const LOOPS = opt.open ? 1 : 3, team = cfg.team, CH = {}, SQ = {}; team.forEach((id, i) => { SQ[id] = cfg.gear[i].seq || 0; CH[id] = resolve(id, SQ[id]); }); const P = team.map((id, i) => panel(id, cfg.gear[i])); const ENV = cfg.env || null; if (ENV?.mods) P.forEach(p => add(p.m, ENV.mods)); /* 逆境深塔左右塔的深境干扰 */
     const enemy = cfg.enemy, steps = cfg.steps.filter(x => CH[team[x.s]] && CH[team[x.s]].acts[x.a]);
     const buffs = new Map(), effects = [], warn = new Map(), log = [], hits = [], open = new Map();
     const flame = [0, 0, 0], con = [0, 0, 0], uni = { on: 0, next: -1 }, st = { fz: { n: 0, next: 0, o: 0 }, er: { n: 0, next: 0, o: 0, until: 0 }, fl: { n: 0, next: 0, o: 0, rage: 0, heart: 0, who: new Set() }, fb: { n: 0, o: 0, trail: 0, who: new Set() } }, aem = team.indexOf('aemeath'), leifa = { until: -1, n: 0 }, hsin = team.includes('suoming') ? -1 : team.indexOf('hsin'), zani = team.indexOf('zani'), blaze = { v: 0, ember: 0, max: 100 }, hunt = { until: -1, n: 0, o: -1 }, fus = SQ.lupa >= 3 ? 3 : team.filter(x => CH[x].el === '热熔').length, cam = [0, 1, 2].map(() => ({ pis: 0, bud: 0, on: 0, used: 0 })), feather = [0, 1, 2].map(() => ({ n: 0, clear: 0 })), cds = {}, snare = { o: -1, until: -1, next: 0 };
@@ -66,6 +66,8 @@ const Engine = (() => {
     const hack = !strain && !team.includes('aemeath') && team.some(k => CH[k].hack), uniOn = [-1, -1, -1]; /* 骇破队 */
     /* 终焉矩阵：cfg.mx 给出本期强化共鸣者；一次模拟同时算出四种增幅回路的伤害 */
     const coT = [-1e9, -1e9, -1e9]; /* 最近一次协同攻击的时间（高天共奏之曲） */
+    /* 逆境深塔：cfg.tw 是各层的环境；一次模拟同时算出每层的伤害（抗性、深境干扰按命中逐段折算） */
+    const TW = cfg.tw || null, twT = TW ? TW.map(() => 0) : null, twIn = [-1e9, -1e9, -1e9], twHv = [-1e9, -1e9, -1e9];
     const MX = cfg.mx || null, mxT = { gen: 0, neg: 0, base: 0, tune: 0, none: 0 }, mxEl = {}, mxSt = { v: 0 }, mxAt = { neg: -1e9, sh: -1e9, shift: -1e9, rup: [-1e9, -1e9, -1e9] };
     const hv = { n: 0, until: -1 }, xuan = team.indexOf('xuanling'), vow = { next: 0, wind: 0 }, lock = { n: 1 }, LOCK = SQ.qingxiao >= 2 ? 25 : 15, wce = {}, jing = team.indexOf('jingran'), ghost = { n: 25, on: 0, focus: 1 }, mist = { on: 0, o: -1 };
     const tn = { trail: 0, free: 0, strain: 0 }, film = { n: 0, o: -1 }, rust = new Set(SQ.hiyuki >= 3 ? ['*'] : []), words = new Set(), sun = team.map(() => ({ names: new Set(), v: 0, gift: 0 }));
@@ -137,8 +139,22 @@ const Engine = (() => {
     const teamId = id => { for (const b of buffs.values()) if (b.b.id === id && b.until > t + EPS) return 1; return 0; };
     const teamHas = k => { for (const b of buffs.values()) if (b.b[k] && b.until > t + EPS) return 1; return 0; };
     const KEL = { fz: '衍射', er: '气动', fl: '导电', fb: '热熔', ch: '冷凝' };
+    function twHit(h, kind, ty, el) {
+      const at = h.at + start, id = team[h.i], e = KEL[kind] || el || '物理', z = h.z || {};
+      let tz = 0; if (CH[id].resp) for (const x of buffs.values()) if (x.b.id === 'tongzou' && x.target === h.i && x.until > at - EPS) { tz = 1; break; }
+      const r0 = (enemy.res[e] ?? 10) / 100, shred = z.res ? Math.max(0, z.res - (1 - r0)) : 0; /* 已经吃到的减抗 */
+      TW.forEach((F, f) => {
+        let r = (F.res[e] ?? 20) / 100; if (F.allRes && !(at - mxAt.neg <= 15 || at - mxAt.shift <= 30)) r += F.allRes; /* 有异常效应或谐度·偏移时解除 */
+        let k = resMult(r - shred) / resMult(r0 - shred), fin = F.fin || 0;
+        if (F.cd && kind === 'dmg' && z.crit) k *= (1 + z.cr * (z.cd + F.cd - 1)) / z.crit;
+        if (F.tzEl && tz && e === F.tzEl.el && kind === 'dmg' && z.bonus) k *= (z.bonus + F.tzEl.v) / z.bonus;
+        if (F.rup && kind === 'tune' && h.n !== '谐度破坏') fin += F.rup;
+        if (F.introBasic && ty === 'basic' && kind === 'dmg' && at - twIn[h.i] <= 20) fin += F.introBasic;
+        if (F.hvSelf && at - twHv[h.i] <= 30) fin += F.hvSelf;
+        twT[f] += h.v * k * (1 + fin); });
+    }
     function H(h, kind, ty, el) {
-      hits.push(h); if (!MX) return; const at = h.at + start, id = team[h.i], b = 1 + (MX.boost?.[id]?.fin || 0); let tz = 0;
+      hits.push(h); if (TW) twHit(h, kind, ty, el); if (!MX) return; const at = h.at + start, id = team[h.i], b = 1 + (MX.boost?.[id]?.fin || 0); let tz = 0;
       if (CH[id].resp) for (const x of buffs.values()) if (x.b.id === 'tongzou' && x.target === h.i && x.until > at - EPS) { tz = 1; break; }
       const v = h.v * b; mxT.none += v; const e = KEL[kind] || el || '物理'; mxEl[e] = (mxEl[e] || 0) + v; if (KEL[kind]) mxSt.v += v;
       mxT.gen += v * (1.2 + (ty === 'lib' ? .2 : 0));
@@ -148,7 +164,7 @@ const Engine = (() => {
     }
     /* 异常伤害：算在最后叠层的人头上 */
     function statusHit(k, at, n, who) {
-      const S = ST[k], m = mods(who, at), deep = 1 + (m['dpst:' + k] || 0), res = resMult((enemy.res[S.el] ?? 10) / 100 - (m['res:' + S.el] || 0)), df = defMult(90, enemy.lv, m.ignst, m.dr);
+      const S = ST[k], m = mods(who, at), deep = 1 + (m['dpst:' + k] || 0) + (ENV?.negDeep ? ENV.negDeep : 0), res = resMult((enemy.res[S.el] ?? 10) / 100 - (m['res:' + S.el] || 0)), df = defMult(90, enemy.lv, m.ignst, m.dr);
       if (rec) H({ i: who, n: k === 'fz' ? '光噪效应' : '风蚀效应', v: LV90 * S.mv(n) / 1e4 * deep * res * df, at: at - start, step: -1, z: {} }, k);
     }
     const capAdd = k => k === 'fz' ? (teamHas('capUp') || teamHas('capUp2') ? 3 : 0) : 3 * (teamHas('capUp') + teamHas('capUp2') + (k === 'er' ? teamHas('capUp3') + teamHas('capUp4') : 0));
@@ -212,7 +228,7 @@ const Engine = (() => {
     /* 虚湮效应：每层降低目标 2% 防御，默认 3 层，千咲延奏后 6 层 */
     function havoc(n, who) {
       const g = cfg.gear[who]; (D.WEAPONS[g.weapon].on?.hvAdd || []).forEach(b => give(b, who, rank(who))); (D.SETS[g.set].on?.hvAdd || []).forEach(b => give(b, who));
-      mxAt.neg = t; rust.add(team[who]); hv.n = Math.min(3 + (teamHas('capUp') ? 3 : 0) + (teamHas('capUp5') ? 3 : 0), (hv.until > t ? hv.n : 0) + n); hv.until = t + 15; thread(who); marrow(who);
+      mxAt.neg = t; twHv[who] = t; rust.add(team[who]); hv.n = Math.min(3 + (teamHas('capUp') ? 3 : 0) + (teamHas('capUp5') ? 3 : 0), (hv.until > t ? hv.n : 0) + n); hv.until = t + 15; thread(who); marrow(who);
       if (xuan >= 0) { const c = CH.xuanling; if (who !== xuan && teamId('ygong0')) put({ id: 'ygong2', n: '移宫换羽', to: 'self', d: 20, mods: { 'dpel:湮灭': .2 } }, xuan, who, 1); if (t >= vow.next - EPS) { vow.next = t + 1; put(c.vow, xuan, xuan, 1); vow.wind = Math.min(6, vow.wind + 1); } }
     }
     /* 虚无绞痕：目标受击时每 2 秒附加一层虚湮效应 */
@@ -245,7 +261,7 @@ const Engine = (() => {
       const c = CH[team[i]], m = mods(i, at), el = a.el || c.el; add(m, extra || {});
       const ty = a.ty || 'echo', base = stat(P[i], m, a.base || 'atk');
       const bonus = 1 + (m.all || 0) + (m['el:' + el] || 0) + (m['ty:' + ty] || 0) * (ty === 'basic' && team[i] === 'rebecca' && SQ.rebecca >= 6 ? 1.4 : 1) + (a.coord ? m.co || 0 : 0); if (a.coord) coT[i] = at;
-      const deep = 1 + (m.dp || 0) + (m['dpel:' + el] || 0) + (m['dpty:' + ty] || 0) + (a.st ? m['dpst:' + a.st] || 0 : 0) + (a.coord ? m.dpco || 0 : 0);
+      const deep = 1 + (m.dp || 0) + (m['dpel:' + el] || 0) + (m['dpty:' + ty] || 0) + (a.st ? m['dpst:' + a.st] || 0 : 0) + (a.coord ? m.dpco || 0 : 0) + (ENV?.negDeep && at - mxAt.neg <= 15 ? ENV.negDeep : 0);
       const cr = a.crit ? 1 : Math.max(0, Math.min(1, m.cr + (m['crty:' + ty] || 0))), crit = 1 + cr * (m.cd + (m['cdty:' + ty] || 0) - 1);
       const res = resMult((enemy.res[el] ?? 10) / 100 - (m['res:' + el] || 0) - (m['rest:' + ty] || 0)), df = defMult(90, enemy.lv, (m.ign || 0) + (m['ign:' + ty] || 0), m.dr);
       const v = base * mult / 100 * bonus * deep * crit * res * df * (1 + (m.fin || 0) + (m['fin:' + ty] || 0)) * (tn.strain && c.tune && !c.hack ? 1 + tn.strain * (m.tbb || 0) * .12 : 1);
@@ -274,7 +290,7 @@ const Engine = (() => {
       rec = L === LOOPS - 1; if (rec) { start = t; }
       (L === 0 ? openSteps(cfg, steps) : steps).forEach((x, si) => { if (x._i !== undefined) si = x._i;
         const i = x.s, c = CH[team[i]], a = hiyuki && c.acts[x.a].chafe ? { ...c.acts[x.a], ...c.acts[x.a].chafe } : c.acts[x.a], g = cfg.gear[i], w = D.WEAPONS[g.weapon], set = D.SETS[g.set], ec = D.ECHOES[g.echo], rk = rank(i), tag = a.tag || [];
-        const isIntro = tag.includes('intro'), isOutro = tag.includes('outro');
+        const isIntro = tag.includes('intro'), isOutro = tag.includes('outro'); if (isIntro) twIn[i] = t; if (ENV?.on) { if (isIntro) (ENV.on.intro || []).forEach(b => give(b, i)); if (a.ty === 'skill') (ENV.on.skill || []).forEach(b => give(b, i)); }
         if (cur !== i) {
           for (const [k, b] of buffs) if (b.b.leave && b.target === cur) { closeLane(k, t); buffs.delete(k); }
           if (isIntro && lastOutro !== cur) W(si, '变奏要接在上一名角色的延奏之后');
@@ -430,7 +446,8 @@ const Engine = (() => {
     const lanes = {};
     if (!opt.lite) for (const o of log) { const a = Math.max(0, o.a - start), b = Math.min(len, o.b - start); if (b - a > .05) { const k = o.n + o.target; (lanes[k] ||= { n: o.n, target: o.target, owner: o.owner, seg: [] }).seg.push([a, b]); } }
     const mx = MX ? { ...Object.fromEntries(Object.entries(mxT).map(([k, v]) => [k, len ? v / len : 0])), el: Object.fromEntries(Object.entries(mxEl).map(([k, v]) => [k, mxT.none ? v / mxT.none : 0])), st: mxT.none ? mxSt.v / mxT.none : 0, shift: mxAt.shift > -1e8 ? 1 : 0 } : null;
-    return { dps: len ? total / len : 0, total, len, by, hits, mx, acts: Object.values(acts).sort((a, b) => b.v - a.v), lanes: Object.values(lanes), warn: [...warn.values()].sort((a, b) => a.i - b.i), inc: incAt,
+    const tw = TW ? twT.map(v => len ? v / len : 0) : null;
+    return { dps: len ? total / len : 0, total, len, by, hits, mx, tw, acts: Object.values(acts).sort((a, b) => b.v - a.v), lanes: Object.values(lanes), warn: [...warn.values()].sort((a, b) => a.i - b.i), inc: incAt,
       panel: P.map(p => ({ atk: stat(p, p.m, 'atk'), hp: stat(p, p.m, 'hp'), cr: p.m.cr, cd: p.m.cd, er: p.m.er, m: p.m })) };
   }
 

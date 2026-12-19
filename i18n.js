@@ -31,6 +31,7 @@
   window.LANG_META = META;
   const setMeta = () => { const [t, d] = META[LANG]; document.title = t;
     for (const [sel, v] of [['meta[name="description"]', d], ['meta[property="og:title"]', t], ['meta[property="og:description"]', d], ['meta[name="twitter:title"]', t], ['meta[name="twitter:description"]', d]]) { const m = document.querySelector(sel); if (m) m.setAttribute('content', v); }
+    if (LANG === 'ja') for (const sel of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) { const m = document.querySelector(sel); if (m) m.setAttribute('content', m.getAttribute('content').replace(/og\.png$/, 'og-ja.png')); }
     const og = document.querySelector('meta[property="og:locale"]'); if (og) og.setAttribute('content', { 'zh-Hans': 'zh_CN', 'zh-Hant': 'zh_TW', ja: 'ja_JP', en: 'en_US', ko: 'ko_KR' }[LANG]); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setMeta); else setMeta();
   if (LANG === 'zh-Hans') { window.tr = s => s; return; }
