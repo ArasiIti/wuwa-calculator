@@ -359,7 +359,8 @@ function meDraw() {
   const N = (k, n) => L('s' + k, n, `<input id="me-s${k}" data-mes="${k}" type="number" min="0" max="999" step="0.1" inputmode="decimal" value="${+g.s[k] || 0}">`);
   $('dt').textContent = `${c.name}的配装`; $('dtab').innerHTML = '<button id="me-back">返回我的阵容</button>';
   $('dn').innerHTML = `照着游戏里${c.name}的“声骸 → 属性总览”抄总数就行，不用自己算副词条；想按主词条和副词条填，可以切到“主词条＋副词条”。保存后记在这个浏览器里，矩阵配队会按这份配装计算；没填的角色按默认配装算。${mineSet.e[id] ? '' : '<br>下面先填好了默认配装，改成你自己的再保存。'}`;
-  const oc = dm.ocr || {}, ocH = `<div class="wide ocr"><h3>从游戏截图识别</h3><p class="hint">在游戏里截这几张图，一起选上：声骸页（读合鸣套装）；声骸页点属性下面的“···”打开的属性详情，上下各截一张；武器页（读武器和阶数）。截图只在你的浏览器里识别，不会上传；第一次使用要下载约 10 MB 的识别数据。</p><div class="row"><label class="ocrb"><input id="me-ocr" type="file" accept="image/*" multiple>选择截图</label><span id="me-ocrs" class="hint" aria-live="polite">${oc.msg || ''}</span></div></div>`;
+  const oc = dm.ocr || {}, F = dm.ocrF ||= [], tiles = F.map((f, i) => `<div class="ocrw"><label class="ocrtile has"><input type="file" accept="image/*" data-oci="${i}" aria-label="第 ${i + 1} 张截图，点击换一张"><img src="${f.url}" alt=""><span class="ocrc">点击换一张</span></label><button class="ocrdel" data-ocdel="${i}" aria-label="删掉第 ${i + 1} 张截图">×</button></div>`).join('') + (F.length < 5 ? `<label class="ocrtile"><input type="file" accept="image/*" multiple data-oci="${F.length}" aria-label="添加截图"><b aria-hidden="true">+</b><span>${F.length ? '再加一张' : '添加截图'}</span></label>` : ''),
+    ocH = `<div class="wide ocr"><h3>从游戏截图识别</h3><p class="hint">点下面的框逐张添加截图（最多 5 张）：声骸页（读合鸣套装）；声骸页点属性下面的“···”打开的属性详情，上下各截一张；武器页（读武器和阶数）。点已经放了图的框可以换一张。都放好后点“识别并写入”。截图只在你的浏览器里识别，不会上传；第一次使用要下载约 10 MB 的识别数据。</p><div class="ocrts">${tiles}</div><div class="row"><button id="me-ocrgo" class="main"${F.length ? '' : ' disabled'}>识别并写入</button><span id="me-ocrs" class="hint" aria-live="polite">${oc.msg || ''}</span></div>${oc.log ? `<details class="ocrlog"><summary>识别详情（认错时可以把这里截图发给作者）</summary>${oc.log.map((p, i) => `<h4>第 ${i + 1} 张：${{ weapon: '武器页', echo: '声骸页', stats: '属性详情' }[p.page]}</h4><ul>${p.rows.map(r => `<li><code translate="no">${esc(r.t)}</code>${p.page === 'weapon' ? '' : r.lab ? ` → <span>${esc(r.lab)}</span> <span translate="no">${r.v ?? '—'}</span>` : ' → <span>未对上项目</span>'}</li>`).join('')}</ul>`).join('')}</details>` : ''}</div>`;
   $('dg').innerHTML = `<div class="meg ch">${ocH}<div><h3>套装与首位声骸</h3><div class="g2">${S('set', '合鸣套装', SETS, k => k + (SETS[k].one ? '（1 件＋4 件同属性）' : SETS[k].pair ? '（3 件＋2 件同属性）' : ''))}${S('echo', '首位声骸', ECHOES)}</div></div>
 ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('me', 1)}<p class="hint">照着游戏里${c.name}的“声骸 → 属性总览”逐项抄：生命、攻击填数值，其他填百分比，没有的项填 0。已经包含主词条和副词条（不含武器和套装效果）。</p><div class="g3 tg">${totHTML(g, c.el, 'me', 'me-')}</div></div>
 ` : `<div><h3>声骸主词条</h3>${echoMode('me', 0)}<div class="g2">${S('lay', '声骸布局', { 43311: 1, 44111: 1 }, k => k === '43311' ? '43311（4-3-3-1-1）' : '44111（4-4-1-1-1）')}${S('c4', '4 费', MAIN.c4, k => MAIN.c4[k][0])}${f4 ? S('c4b', '第二个 4 费', MAIN.c4, k => MAIN.c4[k][0]) : S('c3a', '3 费', MAIN.c3, k => MAIN.c3[k][0]) + S('c3b', '3 费', MAIN.c3, k => MAIN.c3[k][0])}${S('c1', f4 ? '三个 1 费' : '两个 1 费', MAIN.c1, k => f4 ? MAIN.c1[k][0].replace(/×2$/, '×3') : MAIN.c1[k][0])}</div></div>
@@ -368,9 +369,16 @@ ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('me'
   if (oc.miss) oc.miss.forEach(k => $('me-t' + k)?.classList.add('ocrmiss'));
 }
 /* 截图识别：结果先填进表格，保存时才写入 */
+/* 截图框：点空框添加（可多选），点有图的框换成新的一张，最多 5 张 */
+function ocrAdd(i, files) {
+  const F = dm.ocrF ||= [], list = [...files].filter(f => /^image\//.test(f.type)); if (!list.length) return;
+  list.forEach((f, k) => { const j = i + k; if (j >= 5) return; const o = { file: f, url: URL.createObjectURL(f) }; if (F[j]) { URL.revokeObjectURL(F[j].url); F[j] = o; } else F.push(o); });
+  meDraw();
+}
 async function meOcr(files) {
   if (!files.length || !dm.gd) return; const id = dm.ge, c = CHARS[id], st = m => { const e = $('me-ocrs'); if (e) e.textContent = m; };
   if (!window.WWOCR) { st('识别组件没有加载，请刷新页面再试'); return; }
+  const go = $('me-ocrgo'); if (go) go.disabled = true;
   try {
     st('准备识别组件…');
     const r = await WWOCR.read([...files], { el: c.el, sets: Object.keys(SETS), weapons: Object.keys(WEAPONS).filter(k => WEAPONS[k].type === c.weapon) }, st);
@@ -378,9 +386,9 @@ async function meOcr(files) {
     if (got.length) { g.smode = 'tot'; g.tot = { ...cleanTot(g.tot), ...Object.fromEntries(got) }; }
     if (r.set) g.set = r.set;
     const sp = t => `<span>${t}</span>`, parts = [sp(`识别到 ${got.length} 项属性`)]; if (r.set) parts.push(sp('套装') + ' ' + sp(r.set)); if (r.weapon) parts.push(sp('武器') + ' ' + sp(r.weapon) + (r.rank ? ' ' + sp(`${r.rank} 阶`) : '') + sp('（保存时记入拥有的武器）'));
-    const usesDef = Object.values(c.acts).some(a => a.base === 'def' || a.tick?.base === 'def'), miss = r.miss.filter(k => (k !== 'defv' || usesDef) && (k !== 'heal' || ROLES.heal.includes(id))); dm.ocr = { miss, w: r.weapon, rank: r.rank, msg: parts.join('，') + '；' + sp(miss.length ? `标黄的 ${miss.length} 项没认出来，请对照游戏补上` : '请对照游戏核对一遍再保存') + '。' };
+    const usesDef = Object.values(c.acts).some(a => a.base === 'def' || a.tick?.base === 'def'), miss = r.miss.filter(k => (k !== 'defv' || usesDef) && (k !== 'heal' || ROLES.heal.includes(id))); dm.ocr = { miss, w: r.weapon, rank: r.rank, log: r.log, msg: parts.join('，') + '；' + sp(miss.length ? `标黄的 ${miss.length} 项没认出来，请对照游戏补上` : '请对照游戏核对一遍再保存') + '。' };
     meDraw(); $('me-save')?.focus();
-  } catch (e) { st('识别失败：' + (e.message || e)); }
+  } catch (e) { st('识别失败：' + (e.message || e)); if ($('me-ocrgo')) $('me-ocrgo').disabled = false; }
 }
 /* 效果写在 engine.js 里的链 */
 const SEQX = { iuno: [2], chisa: [4], mornye: [1, 2], sigrika: [3], jingran: [3], suisui: [2], lily: [1, 2], buling: [6] };
@@ -886,7 +894,7 @@ const ask = msg => new Promise(res => { const d = $('ask'); $('askm').textConten
 $('tw').onclick = () => openTw();
 $('mx').onclick = async () => { if (await ask('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
 $('mine').onclick = () => openDlg({ t: 'mine', ge: null });
-$('dlg').addEventListener('change', e => { if (e.target.id === 'me-ocr') { meOcr(e.target.files); return; } const d = e.target.dataset;
+$('dlg').addEventListener('change', e => { if (e.target.dataset.oci !== undefined) { ocrAdd(+e.target.dataset.oci, e.target.files); return; } const d = e.target.dataset;
   if (d.wr !== undefined && (dm.t === 'view' || dm.t === 'wv')) { dm.wr = +e.target.value; dlgDraw(); $('wrk')?.focus(); return; }
   if (d.vl !== undefined && dm.t === 'view') { dm.vl = +e.target.value; viewDraw(); $('vlv')?.focus(); return; }
   if (d.tx === 'me' && dm.gd) { dm.gd.tot = cleanTot(dm.gd.tot); dm.gd.tot[d.tk] = Math.min(99999, Math.max(0, +e.target.value || 0)); return; }
@@ -905,7 +913,9 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
     if (!n) return; if (!await ask(`确定清空已记录的 ${n} ${kind === 'c' ? '名共鸣者（连同填写的配装）' : '把武器'}吗？清空后无法恢复。`)) return; mineSet[kind] = {}; if (kind === 'c') mineSet.e = {}; saveMine(); dlgDraw(); return; }
   if (b.dataset.em === 'me' && dm.gd) { if (b.dataset.v === 'tot') { if (dm.gd.smode !== 'tot') { dm.gd.smode = 'tot'; dm.gd.tot = dm.gd.tot && dm.gd.tot.atkv !== undefined ? cleanTot(dm.gd.tot) : totFrom(dm.ge, dm.gd); } } else delete dm.gd.smode; meDraw(); $('dg').querySelector('[data-em="me"].on')?.focus(); return; }
   if (b.id === 'mx2mine') { openDlg({ t: 'mine', ge: null }); return; }
-  if (b.dataset.meg) { dm.ocr = null; dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || (g => { g.smode = 'tot'; g.tot = totFrom(dm.ge, g); return g; })(meBase(dm.ge)); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
+  if (b.id === 'me-ocrgo') { meOcr(dm.ocrF.map(f => f.file)); return; }
+  if (b.dataset.ocdel !== undefined) { const [f] = dm.ocrF.splice(+b.dataset.ocdel, 1); URL.revokeObjectURL(f.url); meDraw(); return; }
+  if (b.dataset.meg) { dm.ocr = null; (dm.ocrF || []).forEach(f => URL.revokeObjectURL(f.url)); dm.ocrF = []; dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || (g => { g.smode = 'tot'; g.tot = totFrom(dm.ge, g); return g; })(meBase(dm.ge)); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
   if (b.id === 'me-back' || b.id === 'me-save' || b.id === 'me-clear') { const id = dm.ge;
     if (b.id === 'me-save') { const g = dm.gd, e = { s: {} }; MEK.forEach(k => { if (g[k] !== undefined) e[k] = g[k]; }); if (g.smode === 'tot') e.tot = cleanTot(g.tot); SK.forEach(k => { e.s[k] = Math.min(999, Math.max(0, +g.s[k] || 0)); }); mineSet.e[id] = e; if (dm.ocr?.w && WEAPONS[dm.ocr.w]) mineSet.w[dm.ocr.w] = Math.max(mineSet.w[dm.ocr.w] || 0, dm.ocr.rank || 1); saveMine(); }
     if (b.id === 'me-clear') { if (!await ask(`清除${CHARS[id].name}记录的配装吗？`)) return; delete mineSet.e[id]; saveMine(); }

@@ -107,19 +107,19 @@
   /* opt: { el: 角色属性, sets: [套装名], weapons: [同类武器名] } */
   async function read(files, opt = {}, onp) {
     await init(onp);
-    const out = { stats: {}, set: null, weapon: null, rank: null, pages: [], warn: [] };
+    const out = { stats: {}, set: null, weapon: null, rank: null, pages: [], warn: [], log: [] };
     let n = 0;
     for (const f of files) {
       n++; onp?.(`识别第 ${n}/${files.length} 张…`);
       const c = prep(await fileImg(f)), r = await zh.recognize(c), lines = r.data.lines || [], all = cjk(r.data.text);
       const page = /阶/.test(all) && /Lv|培养|替换/.test(r.data.text) && !/伤害加成/.test(all) ? 'weapon' : /合鸣|声骸技能|声骸推荐/.test(all) || /COST|osST/i.test(r.data.text) ? 'echo' : 'stats';
-      out.pages.push(page);
+      out.pages.push(page); const lg = { page, rows: [] }; out.log.push(lg);
       if (page === 'weapon') {
         const rk = r.data.text.match(/([1-5])\s*阶/); if (rk) out.rank = +rk[1];
         const cand = lines.slice(0, 8).map(l => l.text), lv = lines.find(l => /Lv/.test(l.text));
         if (lv) { const hh = lv.bbox.y1 - lv.bbox.y0, top = Math.max(0, Math.round(lv.bbox.y0 - hh * 2.6)), z = await zh.recognize(c, { rectangle: { left: 0, top, width: Math.round(c.width * .45), height: Math.max(10, lv.bbox.y0 - 2 - top) } }); cand.push(z.data.text); }
         let bw = null, bs = 0; for (const t0 of cand) { const t = cjk(t0); for (const w of opt.weapons || []) { const s = near(w, t) + (t.includes(w) ? 1 : 0); if (s > bs) { bs = s; bw = w; } } }
-        if (bw && bs >= .5) out.weapon = bw; else out.warn.push('没认出武器名');
+        if (bw && bs >= .5) out.weapon = bw; else out.warn.push('没认出武器名'); lg.rows = cand.map(t => ({ t: t.trim().slice(0, 60), lab: null })).filter(r => r.t); if (bw && bs >= .5) lg.rows.push({ t: '→ ' + bw + (out.rank ? ' ' + out.rank + '阶' : ''), lab: null });
         continue;
       }
       if (page === 'echo') {
@@ -131,8 +131,9 @@
       const rows = lines.filter(l => /\d/.test(l.text)).map(l => ({ l, lab: null }));
       const ORD = page === 'stats' ? LABELS : ['生命', '攻击', '防御', '共鸣效率', '暴击', '暴击伤害']; align(rows, ORD); fillPos(rows, ORD);
       for (const { l, lab } of rows) {
+        const lr = { t: l.text.trim().slice(0, 60), lab }; lg.rows.push(lr);
         if (!lab || out.stats[lab] !== undefined && page === 'echo') continue;
-        const v = await readNum(c, l, lab); if (v !== null) out.stats[lab] = v;
+        const v = await readNum(c, l, lab); lr.v = v; if (v !== null) out.stats[lab] = v;
       }
     }
     const S = out.stats, el = opt.el;
