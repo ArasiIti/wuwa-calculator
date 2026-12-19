@@ -65,7 +65,7 @@
     const r = m[1] + out + m[3]; if (cache.size > 20000) cache.clear(); cache.set(s, r); return r;
   }
   window.tr = tr;
-  const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+  const ATTRS = ['title', 'aria-label', 'placeholder', 'alt', 'label'];
   const done = new WeakMap();
   function textNode(n) { if (done.get(n) === n.data) return; const p = n.parentNode; if (p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE')) return; const v = tr(n.data); if (v !== n.data) n.data = v; done.set(n, n.data); }
   function attrs(el) { for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v && CJK.test(v)) { const k = '__tr_' + a; if (el[k] === v) continue; const t = tr(v); el[k] = t; if (t !== v) el.setAttribute(a, t); } } }

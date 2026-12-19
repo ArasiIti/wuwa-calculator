@@ -286,6 +286,8 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·入冬叹调', ty: 'intro', m: [178.93, 59.65 * 2], t: .95, ce: 10, tag: ['intro'], post: [JIELI] },
       echo:   { n: '声骸技能', echo: 1, t: .75, est: 1 },
+      /* 灵萃：收尾的暴力美学＋示我璀璨先存 30 点（退出枪花轮舞时清空，所以放在致死以终之后），下一轮变奏 30＋示我璀璨 60，正好 120 点放末路见行。不提前存的话要补普攻 1-2＋必要性手段 */
+      b2:     { n: '普攻 1-2', ty: 'basic', m: [54.08, 39.55, 39.55, 52.73], t: 1.1, ce: 8, est: 1, uses: 2 },
       basic:  { n: '必要性手段 1-3', ty: 'basic', m: [65.91, 60.08, 73.43, 139.93, 23.33 * 4], t: 1.75, ce: 12.8, uses: 3 },
       e:      { n: '暴力美学', ty: 'skill', m: 144.11 * 2, t: .6, ce: 5, cd: 14, tag: ['cast'] },
       e2:     { n: '示我璀璨', ty: 'skill', m: [112.73 * 2, 338.18], t: 1.35, ce: 5, tag: ['cast'], post: [JIELI] },
@@ -333,7 +335,7 @@ const CHARS = {
       target: { n: '危机应对·定点行动', ty: 'skill', st: 'fz', m: [86.19, 28.73, 172.37], t: 2.1, ce: 20, tag: ['cast'], ember: 1, blaze: 10,
                 buff: [{ id: 'riluo', n: '日焰', to: 'self', d: 30, mods: { 'dpst:fz': .2 } }] },
       lib:    { n: '共鸣解放·重燃', ty: 'lib', m: 318.52, t: 0, ce: 20, cd: 25, tag: ['lib'], blaze: 50, blazeMax: 150 },
-      slash:  { n: '重斩一轮（破晓·黎明·夜袭）', ty: 'heavy', st: 'fz', bc: 1, m: [49.71, 119.29, 29.83, 148.43 * 2, 33.93, 46.65 * 2, 51.7 * 2, 15.91 * 2, 79.53, 7.96 * 2, 27.84, 139.17], t: 3.9, ce: 21, uses: 3, useBlaze: [35, 40, 9.95] },
+      slash:  { n: '重斩一轮（破晓·黎明·夜袭）', ty: 'heavy', st: 'fz', bc: 1, m: [49.71, 119.29, 29.83, 148.43 * 2, 33.93, 46.65 * 2, 51.7 * 2, 15.91 * 2, 79.53, 7.96 * 2, 27.84, 139.17], t: 3.9, ce: 21, uses: 3, useBlaze: [35, 40, 9.95], mulAfter: 1.25 }, /* 共鸣解放文本：灼焰形态期间普攻倍率提升 25%（重斩都在普攻键上） */
       end:    { n: '共鸣解放·最后一击', ty: 'lib', m: [191.12, 1082.96], t: 0, ce: 10, tag: ['lib'] },
       outro:  { n: '延奏·未来的灯塔', ty: 'outro', st: 'fz', m: 150, t: 0, tag: ['outro'], useEmber: .1, buff: [{ id: 'dengta', n: '未来的灯塔', to: 'team', notSelf: 1, d: 20, mods: { 'dpel:衍射': .2 } }] },
       wait:   { n: '等待', t: .5 },
@@ -917,7 +919,7 @@ const CHARS = {
       intro:  { n: '变奏·永绽', ty: 'intro', base: 'hp', m: 36.1, erCrit: 1, t: 1.35, ce: 20, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .4, est: 1 },
       e:      { n: '梦魇调和', ty: 'skill', m: 159.05, t: .5, ce: 8, cd: 13, tag: ['cast'] },
-      weave:  { n: '重击·编织的梦之魇影', ty: 'heavy', m: 21.61 * 15, t: 2.7, ce: 30, est: 1, tag: ['heal'], buff: [{ id: 'anhun', n: '安魂待命', to: 'team', d: 30, hide: 1, w: '安魂', mods: {} }, { id: 'anhun3', n: '安魂·声骸技能', to: 'team', cond: 'on', d: 30, w: '安魂', mods: { 'ty:echo': .24 } }] },
+      weave:  { n: '重击·编织的梦之魇影', ty: 'heavy', m: 21.61 * 15, t: 2.7, ce: 30, est: 1, tag: ['heal'], buff: [{ id: 'anhun', n: '安魂待命', to: 'team', d: 30, hide: 1, w: '安魂', mods: {} }, { id: 'anhun3', n: '安魂·声骸技能', to: 'self', d: 30, w: '安魂', mods: { 'ty:echo': .24 } } /* 专武文本：重击治疗时“队伍中的登场角色”获得，这时登场的是莉莉自己 */] },
       finish: { n: '重击·梦之魇影的终结', ty: 'heavy', base: 'hp', m: 35.79, erCrit: 1, t: .3, ce: 25 },
       lib:    { n: '共鸣解放·坠于幻梦摇篮', t: .5, ce: 28, est: 1, cd: 25, tag: ['lib', 'heal'], buff: [{ id: 'yaolan', n: '摇篮的安魂语', to: 'team', d: 25, hide: 1, mods: {} }] },
       outro:  { n: '延奏·盛放的芬芳', t: 0, tag: ['outro'], buff: [{ id: 'shengfen', n: '盛放的芬芳', to: 'team', d: 30, mods: { dp: .25 } },
@@ -971,7 +973,6 @@ const CHARS = {
     },
     combo: ['intro', 'spin', 'ring', 'lib', 'b14', 'tune2', 'e', 'echo', 'outro'],
     gear: { seq: 6, weapon: '千古洑流', set: '轻云出月', echo: '无常凶鹭', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'lib' },
-    gear3: { set: '隐世回光', echo: '无归的谬误' },
   },
   roverH: {
     name: '漂泊者·湮灭', mark1: '湮', same: 'rover', el: '湮灭', weapon: '迅刀', hp: 10825, atk: 412, def: 1258,
@@ -1525,6 +1526,8 @@ const ECHOES = {
     buff: [{ id: 'xionglu0', n: '凶鹭待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'xionglu0', buff: { id: 'xionglu', n: '无常凶鹭', to: 'next', d: 15, mods: { all: .12 } } } },
   '梦魇·赫卡忒': { el: '湮灭', m: 152.39 * 3, cd: 25, mods: { 'el:湮灭': .12, 'ty:echo': .2 } },
+  /* 赫卡忒（高天共奏之曲）：召唤 3 个冥月侍女，旋刃每段 45.59%（段数未公开，按 3 段算）；首位装配时自身协同攻击伤害 +40% */
+  '赫卡忒': { el: '湮灭', m: 45.59 * 3, cd: 20, mods: { co: .4 } },
   '伪作的神王': { el: '导电', m: 55.35 * 4, cd: 8, introHit: 405, mods: { 'el:导电': .12, 'ty:heavy': .12 } },
   '海之女': { el: '气动', m: [13.68 * 10, 164.16], cd: 20, mods: { 'el:气动': .12, 'ty:lib': .12 } },
   '共鸣回响·梦魇亚当·重锤': { m: 273.6, cd: 20, mods: {}, extra: { lucy: { cr: .15 }, rebecca: { cr: .15 } } },
@@ -1565,9 +1568,9 @@ const ECHOES = {
 
 /* 5 星满级声骸主词条 */
 const MAIN = {
-  c4: { cr: ['暴击 22%', { cr: .22 }], cd: ['暴击伤害 44%', { cd: .44 }], atk: ['攻击 33%', { atk: .33 }], hp: ['生命 33%', { hp: .33 }], heal: ['治疗 26.4%', {}] },
-  c3: { el: ['属性伤害 30%', { EL: .3 }], atk: ['攻击 30%', { atk: .3 }], er: ['共鸣效率 32%', { er: .32 }], hp: ['生命 30%', { hp: .3 }] },
-  c1: { atk: ['攻击 18% ×2', { atk: .36 }], hp: ['生命 22.8% ×2', { hp: .456 }] },
+  c4: { cr: ['暴击 22%', { cr: .22 }], cd: ['暴击伤害 44%', { cd: .44 }], atk: ['攻击 33%', { atk: .33 }], hp: ['生命 33%', { hp: .33 }], def: ['防御 41.8%', { def: .418 }], heal: ['治疗 26.4%', { heal: .264 }] },
+  c3: { el: ['属性伤害 30%', { EL: .3 }], atk: ['攻击 30%', { atk: .3 }], er: ['共鸣效率 32%', { er: .32 }], hp: ['生命 30%', { hp: .3 }], def: ['防御 38%', { def: .38 }] },
+  c1: { atk: ['攻击 18% ×2', { atk: .36 }], hp: ['生命 22.8% ×2', { hp: .456 }], def: ['防御 18% ×2', { def: .36 }] },
   flat: { atk: 350, hp: 4560 },
 };
 

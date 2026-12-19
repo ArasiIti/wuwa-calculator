@@ -5,14 +5,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';')
 const pct = (x, d = 1) => (x * 100).toFixed(d) + '%', int = x => Math.round(x).toLocaleString('en-US');
 const TY = { basic: '普攻', heavy: '重击', skill: '共鸣技能', lib: '共鸣解放' };
 /* ---- 声骸总加成：照着游戏里“声骸 → 属性总览”填总数（已含主词条和副词条） ---- */
-const TOTK = ['hpv', 'atkv', 'cr', 'cd', 'er', 'el', 'skill', 'basic', 'heavy', 'lib'];
-const totName = (k, el) => ({ hpv: '生命', atkv: '攻击', cr: '暴击 %', cd: '暴击伤害 %', er: '共鸣效率 %', el: `${el}伤害加成 %`, skill: '共鸣技能伤害加成 %', basic: '普攻伤害加成 %', heavy: '重击伤害加成 %', lib: '共鸣解放伤害加成 %' })[k];
+const TOTK = ['hpv', 'atkv', 'defv', 'cr', 'cd', 'er', 'skill', 'basic', 'heavy', 'lib', 'el', 'heal'];
+const totName = (k, el) => ({ hpv: '生命', atkv: '攻击', defv: '防御', heal: '治疗效果加成 %', cr: '暴击 %', cd: '暴击伤害 %', er: '共鸣效率 %', el: `${el}伤害加成 %`, skill: '共鸣技能伤害加成 %', basic: '普攻伤害加成 %', heavy: '重击伤害加成 %', lib: '共鸣解放伤害加成 %' })[k];
 const cleanTot = t => Object.fromEntries(TOTK.map(k => [k, Number.isFinite(+t?.[k]) ? Math.min(99999, Math.max(0, +t[k])) : 0]));
 function totFrom(id, g) { /* 按现在的主词条和副词条，换算成游戏“声骸 → 属性总览”的样子，作为初始值 */
   const M = MAIN, s = g.s || {}, four = g.lay === '44111', o = { cr: 0, cd: 0, atk: 0, hp: 0, er: 0, el: 0 }, c = CHARS[id], w = WEAPONS[g.weapon];
   for (const [p, x] of four ? [[M.c4[g.c4][1], 1], [M.c4[g.c4b || g.c4][1], 1], [M.c1[g.c1][1], 1.5]] : [[M.c4[g.c4][1], 1], [M.c3[g.c3a][1], 1], [M.c3[g.c3b][1], 1], [M.c1[g.c1][1], 1]]) for (const k in p) o[k === 'EL' ? 'el' : k] = (o[k === 'EL' ? 'el' : k] || 0) + p[k] * x * 100;
   const r = v => Math.round(v * 10) / 10, t = { basic: 0, heavy: 0, skill: 0, lib: 0 }; t[g.sty || 'skill'] = r(+s.ty || 0);
-  return { hpv: Math.round(c.hp * (o.hp + (+s.hp || 0)) / 100 + (four ? 6840 : M.flat.hp)), atkv: Math.round((c.atk + w.atk) * (o.atk + (+s.atk || 0)) / 100 + (four ? 300 : M.flat.atk) + (+s.fatk || 0)), cr: r(o.cr + (+s.cr || 0)), cd: r(o.cd + (+s.cd || 0)), er: r(o.er + (+s.er || 0)), el: r(o.el), ...t };
+  return { hpv: Math.round(c.hp * (o.hp + (+s.hp || 0)) / 100 + (four ? 6840 : M.flat.hp)), atkv: Math.round((c.atk + w.atk) * (o.atk + (+s.atk || 0)) / 100 + (four ? 300 : M.flat.atk) + (+s.fatk || 0)), cr: r(o.cr + (+s.cr || 0)), cd: r(o.cd + (+s.cd || 0)), er: r(o.er + (+s.er || 0)), el: r(o.el), defv: Math.round(c.def * (o.def || 0) / 100), heal: r(o.heal || 0), ...t };
 }
 const echoMode = (pre, tot) => `<div class="row sbm" role="group" aria-label="声骸填写方式"><button data-em="${pre}" data-v="tot" class="${tot ? 'on' : ''}" aria-pressed="${tot}">填声骸总加成</button><button data-em="${pre}" data-v="split" class="${tot ? '' : 'on'}" aria-pressed="${!tot}">主词条＋副词条</button></div>`;
 function totHTML(g, el, pre, idp) { const T = cleanTot(g.tot); return TOTK.map(k => `<label for="${idp}t${k}">${totName(k, el)}<input id="${idp}t${k}" data-tx="${pre}" data-tk="${k}" type="number" min="0" step="0.1" inputmode="decimal" value="${T[k]}"></label>`).join(''); }
@@ -38,7 +38,7 @@ function check(x) {
     if (y.smode === 'tot') { g.smode = 'tot'; g.tot = cleanTot(y.tot); } });
   if (Array.isArray(x.steps)) out.steps = x.steps.slice(0, 120).filter(s => s && [0, 1, 2].includes(s.s) && Object.hasOwn(CHARS[x.team[s.s]].acts, s.a)).map(s => ({ s: s.s, a: s.a, t: n(s.t, 1, 0, 20) }));
   out.enemy.lv = Math.round(n(x.enemy?.lv, 90, 1, 120)); for (const k in out.enemy.res) out.enemy.res[k] = n(x.enemy?.res?.[k], 10, -100, 100);
-  out.inc = x.inc === 'full' ? 'full' : 'auto'; return out;
+  out.inc = x.inc === 'full' ? 'full' : 'auto'; if (+x.minLen > 0) out.minLen = n(x.minLen, 0, 0, 120); return out;
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cfg, base, book })); } catch {} };
 /* 只记住当前队伍里角色的改动：被换下的角色再上场时回到默认（0 链、1 阶） */
@@ -46,6 +46,8 @@ const prune = () => { for (const k in book) if (!cfg.team.includes(k)) delete bo
 function edit(fn, full) { planRuns = 0; undo.push({ cfg: clone(cfg), book: clone(book) }); if (undo.length > 80) undo.shift(); redo = []; fn(); prune(); sel = Math.max(0, Math.min(sel, cfg.steps.length - 1)); full ? all() : calc(); }
 
 const opts = (o, v, f = k => k) => Object.keys(o).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${f(k)}</option>`).join('');
+/* 首位声骸按属性分组，40 多个声骸不好找 */
+const echoOpts = v => ['衍射', '热熔', '冷凝', '气动', '导电', '湮灭'].map(el => { const ks = Object.keys(ECHOES).filter(k => ECHOES[k].el === el); return ks.length ? `<optgroup label="${el}">${ks.map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${k}</option>`).join('')}</optgroup>` : ''; }).join('') + (k => k.length ? `<optgroup label="其他">${k.map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${k}</option>`).join('')}</optgroup>` : '')(Object.keys(ECHOES).filter(k => !['衍射', '热熔', '冷凝', '气动', '导电', '湮灭'].includes(ECHOES[k].el)));
 /* ---- 立绘：用 data.js 的 ART，没有就画属性底图 ---- */
 const mine = {}; let db = null;
 const openDb = () => new Promise(ok => { try { const q = indexedDB.open('wuwa-art', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } });
@@ -139,15 +141,15 @@ const build = (ids, ord) => { const c = Engine.team(ids, ord, ids.map(id => book
 function drawTeam() {
   $('etab').innerHTML = cfg.team.map((id, i) => `<button data-e="${i}" class="${i === ei ? 'on' : ''}" aria-pressed="${i === ei}">${CHARS[id].name}</button>`).join('') + '<button id="gdef">恢复默认配装</button>';
   const i = ei, id = cfg.team[i], c = CHARS[id], g = cfg.gear[i], L = (k, n, h) => `<label for="g${i}-${k}">${n}${h}</label>`;
-  const S = (k, n, o, f) => L(k, n, `<select id="g${i}-${k}" data-i="${i}" data-k="${k}">${opts(o, String(g[k]), f)}</select>`);
+  const S = (k, n, o, f) => L(k, n, `<select id="g${i}-${k}" data-i="${i}" data-k="${k}">${k === 'echo' ? echoOpts(String(g[k])) : opts(o, String(g[k]), f)}</select>`);
   const N = (k, n) => L('s' + k, n, `<input id="g${i}-s${k}" data-i="${i}" data-s="${k}" type="number" min="0" step="0.1" inputmode="decimal" value="${+g.s[k] || 0}">`);
   const ws = Object.fromEntries(Object.entries(WEAPONS).filter(([, w]) => w.type === c.weapon)), f4 = g.lay === '44111';
   $('team').innerHTML = `<div class="plans" id="plans" aria-live="polite"></div><div class="ch c${i}"><div><h3>武器与套装</h3><div class="g2">${S('weapon', '武器', ws)}${S('rank', '谐振阶数', { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, k => k + ' 阶')}${S('seq', '共鸣链', { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, k => k + ' 链')}${S('set', '合鸣套装', SETS, k => k + (SETS[k].one ? '（1 件＋4 件同属性）' : SETS[k].pair ? '（3 件＋2 件同属性）' : ''))}${S('echo', '首位声骸', ECHOES)}</div></div>
-    ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('main', 1)}<p class="hint">照着游戏里角色的“声骸 → 属性总览”逐项抄：生命、攻击填数值，其他填百分比；没有的项填 0。这些数已经包含主词条和副词条（不含武器和套装效果，网站会另外算），不用再选主词条，防御不影响伤害可以不填。</p><div class="g3 tg">${totHTML(g, c.el, 'main', `g${i}-`)}</div><div class="pan num" id="pan"></div></div></div>` : `<div><h3>声骸主词条</h3>${echoMode('main', 0)}<div class="g2">${S('lay', '声骸布局', { 43311: 1, 44111: 1 }, k => k === '43311' ? '43311（4-3-3-1-1）' : '44111（4-4-1-1-1）')}${S('c4', '4 费', MAIN.c4, k => MAIN.c4[k][0])}${f4 ? S('c4b', '第二个 4 费', MAIN.c4, k => MAIN.c4[k][0]) : S('c3a', '3 费', MAIN.c3, k => MAIN.c3[k][0]) + S('c3b', '3 费', MAIN.c3, k => MAIN.c3[k][0])}${S('c1', f4 ? '三个 1 费' : '两个 1 费', MAIN.c1, k => f4 ? MAIN.c1[k][0].replace(/×2$/, '×3') : MAIN.c1[k][0])}</div><div class="pan num" id="pan"></div></div>
-    <div><h3>副词条合计</h3><div class="g2">${N('cr', '暴击 %')}${N('cd', '暴伤 %')}${N('atk', '攻击 %')}${N('fatk', '固定攻击')}${N('hp', '生命 %')}${N('er', '共鸣效率 %')}${N('ty', '类型伤害 %')}${S('sty', '伤害类型', TY, k => TY[k])}</div><div class="ideal" id="ideal"></div></div></div>`}`;
+    ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('main', 1)}<p class="hint">照着游戏里角色的“声骸 → 属性总览”逐项抄：生命、攻击填数值，其他填百分比；没有的项填 0。这些数已经包含主词条和副词条（不含武器和套装效果，网站会另外算），不用再选主词条。防御只影响按防御算伤害的角色（如莫宁、渊武），治疗效果加成目前只做记录，不影响伤害。</p><div class="g3 tg">${totHTML(g, c.el, 'main', `g${i}-`)}</div><div class="pan num" id="pan"></div></div></div>` : `<div><h3>声骸主词条</h3>${echoMode('main', 0)}<div class="g2">${S('lay', '声骸布局', { 43311: 1, 44111: 1 }, k => k === '43311' ? '43311（4-3-3-1-1）' : '44111（4-4-1-1-1）')}${S('c4', '4 费', MAIN.c4, k => MAIN.c4[k][0])}${f4 ? S('c4b', '第二个 4 费', MAIN.c4, k => MAIN.c4[k][0]) : S('c3a', '3 费', MAIN.c3, k => MAIN.c3[k][0]) + S('c3b', '3 费', MAIN.c3, k => MAIN.c3[k][0])}${S('c1', f4 ? '三个 1 费' : '两个 1 费', MAIN.c1, k => f4 ? MAIN.c1[k][0].replace(/×2$/, '×3') : MAIN.c1[k][0])}</div><div class="pan num" id="pan"></div></div>
+    <div><h3>副词条合计</h3><p class="hint">游戏里不显示副词条合计，要自己把 5 个声骸的副词条加起来。嫌麻烦就点上面的“填声骸总加成”，直接抄游戏里的总数。</p><div class="g2">${N('cr', '暴击 %')}${N('cd', '暴伤 %')}${N('atk', '攻击 %')}${N('fatk', '固定攻击')}${N('hp', '生命 %')}${N('er', '共鸣效率 %')}${N('ty', '类型伤害 %')}${S('sty', '伤害类型', TY, k => TY[k])}</div><div class="ideal" id="ideal"></div></div></div>`}`;
   drawPlans(); drawIdeal();
 }
-const drawPan = () => { const p = R.panel[ei], c = CHARS[cfg.team[ei]], r = (n, v) => `<span>${n}<b>${v}</b></span>`; $('pan').innerHTML = r('攻击', int(p.atk)) + r('生命', int(p.hp)) + r('暴击', pct(p.cr)) + r('暴伤', pct(p.cd)) + r('共鸣效率', pct(p.er)) + r(c.el + '加成', pct((p.m['el:' + c.el] || 0) + (p.m.all || 0))); };
+const drawPan = () => { const p = R.panel[ei], c = CHARS[cfg.team[ei]], e = R.energy?.[ei], r = (n, v) => `<span>${n}<b>${v}</b></span>`; $('pan').innerHTML = r('攻击', int(p.atk)) + r('生命', int(p.hp)) + r('暴击', pct(p.cr)) + r('暴伤', pct(p.cd)) + r('共鸣效率', pct(p.er)) + r(c.el + '加成', pct((p.m['el:' + c.el] || 0) + (p.m.all || 0))) + (e ? `<span class="${e.r < .97 ? 'enlow' : ''}" title="按 WuwaLAB 的逐动作回能数据，算上场下分得的一半，每轮放一次大招要这么多共鸣效率">放大招需<b>${pct(e.need)}</b></span>` : ''); };
 
 /* ---- 理想副词条：同样条数的有效副词条，按队伍 DPS 最大化重新分配（data.js 里的 IDEAL） ---- */
 const SK = ['cr', 'cd', 'atk', 'fatk', 'hp', 'er', 'ty'], SN = { cr: '暴击', cd: '暴伤', atk: '攻击', fatk: '固定攻击', hp: '生命', er: '共效', ty: '类型伤害' };
@@ -271,9 +273,15 @@ function drawRecs() {
       else { ms = { ids: t.slice(), ord: ORDS[0] }; const r = Engine.run(barCfg(ms), { lite: 1 }); ms.show = r.dps; ms.t = topIdx(r); } } }
   rv.ms = ms;
   const note = typeof RNOTE[rv.mode] === 'function' ? RNOTE[rv.mode](nm, rv.id) : RNOTE[rv.mode];
-  $('recs').innerHTML = `<p><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${note ? `<small class="rn">${note}</small>` : ''}</p>${ms ? `<div class="row msrow"><span class="msl">主流配队</span><button data-r="m" class="${ms.ids.join() === now ? 'on' : ''}"><span class="tri">${ms.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${ms.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(ms.show)}</b></span></button></div><p class="msd"><span>DPS 最高的队伍</span></p>` : ''}<div class="row">${l.map((x, i) => `<button data-r="${i}" class="${x.ids.join() === now ? 'on' : ''}"><span class="tri">${x.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${x.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(x.show)}</b>${x.t >= 0 && x.ids[x.t] !== rv.id ? `<small class="mc">实际主力输出：${CHARS[x.ids[x.t]].name}</small>` : ''}</span></button>`).join('')}</div>`;
+  const own = ownMode && ownAny(), oBtn = ownAny() ? `<button id="rown" class="rown${own ? ' on' : ''}" aria-pressed="${own}">按我的阵容算</button>` : '';
+  $('recs').innerHTML = `<p><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${oBtn}${note ? `<small class="rn">${note}</small>` : ''}${own ? '<small class="rn">链数、配装按你在“我的阵容”里记录的算，武器只用你拥有的；没记录的角色按 0 链、默认配装</small>' : ''}</p>${ms ? `<div class="row msrow"><span class="msl">主流配队</span><button data-r="m" class="${ms.ids.join() === now ? 'on' : ''}"><span class="tri">${ms.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${ms.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(ms.show)}</b></span></button></div><p class="msd"><span>DPS 最高的队伍</span></p>` : ''}<div class="row">${l.map((x, i) => `<button data-r="${i}" class="${x.ids.join() === now ? 'on' : ''}"><span class="tri">${x.ids.map(face).join('')}</span><span class="num" style="text-align:left;line-height:1.3">${x.ids.map(k => CHARS[k].name).join(' ')}<br><b>${int(x.show)}</b>${x.t >= 0 && x.ids[x.t] !== rv.id ? `<small class="mc">实际主力输出：${CHARS[x.ids[x.t]].name}</small>` : ''}</span></button>`).join('')}</div>`;
 }
-const barCfg = x => { if (rv?.mode !== 'six' && rv?.mode !== 'three' && rv?.mode !== 'high' || book[x.ids[0]]) return build(x.ids, x.ord); const c = rv.mode === 'high' ? makeHigh(rv.id)(x.ids, x.ord) : rv.mode === 'three' ? make3(x.ids, x.ord) : makeSix(x.ids, x.ord); x.ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); return c; };
+/* 推荐栏可以切到“按我的阵容”：队伍里每个人按你记录的链数、配装算，武器从你拥有的里挑（专武优先，不重复用同一把） */
+let ownMode = false;
+const ownAny = () => Object.keys(mineSet.c).some(k => CHARS[k]);
+const ownWs = ids => { const used = wUsed(); return ids.map(id => { const ty = CHARS[id].weapon, sig = SIG[id], l = [sig && mineSet.w[sig] !== undefined ? sig : null, ...ownW().filter(w => w !== sig && WEAPONS[w]?.type === ty).sort((p, q) => SUPP.has(id) ? suppScore(id, q) - suppScore(id, p) : wStar(q) - wStar(p) || WEAPONS[q].atk - WEAPONS[p].atk)].filter(Boolean);
+  const w = l.find(w => wStar(w) === 3 || !used.has(w)) || fall3(ty); used.add(w); return w; }); };
+const barCfg = x => { if (ownMode && ownAny()) return ownCfg(x.ids, x.ord, ownWs(x.ids)); if (rv?.mode !== 'six' && rv?.mode !== 'three' && rv?.mode !== 'high' || book[x.ids[0]]) return build(x.ids, x.ord); const c = rv.mode === 'high' ? makeHigh(rv.id)(x.ids, x.ord) : rv.mode === 'three' ? make3(x.ids, x.ord) : makeSix(x.ids, x.ord); x.ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); return c; };
 /* all：三人全回到 0+1；six：主力 6 链＋专武 1 阶（记住），队友 0+1；其他：用玩家记住的配装 */
 function load(x, mode) {
   edit(() => { if (mode === 'all' || mode === 'six' || mode === 'three' || mode === 'high') { x.ids.forEach(id => delete book[id]); cfg = (mode === 'six' ? makeSix : mode === 'three' ? make3 : mode === 'high' ? makeHigh(x.ids[0]) : pure)(x.ids, x.ord); if (mode !== 'all') remember(0); } else cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1);
@@ -317,7 +325,14 @@ function dlgDraw() {
   }
 }
 /* ---- 我的阵容：记录玩家拥有的共鸣者（链数）和武器（阶数），存在浏览器里，关掉网页再打开也还在 ---- */
-const MINE_KEY = 'wuwa-mine', mineSet = (() => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY)); if (v && typeof v === 'object') return { c: v.c || {}, w: v.w || {}, e: v.e && typeof v.e === 'object' ? v.e : {} }; } catch {} return { c: {}, w: {}, e: {} }; })();
+const MINE_KEY = 'wuwa-mine', mineSet = (() => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY)); if (v && typeof v === 'object') return { c: v.c || {}, w: v.w || {}, wx: v.wx && typeof v.wx === 'object' ? v.wx : Object.fromEntries(Object.entries(v.wn || {}).filter(([k, n]) => v.w?.[k] !== undefined && +n > 1).map(([k, n]) => [k, Array(Math.min(5, +n) - 1).fill(v.w[k])])), e: v.e && typeof v.e === 'object' ? v.e : {} }; } catch {} return { c: {}, w: {}, wx: {}, e: {} }; })();
+/* 同一把武器可以有好几把，每把阶数可以不同：w 记第 1 把的阶数，wx 记第 2 把起的阶数。
+   分配武器时每一把当成单独的一件（第 2 把起写成“名字#2”），算伤害前再换回原名和那一把的阶数 */
+const wBase = t => String(t).replace(/#\d+$/, '');
+const wRank = t => { const m = String(t).match(/^(.*)#(\d+)$/); return m ? mineSet.wx[m[1]]?.[m[2] - 2] : mineSet.w[t]; };
+const ownW = () => Object.keys(mineSet.w).filter(w => WEAPONS[w]).flatMap(w => [w, ...(mineSet.wx[w] || []).map((_, i) => { const t = w + '#' + (i + 2); if (!(t in WEAPONS)) Object.defineProperty(WEAPONS, t, { value: WEAPONS[w], enumerable: false, configurable: true }); return t; })]);
+const wCnt = w => mineSet.w[w] === undefined ? 0 : 1 + (mineSet.wx[w]?.length || 0);
+const wUsed = (list = []) => new Set(list);
 const saveMine = () => { try { localStorage.setItem(MINE_KEY, JSON.stringify(mineSet)); } catch {} };
 const wStar = w => WEAPONS[w].star || 5, WT = ['迅刀', '长刃', '佩枪', '臂铠', '音感仪'];
 function mineCell(kind, k) {
@@ -325,14 +340,14 @@ function mineCell(kind, k) {
   const opt = on ? Array.from({ length: n }, (_, q) => q + first).map(q => `<option value="${q}"${q === own ? ' selected' : ''}>${q}${unit}</option>`).join('') : '<option>—</option>';
   const name = kind === 'c' ? CHARS[k].name : k, head = kind === 'c' ? face(k) : wsrc(k) ? `<span class="wi s${wStar(k)} im" aria-hidden="true"><img src="${wsrc(k)}" alt="" loading="lazy"></span>` : `<span class="wi s${wStar(k)}" aria-hidden="true">${k[0]}</span>`;
   const sub = kind === 'c' ? CHARS[k].el : `${wStar(k)} 星 · ${WEAPONS[k].type}`;
-  return `<div class="own${on ? ' on' : ''}" data-cell="${kind}:${esc(k)}"><button data-own="${kind}" data-k="${esc(k)}" aria-pressed="${on}" aria-label="${esc(name)}，${on ? '已拥有，点击取消' : '未拥有，点击标记为拥有'}">${head}<span class="wn">${esc(name)}</span><small>${sub}</small></button><select data-ownq="${kind}" data-k="${esc(k)}"${on ? '' : ' disabled'} aria-label="${esc(name)}的${kind === 'c' ? '共鸣链' : '谐振阶数'}">${opt}</select>${kind === 'c' ? `<button class="meb${mineSet.e[k] ? ' has' : ''}" data-meg="${esc(k)}"${on ? '' : ' disabled'} aria-label="${esc(name)}的配装${mineSet.e[k] ? '（已填写）' : ''}">${mineSet.e[k] ? '配装已填 ✓' : '填写配装'}</button>` : ''}</div>`;
+  return `<div class="own${on ? ' on' : ''}" data-cell="${kind}:${esc(k)}"><button data-own="${kind}" data-k="${esc(k)}" aria-pressed="${on}" aria-label="${esc(name)}，${on ? '已拥有，点击取消' : '未拥有，点击标记为拥有'}">${head}<span class="wn">${esc(name)}</span><small>${sub}</small></button><select data-ownq="${kind}" data-k="${esc(k)}"${on ? '' : ' disabled'} aria-label="${esc(name)}的${kind === 'c' ? '共鸣链' : '谐振阶数'}">${opt}</select>${kind === 'c' ? `<button class="meb${mineSet.e[k] ? ' has' : ''}" data-meg="${esc(k)}"${on ? '' : ' disabled'} aria-label="${esc(name)}的配装${mineSet.e[k] ? '（已填写）' : ''}">${mineSet.e[k] ? '配装已填 ✓' : '填写配装'}</button>` : `<select data-ownn="${esc(k)}"${on ? '' : ' disabled'} aria-label="${esc(name)}的数量">${on ? [1, 2, 3, 4, 5].map(q => `<option value="${q}"${q === wCnt(k) ? ' selected' : ''}>${q} 把</option>`).join('') : '<option>—</option>'}</select>${on ? (mineSet.wx[k] || []).map((r, i) => `<label class="wxr">第 ${i + 2} 把<select data-ownx="${esc(k)}" data-xi="${i}" aria-label="${esc(name)}第 ${i + 2} 把的谐振阶数">${[1, 2, 3, 4, 5].map(q => `<option value="${q}"${q === r ? ' selected' : ''}>${q} 阶</option>`).join('')}</select></label>`).join('') : ''}`}</div>`;
 }
 /* 阵容代码：WW1: 开头，后面是 base64 的 JSON（角色链数、武器阶数、配装） */
-const mineCode = () => 'WW1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ c: mineSet.c, w: mineSet.w, e: mineSet.e }))));
+const mineCode = () => 'WW1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ c: mineSet.c, w: mineSet.w, wx: mineSet.wx, e: mineSet.e }))));
 const readCode = t => { t = String(t || '').trim(); if (!t.startsWith('WW1:')) throw 0; const v = JSON.parse(decodeURIComponent(escape(atob(t.slice(4).replace(/\s+/g, ''))))); if (!v || typeof v !== 'object') throw 0;
   const c = {}, w = {}, e = {}; for (const [k, n] of Object.entries(v.c || {})) if (CHARS[k]) c[k] = Math.max(0, Math.min(6, +n || 0)); for (const [k, n] of Object.entries(v.w || {})) if (WEAPONS[k]) w[k] = Math.max(1, Math.min(5, +n || 1));
-  for (const [k, g] of Object.entries(v.e || {})) if (CHARS[k] && g && typeof g === 'object') e[k] = g; return { c, w, e }; };
-const mineNote = () => `点头像表示拥有，再点一次取消；拥有后可以在下面选${dm.mm === 'w' ? '阶数' : '链数'}。点“填写配装”可以记下你账号里这名角色的声骸，矩阵配队会按它算。选择会保存在这个浏览器里。<span class="cnt">已拥有 ${Object.keys(mineSet.c).length} 名共鸣者、${Object.keys(mineSet.w).length} 把武器</span>`;
+  for (const [k, g] of Object.entries(v.e || {})) if (CHARS[k] && g && typeof g === 'object') e[k] = g; const wx = {}; for (const [k, l] of Object.entries(v.wx || {})) if (w[k] !== undefined && Array.isArray(l) && l.length) wx[k] = l.slice(0, 4).map(n => Math.max(1, Math.min(5, Math.round(+n) || 1))); return { c, w, wx, e }; };
+const mineNote = () => `点头像表示拥有，再点一次取消；拥有后可以在下面选${dm.mm === 'w' ? '阶数和数量（同一把武器有好几把时，每一把的阶数可以分别选，矩阵配队会把它们分给不同的队伍）' : '链数'}。点“填写配装”可以记下你账号里这名角色的声骸，矩阵配队会按它算。选择会保存在这个浏览器里。<span class="cnt">已拥有 ${Object.keys(mineSet.c).length} 名共鸣者、${Object.keys(mineSet.w).reduce((a, w) => a + wCnt(w), 0)} 把武器</span>`;
 
 /* ---- 我的阵容·配装：玩家自己账号里这名角色的声骸，存在浏览器里；矩阵配队会按这份配装算 ---- */
 const MEK = ['set', 'echo', 'lay', 'c4', 'c4b', 'c3a', 'c3b', 'c1', 'sty', 'smode'];
@@ -340,21 +355,38 @@ const meBase = id => { const g = clone(CHARS[id].gear); g.lay ||= '43311'; g.c4b
 const meGear = id => { const e = mineSet.e[id]; if (!e) return null; const g = meBase(id); MEK.forEach(k => { if (e[k] !== undefined) g[k] = e[k]; }); g.s = { ...g.s, ...e.s }; if (g.smode === 'tot') g.tot = cleanTot(e.tot); return g; };
 function meDraw() {
   const id = dm.ge, c = CHARS[id], g = dm.gd, f4 = g.lay === '44111', L = (k, n, h) => `<label for="me-${k}">${n}${h}</label>`;
-  const S = (k, n, o, f) => L(k, n, `<select id="me-${k}" data-mek="${k}">${opts(o, String(g[k]), f)}</select>`);
+  const S = (k, n, o, f) => L(k, n, `<select id="me-${k}" data-mek="${k}">${k === 'echo' ? echoOpts(String(g[k])) : opts(o, String(g[k]), f)}</select>`);
   const N = (k, n) => L('s' + k, n, `<input id="me-s${k}" data-mes="${k}" type="number" min="0" max="999" step="0.1" inputmode="decimal" value="${+g.s[k] || 0}">`);
   $('dt').textContent = `${c.name}的配装`; $('dtab').innerHTML = '<button id="me-back">返回我的阵容</button>';
-  $('dn').innerHTML = `照着游戏里${c.name}的声骸填。最省事的是“填声骸总加成”：直接抄游戏里“声骸 → 属性总览”的总数；也可以选主词条，再填 5 个声骸副词条加起来的合计。保存后记在这个浏览器里，矩阵配队会按这份配装计算；没填的角色按默认配装算。${mineSet.e[id] ? '' : '<br>下面先填好了默认配装，改成你自己的再保存。'}`;
-  $('dg').innerHTML = `<div class="meg ch"><div><h3>套装与首位声骸</h3><div class="g2">${S('set', '合鸣套装', SETS, k => k + (SETS[k].one ? '（1 件＋4 件同属性）' : SETS[k].pair ? '（3 件＋2 件同属性）' : ''))}${S('echo', '首位声骸', ECHOES)}</div></div>
+  $('dn').innerHTML = `照着游戏里${c.name}的“声骸 → 属性总览”抄总数就行，不用自己算副词条；想按主词条和副词条填，可以切到“主词条＋副词条”。保存后记在这个浏览器里，矩阵配队会按这份配装计算；没填的角色按默认配装算。${mineSet.e[id] ? '' : '<br>下面先填好了默认配装，改成你自己的再保存。'}`;
+  const oc = dm.ocr || {}, ocH = `<div class="wide ocr"><h3>从游戏截图识别</h3><p class="hint">在游戏里截这几张图，一起选上：声骸页（读合鸣套装）；声骸页点属性下面的“···”打开的属性详情，上下各截一张；武器页（读武器和阶数）。截图只在你的浏览器里识别，不会上传；第一次使用要下载约 10 MB 的识别数据。</p><div class="row"><label class="ocrb"><input id="me-ocr" type="file" accept="image/*" multiple>选择截图</label><span id="me-ocrs" class="hint" aria-live="polite">${oc.msg || ''}</span></div></div>`;
+  $('dg').innerHTML = `<div class="meg ch">${ocH}<div><h3>套装与首位声骸</h3><div class="g2">${S('set', '合鸣套装', SETS, k => k + (SETS[k].one ? '（1 件＋4 件同属性）' : SETS[k].pair ? '（3 件＋2 件同属性）' : ''))}${S('echo', '首位声骸', ECHOES)}</div></div>
 ${g.smode === 'tot' ? `<div class="wide"><h3>声骸总加成</h3>${echoMode('me', 1)}<p class="hint">照着游戏里${c.name}的“声骸 → 属性总览”逐项抄：生命、攻击填数值，其他填百分比，没有的项填 0。已经包含主词条和副词条（不含武器和套装效果）。</p><div class="g3 tg">${totHTML(g, c.el, 'me', 'me-')}</div></div>
 ` : `<div><h3>声骸主词条</h3>${echoMode('me', 0)}<div class="g2">${S('lay', '声骸布局', { 43311: 1, 44111: 1 }, k => k === '43311' ? '43311（4-3-3-1-1）' : '44111（4-4-1-1-1）')}${S('c4', '4 费', MAIN.c4, k => MAIN.c4[k][0])}${f4 ? S('c4b', '第二个 4 费', MAIN.c4, k => MAIN.c4[k][0]) : S('c3a', '3 费', MAIN.c3, k => MAIN.c3[k][0]) + S('c3b', '3 费', MAIN.c3, k => MAIN.c3[k][0])}${S('c1', f4 ? '三个 1 费' : '两个 1 费', MAIN.c1, k => f4 ? MAIN.c1[k][0].replace(/×2$/, '×3') : MAIN.c1[k][0])}</div></div>
-<div><h3>副词条合计</h3><div class="g2">${N('cr', '暴击 %')}${N('cd', '暴伤 %')}${N('atk', '攻击 %')}${N('fatk', '固定攻击')}${N('hp', '生命 %')}${N('er', '共鸣效率 %')}${N('ty', '类型伤害 %')}${S('sty', '伤害类型', TY, k => TY[k])}</div></div>`}
+<div><h3>副词条合计</h3><p class="hint">游戏里不显示副词条合计，要自己把 5 个声骸的副词条加起来。嫌麻烦就点上面的“填声骸总加成”，直接抄游戏里的总数。</p><div class="g2">${N('cr', '暴击 %')}${N('cd', '暴伤 %')}${N('atk', '攻击 %')}${N('fatk', '固定攻击')}${N('hp', '生命 %')}${N('er', '共鸣效率 %')}${N('ty', '类型伤害 %')}${S('sty', '伤害类型', TY, k => TY[k])}</div></div>`}
 <div class="row mea"><button id="me-save" class="main">保存配装</button>${mineSet.e[id] ? '<button id="me-clear">清除，改回默认配装</button>' : ''}</div></div>`;
+  if (oc.miss) oc.miss.forEach(k => $('me-t' + k)?.classList.add('ocrmiss'));
+}
+/* 截图识别：结果先填进表格，保存时才写入 */
+async function meOcr(files) {
+  if (!files.length || !dm.gd) return; const id = dm.ge, c = CHARS[id], st = m => { const e = $('me-ocrs'); if (e) e.textContent = m; };
+  if (!window.WWOCR) { st('识别组件没有加载，请刷新页面再试'); return; }
+  try {
+    st('准备识别组件…');
+    const r = await WWOCR.read([...files], { el: c.el, sets: Object.keys(SETS), weapons: Object.keys(WEAPONS).filter(k => WEAPONS[k].type === c.weapon) }, st);
+    if (dm.ge !== id) return; const g = dm.gd, got = Object.entries(r.tot).filter(([, v]) => v !== undefined);
+    if (got.length) { g.smode = 'tot'; g.tot = { ...cleanTot(g.tot), ...Object.fromEntries(got) }; }
+    if (r.set) g.set = r.set;
+    const sp = t => `<span>${t}</span>`, parts = [sp(`识别到 ${got.length} 项属性`)]; if (r.set) parts.push(sp('套装') + ' ' + sp(r.set)); if (r.weapon) parts.push(sp('武器') + ' ' + sp(r.weapon) + (r.rank ? ' ' + sp(`${r.rank} 阶`) : '') + sp('（保存时记入拥有的武器）'));
+    const usesDef = Object.values(c.acts).some(a => a.base === 'def' || a.tick?.base === 'def'), miss = r.miss.filter(k => (k !== 'defv' || usesDef) && (k !== 'heal' || ROLES.heal.includes(id))); dm.ocr = { miss, w: r.weapon, rank: r.rank, msg: parts.join('，') + '；' + sp(miss.length ? `标黄的 ${miss.length} 项没认出来，请对照游戏补上` : '请对照游戏核对一遍再保存') + '。' };
+    meDraw(); $('me-save')?.focus();
+  } catch (e) { st('识别失败：' + (e.message || e)); }
 }
 /* 效果写在 engine.js 里的链 */
 const SEQX = { iuno: [2], chisa: [4], mornye: [1, 2], sigrika: [3], jingran: [3], suisui: [2], lily: [1, 2], buling: [6] };
 const openDlg = o => { Object.assign(dm, o); dlgDraw(); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; };
 const recProg = () => { if (dm.mode === 'all' && !(recKey === keyRec() && recList.length)) search(v => { const p = $('pg'); if (p) p.value = v; }).then(l => l && $('dlg').open && dm.t === 'rec' && dlgDraw()); };
-function openRec() { openDlg({ t: 'rec' }); recProg(); }
+function openRec() { ownMode = false; openDlg({ t: 'rec' }); recProg(); }
 async function choose(k) {
   const mode = dm.mode, tick = v => { const p = $('pg'); if (p) p.value = v; };
   if (mode !== 'all' && !(mode === 'sub' ? asMainStd() : stdRecs())) $('dn').innerHTML = '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>';
@@ -377,7 +409,7 @@ function drawSteps() {
 
   $('open').innerHTML = op ? `<b>有变奏循环</b>每轮都接在上一名角色的延奏后变奏入场，DPS 按这个循环算。开局第一轮怎么打见“无变奏起手”：<span class="c${op.s}">${ow.name}</span>${op.a ? `先打 <b>${ow.acts[op.a].n}</b> 攒共鸣回路，代替第 1 步的${ow.acts[op.from].n}` : `直接从第 2 步开始`}。` : '';
   $('steps').innerHTML = cfg.steps.map((x, i) => `<li><button class="c${x.s}${x.a === 'wait' ? ' idle' : ''}${i === sel ? ' sel' : ''}${bad.has(i) ? ' bad' : ''}" data-step="${i}" aria-pressed="${i === sel}">${nm(x)}<small class="num">${x.t}s${CHARS[cfg.team[x.s]].acts[x.a].est ? ' 估' : ''}</small></button></li>`).join('');
-  $('warn').innerHTML = R.warn.map(w => `<li><b>第 ${w.i + 1} 步 ${nm(cfg.steps[w.i])}：</b>${w.msg}</li>`).join('');
+  $('warn').innerHTML = [...R.warn, ...(R.ewarn || [])].map(w => `<li><b>第 ${w.i + 1} 步 ${nm(cfg.steps[w.i])}：</b>${w.msg}</li>`).join('');
   const x = cfg.steps[sel]; $('tool').hidden = !x; $('tool').style.display = x ? '' : 'none';
   if (x) { $('tname').textContent = `第 ${sel + 1} 步 ${nm(x)}`; if (document.activeElement !== $('tsec')) $('tsec').value = x.t; $('left').disabled = !sel; $('right').disabled = sel === cfg.steps.length - 1; }
   $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
@@ -404,7 +436,8 @@ function drawWave() {
 }
 function calc() {
   R = Engine.run(cfg); const T = R.total || 1;
-  tween($('dps'), R.dps); fxGlow(); $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : '');
+  if ($('mlh')) $('mlh').textContent = `轮椅轴一轮 ${R.simLen.toFixed(1)} 秒。实际轴长填 0 就按轮椅轴算；你实战打一轮更久时，填你实际用的秒数，DPS 会按这个时间重算。`;
+  tween($('dps'), R.dps); fxGlow(); $('meta').textContent = `一轮 ${R.len.toFixed(1)} 秒，共 ${int(R.total / 1e4)} 万伤害` + (R.inc.length ? `，惊龙破空消耗 ${R.inc.join('、')} 点韶光` : ''); if (R.len > R.simLen + .05) $('meta').insertAdjacentHTML('beforeend', '<span>（按你填的实际轴长）</span>');
   /* 占比：上面一行图例（色点、名字、百分比），下面一条细长渐变条；条用固定的三段，换数据时只改宽度，能平滑过渡 */
   if (!$('share').querySelector('.bar')) $('share').innerHTML = `<div class="lg">${[0, 1, 2].map(i => `<span class="c${i}"><i></i><b></b><em class="num"></em></span>`).join('')}</div><div class="bar">${[0, 1, 2].map(i => `<div class="c${i}"></div>`).join('')}</div>`;
   const lg = $('share').querySelectorAll('.lg span'), seg = $('share').querySelectorAll('.bar div');
@@ -425,7 +458,7 @@ function drawGains() {
 }
 function drawFoe() {
   const N = (id, n, v) => `<label for="${id}">${n}<input id="${id}" type="number" value="${v}" inputmode="numeric"></label>`;
-  $('foe').innerHTML = N('elv', '敌人等级', cfg.enemy.lv) + Object.keys(cfg.enemy.res).map((k, i) => N('res' + i, k + '抗性 %', cfg.enemy.res[k])).join('') + `<label for="inc">今汐韶光<select id="inc"><option value="auto">按循环模拟</option><option value="full"${cfg.inc === 'full' ? ' selected' : ''}>固定 50 点</option></select></label>`;
+  $('foe').innerHTML = N('elv', '敌人等级', cfg.enemy.lv) + Object.keys(cfg.enemy.res).map((k, i) => N('res' + i, k + '抗性 %', cfg.enemy.res[k])).join('') + `<label for="inc">今汐韶光<select id="inc"><option value="auto">按循环模拟</option><option value="full"${cfg.inc === 'full' ? ' selected' : ''}>固定 50 点</option></select></label>` + `<label for="minlen">实际轴长 秒<input id="minlen" type="number" min="0" max="120" step="0.5" value="${cfg.minLen || 0}" inputmode="decimal"></label><p class="hint wide" id="mlh"></p>`;
 }
 const drawOrd = () => { $('ord').innerHTML = ORDS.map((o, i) => `<option value="${i}"${o.join() === cfg.ord.join() ? ' selected' : ''}>${o.map(s => CHARS[cfg.team[s]].name).join(' → ')}</option>`).join(''); };
 function all() { drawOrd(); drawCards(); drawTeam(); drawPal(); drawFoe(); calc(); }
@@ -433,10 +466,10 @@ function all() { drawOrd(); drawCards(); drawTeam(); drawPal(); drawFoe(); calc(
 
 /* ---- 矩阵配队：只用“我的阵容”里的角色和武器；先保证 4 队各 5000 分领满星声，再让总分最高，并排好出场顺序 ---- */
 const MXK = ['gen', 'neg', 'base', 'tune'];
-let mx = { key: '', res: null, job: 0, eff: .7, lv: MATRIX.lv[0], sig: false }; /* 队伍按第一轮 BOSS 等级算，后面轮次按防御差折算 */
+let mx = { key: '', res: null, job: 0, eff: .8, lv: MATRIX.lv[0], sig: false }; /* 队伍按第一轮 BOSS 等级算，后面轮次按防御差折算 */
 const fall3 = t => Object.keys(WEAPONS).filter(w => WEAPONS[w].type === t && wStar(w) === 3).sort((p, q) => WEAPONS[q].atk - WEAPONS[p].atk)[0]; /* 3 星武器人人都有，不占数量 */
 const mxCfg = (ids, ord, ws) => { const c = Engine.team(ids, ord, ids.map(id => mineSet.c[id] || 0));
-  ids.forEach((id, i) => { const e = meGear(id); if (e) { MEK.forEach(k => { c.gear[i][k] = e[k]; }); c.gear[i].s = clone(e.s); if (e.tot) c.gear[i].tot = clone(e.tot); c.gear[i].eauto = false; } const g = c.gear[i]; g.seq = mineSet.c[id] || 0; const w = ws?.[i]; if (w) { g.weapon = w; g.rank = wStar(w) === 3 ? 5 : mineSet.w[w] ?? 1; } });
+  ids.forEach((id, i) => { const e = meGear(id); if (e) { MEK.forEach(k => { c.gear[i][k] = e[k]; }); c.gear[i].s = clone(e.s); if (e.tot) c.gear[i].tot = clone(e.tot); c.gear[i].eauto = false; } const g = c.gear[i]; g.seq = mineSet.c[id] || 0; const w = ws?.[i]; if (w) { g.weapon = wBase(w); g.rank = wStar(w) === 3 ? 5 : wRank(w) ?? 1; } });
   c.enemy = clone(cfg.enemy); c.enemy.lv = mx.lv; c.inc = cfg.inc; c.mx = { boost: MATRIX.boost }; return c; };
 const mxBest = r => MXK.reduce((b, k) => r.mx[k] > r.mx[b] ? k : b, 'gen');
 const mxKeyNow = () => JSON.stringify([mineSet, cfg.enemy, cfg.inc, VERSION, mx.lv, mx.sig]);
@@ -472,9 +505,12 @@ function runTeam(x, st, eff, b) {
     else { pts += v * t * coefOf(s.R, s.p); s.hp -= v * t; t = 0; } }
   return { pts: Math.floor(pts), s, kills };
 }
+/* 玩家可以按实测给某支队伍指定增幅回路；没指定时自动选积分最高的 */
+const MXP_KEY = 'wuwa-mxp', mxPref = (() => { try { const v = JSON.parse(localStorage.getItem(MXP_KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } })();
+const mxKeyT = ids => ids.slice().sort().join();
 function simOrder(order, eff) {
   let s = { R: 1, p: 0, hp: bossHp(1, 0) }, tot = 0; const segs = [];
-  for (const x of order) { let best = null; for (const b of MXK) { const o = runTeam(x, s, eff, b); if (!best || o.pts > best.pts) best = { ...o, b, from: s }; } segs.push(best); tot += best.pts; s = best.s; }
+  for (const x of order) { let best = null; const pb = MXK.includes(mxPref[mxKeyT(x.ids)]) ? [mxPref[mxKeyT(x.ids)]] : MXK; for (const b of pb) { const o = runTeam(x, s, eff, b); if (!best || o.pts > best.pts) best = { ...o, b, from: s }; } segs.push(best); tot += best.pts; s = best.s; }
   return { tot, segs, five: segs.filter(g => g.pts >= SC.five).length, end: s };
 }
 const mxObj = o => Math.min(o.five, SC.need) * 1e9 + o.tot; /* 先保证 4 队各 5000 分，再比总分 */
@@ -487,18 +523,26 @@ function bestOrder(teams, eff) {
     if (!top || mxObj(cur) > mxObj(top.r)) top = { o, r: cur }; }
   return top;
 }
+/* 奶妈和纯辅助的武器按实战习惯挑：先专武，再她默认带的武器（多是回能武器），再其他带共鸣效率的；
+   本站不模拟能量，按伤害挑会把回能武器换成攻击武器，所以不按伤害排。她们拥有的专武也只留给本人 */
+const SUPP = new Set(ROLES.heal.filter(k => !ROLES.main.includes(k) && !ROLES.sub.includes(k)));
+const suppScore = (id, t) => { const w = wBase(t), W = WEAPONS[w]; return (w === SIG[id] ? 8 : 0) + (w === CHARS[id].gear?.weapon ? 4 : 0) + (W?.sub?.er ? 2 : 0) + (wRank(t) || 0) * .1 + (W?.star || 3) * .01; };
+const suppSort = (id, l) => { if (SUPP.has(id)) l.sort((p, q) => suppScore(id, q.w) - suppScore(id, p.w) || q.v - p.v); };
 async function mxPlan(tick) {
   const key = mxKeyNow(); if (mx.key === key && mx.res) return mx.res;
   const job = ++mx.job, own = Object.keys(mineSet.c).filter(k => CHARS[k]), noW = !Object.keys(mineSet.w).length, pool = mxPool(own);
   /* 1. 每名角色在自己最强的队伍里试一遍拥有的同类武器，排出先后 */
   const wr = {}, probe = [];
   for (const id of own) { const t = pool.find(x => x.ids.includes(id)); if (!t) continue; const ty = CHARS[id].weapon; /* 只用玩家记录过的武器，没有就用 3 星武器 */
-    const ws = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).concat(fall3(ty)); wr[id] = ws.map(w => ({ w, v: 0 })); wr[id].forEach(o => probe.push([id, t, o])); }
+    const ws = ownW().filter(w => WEAPONS[w]?.type === ty).concat(fall3(ty)); wr[id] = ws.map(w => ({ w, v: 0 })); wr[id].forEach(o => probe.push([id, t, o])); }
   if (!await chunked(probe, ([id, t, o]) => { o.v = Engine.run(mxCfg(t.ids, t.ord, t.ids.map(k => k === id ? o.w : null)), { lite: 1 }).dps; }, v => tick(v * .3), job)) return null;
-  for (const id in wr) wr[id].sort((p, q) => q.v - p.v);
-  const sigs = new Set(mx.sig ? own.map(id => SIG[id]).filter(w => w && mineSet.w[w] !== undefined) : []); /* 开了“专武给本人”：拥有的专武只给本人 */
-  const pick = (ids, used) => ids.map((_, i) => { const id = ids[i], sg = SIG[id]; if (sg && sigs.has(sg) && !used.has(sg)) { used.add(sg); return sg; }
-    const l = wr[id]; if (!l) return fall3(CHARS[id].weapon); const o = l.find(o => wStar(o.w) === 3 || (!used.has(o.w) && !sigs.has(o.w))) || l.find(o => wStar(o.w) === 3); if (wStar(o.w) > 3) used.add(o.w); return o.w; });
+  for (const id in wr) { wr[id].sort((p, q) => q.v - p.v); suppSort(id, wr[id]); }
+  const sigs = new Set(own.filter(id => mx.sig || SUPP.has(id)).map(id => SIG[id]).filter(w => w && mineSet.w[w] !== undefined)); /* 开了“专武给本人”：拥有的专武只给本人 */
+  /* 同一名角色出场两次时用的是同一把武器（武器装在角色身上），所以武器按角色记：这把武器已经给了谁，就只有他能再用 */
+  const pick = (ids, used) => { const by = used.by ||= new Map(), held = used.held ||= new Map();
+    return ids.map(id => { if (by.has(id)) return by.get(id); const sg = SIG[id], mine = w => !held.has(w) || held.get(w) === id, take = w => { if (wStar(w) > 3) { held.set(w, id); used.add(w); } by.set(id, w); return w; };
+      if (sg && sigs.has(sg) && mine(sg)) return take(sg);
+      const l = wr[id]; if (!l) return take(fall3(CHARS[id].weapon)); const o = l.find(o => wStar(o.w) === 3 || (mine(o.w) && !sigs.has(o.w))) || l.find(o => wStar(o.w) === 3); return take(o.w); }); };
   /* 2. 每支候选队伍用各自最好的武器跑一遍，同时得到四种增幅回路的 DPS */
   const cand = [];
   if (!await chunked(pool, x => { const ws = pick(x.ids, new Set()), r = Engine.run(mxCfg(x.ids, x.ord, ws), { lite: 1 }); if (r.warn.length) return; const b = mxBest(r); cand.push({ ...x, ws, r, b, est: r.mx[b] }); }, v => tick(.3 + v * .45), job)) return null;
@@ -512,21 +556,23 @@ async function mxPlan(tick) {
   while (go && loops++ < 30) { go = false;
     outer: for (let a = 0; a < S.length; a++) for (let b = a; b < S.length; b++) { const ban = new Set([S[a], S[b]]), T = fill(S.filter(x => !ban.has(x)), ban); if (val(T) > val(S) + 1) { S = T; go = true; break outer; } } }
   /* 4. 按强弱分武器：强队先挑，武器被占了就换次一档的再算 */
-  const usedW = new Set(); S.sort((p, q) => q.est - p.est);
+  const usedW = wUsed(); S.sort((p, q) => q.est - p.est);
   for (const x of S) { const ws = pick(x.ids, usedW); if (ws.join() !== x.ws.join()) { x.ws = ws; x.r = Engine.run(mxCfg(x.ids, x.ord, ws), { lite: 1 }); x.b = mxBest(x.r); x.est = x.r.mx[x.b]; } }
   /* 5. 武器再调一遍：两队同类武器互换、或换上没人用的武器，只要所有队伍的伤害总和更高就换（不让强队先挑就占走对别人更有用的武器） */
   const evalT = (x, ws) => { const r = Engine.run(mxCfg(x.ids, x.ord, ws), { lite: 1 }), b = mxBest(r); return { r, b, est: r.mx[b] }; };
   const keep = (x, ws, o) => { x.ws = ws; x.r = o.r; x.b = o.b; x.est = o.est; };
   if (!noW && !mx.sig) for (let pass = 0, better = true; better && pass < 4; pass++) { better = false;
     const slots = []; S.forEach((x, a) => x.ids.forEach((id, q) => slots.push([a, q])));
+    const seen = new Set(), twice = new Set(); S.forEach(x => x.ids.forEach(id => (seen.has(id) ? twice : seen).add(id))); /* 出场两次的角色两队共用一把武器，不单独换 */
     for (let u = 0; u < slots.length; u++) for (let v = u + 1; v < slots.length; v++) {
       const [a, q] = slots[u], [b2, q2] = slots[v], X = S[a], Y = S[b2], w1 = X.ws[q], w2 = Y.ws[q2];
+      if (SUPP.has(X.ids[q]) || SUPP.has(Y.ids[q2]) || sigs.has(w1) || sigs.has(w2) || twice.has(X.ids[q]) || twice.has(Y.ids[q2])) continue;
       if (!w1 || !w2 || w1 === w2 || WEAPONS[w1].type !== CHARS[Y.ids[q2]].weapon || WEAPONS[w2].type !== CHARS[X.ids[q]].weapon) continue;
       if (a === b2) { const ws = X.ws.slice(); ws[q] = w2; ws[q2] = w1; const o = evalT(X, ws); if (o.est > X.est + 1) { keep(X, ws, o); better = true; } continue; }
       const wx = X.ws.slice(), wy = Y.ws.slice(); wx[q] = w2; wy[q2] = w1; const ox = evalT(X, wx), oy = evalT(Y, wy);
       if (ox.est + oy.est > X.est + Y.est + 1) { keep(X, wx, ox); keep(Y, wy, oy); better = true; } }
-    const taken = new Set(S.flatMap(x => x.ws).filter(w => w && wStar(w) > 3));
-    for (const [a, q] of slots) { const X = S[a]; for (const o of wr[X.ids[q]] || []) { if (o.w === X.ws[q] || taken.has(o.w) && wStar(o.w) > 3) continue; const ws = X.ws.slice(); ws[q] = o.w; const r2 = evalT(X, ws); if (r2.est > X.est + 1) { if (wStar(X.ws[q]) > 3) taken.delete(X.ws[q]); if (wStar(o.w) > 3) taken.add(o.w); keep(X, ws, r2); better = true; } } } }
+    const taken = wUsed(S.flatMap(x => x.ws).filter(w => w && wStar(w) > 3));
+    for (const [a, q] of slots) { const X = S[a]; if (SUPP.has(X.ids[q]) || twice.has(X.ids[q])) continue; for (const o of wr[X.ids[q]] || []) { if (o.w === X.ws[q] || sigs.has(o.w) || taken.has(o.w) && wStar(o.w) > 3) continue; const ws = X.ws.slice(); ws[q] = o.w; const r2 = evalT(X, ws); if (r2.est > X.est + 1) { if (wStar(X.ws[q]) > 3) taken.delete(X.ws[q]); if (wStar(o.w) > 3) taken.add(o.w); keep(X, ws, r2); better = true; } } } }
   /* 6. 换人：任意两队之间互换一名角色（连同武器），换完后两队各自重新排站位（1 号位要能当主C、3 号位要能当生存），
      按整套出场顺序的最终积分比较，更高就换。只按 DPS 总和分队、或者只换同一位置的人，会漏掉
      “长离＋露帕＋莉莉、仇远＋布兰特＋洛瑟菈”换成“长离＋露帕＋布兰特、仇远＋洛瑟菈＋莉莉”这种明显更好的分法 */
@@ -556,20 +602,20 @@ const mxOrder = () => { const R = mx.res, k = mx.eff; return R.orders[k] ||= bes
 const bossAt = s => `第 ${s.R} 轮 ${MATRIX.bosses[s.p].n}`;
 function mxDraw(st) {
   const effs = [1, .9, .8, .7, .6, .5], lvs = [90, 100, 110, 120];
-  $('dt').textContent = '矩阵配队'; $('dtab').innerHTML = `<span class="mxp">本期：${MATRIX.name}（${MATRIX.ver}，到 ${MATRIX.end}）</span><button id="mxq" class="tcq mxq" aria-expanded="${!!mx.q}" aria-label="本期矩阵说明">？</button><span class="br"></span><span class="mxe">实战发挥</span>` + effs.map(e => `<button data-eff="${e}" class="${mx.eff === e ? 'on' : ''}" aria-pressed="${mx.eff === e}">${Math.round(e * 100)}%</button>`).join('') + `<span class="mxe mxh2">100% 是打不会移动、不会攻击的怪物时的理想循环；按玩家实测，实战一般在 60%～70%</span>` + `<span class="br"></span><button data-msig="1" class="${mx.sig ? 'on' : ''}" aria-pressed="${mx.sig}">专武只给本角色</button><span class="mxe">${mx.sig ? '每把专武只给它对应的角色用' : '关闭时武器按总分最高来分，专武可能给别人用'}</span>`;
-  const n = Object.keys(mineSet.c).filter(k => CHARS[k]).length, rules = `<details class="mxr"><summary>计算方法</summary><h4>怎么算的</h4><ul><li>先从你拥有的角色里选出一组互不冲突的队伍，让所有队伍的伤害总和最大；能凑出几队就排几队</li><li>再按 BOSS 血量和积分表模拟整场：BOSS 按顺序出场，没打完的血量留给下一队；每队按出场时碰到的 BOSS 挑最划算的增幅回路</li><li>出场顺序在“至少 4 队各 5000 分”的前提下，按总分最高来排</li><li>BOSS 等级：第一轮 ${MATRIX.lv[0]} 级、第二轮 ${MATRIX.lv[1]} 级、第三轮起 ${MATRIX.lv[2]} 级，按等级算防御；被抗属性按 ${SC.res}% 抗性算（其他属性 10%）；每打死一只 BOSS 按 ${SC.gap} 秒空档算；实战发挥是你实际打出的伤害占理论循环的比例，可以在上面改</li><li>飞廉之猩的谐度破坏易伤每次 +12.5%、最多 4 层，但一层要破一次，2 分钟里按平均约 2 层（+25%）算</li><li>越晚的轮次，每点伤害换的积分越多（第 1、2、3 轮倍率约 ×1.00、×1.15、×1.25），所以同一队排得越后，预计积分越高</li><li>谐度破坏强化：骇破·偏移、集谐·偏移都算“附加谐度·偏移”，能吃到全队 +25%；“造成震谐伤害后 +30%”只有震谐队（如爱弥斯）能触发。玩家实测露西＋丽贝卡队选谐度破坏强化，实际倍率约 ×1.3，和这个算法相符</li><li>BOSS 血量和积分系数是社区整理的暂定数据；同一类增益按相加算，增幅回路和强化共鸣者按相乘算，强化共鸣者给全队的加成按常驻算</li></ul></details>`;
+  $('dt').textContent = '矩阵配队'; $('dtab').innerHTML = `<span class="mxp">本期：${MATRIX.name}（${MATRIX.ver}，到 ${MATRIX.end}）</span><button id="mxq" class="tcq mxq" aria-expanded="${!!mx.q}" aria-label="本期矩阵说明">？</button><span class="br"></span><span class="mxe">实战发挥</span>` + effs.map(e => `<button data-eff="${e}" class="${mx.eff === e ? 'on' : ''}" aria-pressed="${mx.eff === e}">${Math.round(e * 100)}%</button>`).join('') + `<span class="mxe mxh2">100% 是按轮椅轴、打不会移动也不会攻击的怪物；按玩家实测，实战一般在 80%～90%</span>` + `<span class="br"></span><button data-msig="1" class="${mx.sig ? 'on' : ''}" aria-pressed="${mx.sig}">专武只给本角色</button><span class="mxe">${mx.sig ? '每把专武只给它对应的角色用' : '关闭时武器按总分最高来分，专武可能给别人用'}</span>`;
+  const n = Object.keys(mineSet.c).filter(k => CHARS[k]).length, rules = `<details class="mxr"><summary>计算方法</summary><h4>怎么算的</h4><ul><li>先从你拥有的角色里选出一组互不冲突的队伍，让所有队伍的伤害总和最大；能凑出几队就排几队</li><li>有 2 点体力的角色上场两次时，两队都带同一把武器（按矩阵规则，这把武器跟着角色也能用两次），专武不会被第二次出场换掉</li><li>再按 BOSS 血量和积分表模拟整场：BOSS 按顺序出场，没打完的血量留给下一队；每队按出场时碰到的 BOSS 挑最划算的增幅回路</li><li>出场顺序在“至少 4 队各 5000 分”的前提下，按总分最高来排</li><li>BOSS 等级：第一轮 ${MATRIX.lv[0]} 级、第二轮 ${MATRIX.lv[1]} 级、第三轮起 ${MATRIX.lv[2]} 级，按等级算防御；被抗属性按 ${SC.res}% 抗性算（其他属性 10%）；每打死一只 BOSS 按 ${SC.gap} 秒空档算；实战发挥是你实际打出的伤害占理论循环的比例，可以在上面改</li><li>飞廉之猩的谐度破坏易伤每次 +12.5%、最多 4 层，但一层要破一次，2 分钟里按平均约 2 层（+25%）算</li><li>越晚的轮次，每点伤害换的积分越多（第 1、2、3 轮倍率约 ×1.00、×1.15、×1.25），所以同一队排得越后，预计积分越高</li><li>谐度破坏强化：骇破·偏移、集谐·偏移都算“附加谐度·偏移”，能吃到全队 +25%；“造成震谐伤害后 +30%”只有震谐队（如爱弥斯）能触发。玩家实测露西＋丽贝卡队选谐度破坏强化，实际倍率约 ×1.3，和这个算法相符</li><li>BOSS 血量和积分系数是社区整理的暂定数据；同一类增益按相加算，增幅回路和强化共鸣者按相乘算，强化共鸣者给全队的加成按常驻算</li></ul></details>`;
   const offi = `<div class="mxl mxoff"><h3 tabindex="-1">本期矩阵说明</h3><p class="hint">整理自游戏内的本期说明，以游戏内为准。<a href="${/^zh/.test(window.LANG || 'zh-Hans') ? 'https://mc.kurogames.com/' : 'https://wutheringwaves.kurogames.com/'}" target="_blank" rel="noopener">鸣潮官方网站</a></p><h4>规则</h4><ul>${MATRIX.rules.map(r => `<li>${r}</li>`).join('')}<li>可以上场 2 次：${MATRIX.vigor2.map(k => CHARS[k].name).join('、')}</li></ul><h4>增幅回路（每队开打前四选一）</h4><ul>${MXK.map(k => `<li><b>${MATRIX.buffs[k].n}</b>：${MATRIX.buffs[k].d}</li>`).join('')}</ul><h4>本期强化共鸣者</h4><p>${Object.entries(MATRIX.boost).map(([k, b]) => `${CHARS[k].name}（最终伤害 +${Math.round(b.fin * 100)}%${b.t ? '，放共鸣解放后' + b.t : ''}）`).join('、')}</p><h4>BOSS（按出场顺序）</h4><ul>${MATRIX.bosses.map(b => `<li><b>${b.n}</b>${b.res ? `（抗${b.res}）` : ''}：${b.t}</li>`).join('')}</ul><div class="row"><button id="mxqb" class="on">返回</button></div></div>`;
   if (mx.q) { $('dn').textContent = ''; $('dg').innerHTML = offi; return; }
   if (n < 3) { $('dn').innerHTML = '先在“我的阵容”里点亮你拥有的共鸣者（至少 3 名），最好也记录武器，这里才能按你的账号分队。'; $('dg').innerHTML = `<div class="mxl"><button id="mx2mine" class="main">去设置我的阵容</button>${rules}</div>`; return; }
   if (st === 'run') { $('dn').innerHTML = `正在用你的 ${n} 名共鸣者分队…<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>`; $('dg').innerHTML = `<div class="mxl">${rules}</div>`; return; }
   const R = mx.res; if (!R.teams.length) { $('dn').textContent = ''; $('dg').innerHTML = `<div class="mxl"><p>你拥有的角色凑不出完整的三人队，再去“我的阵容”多点亮几名吧（需要主力输出、副C和辅助/治疗）。</p>${rules}</div>`; return; }
   const { o, r } = mxOrder(), need = Math.min(SC.need, o.length), got = SC.tiers.filter(t => r.tot >= t).length, nextT = SC.tiers.find(t => r.tot < t);
-  $('dn').innerHTML = `用你拥有的共鸣者分出 ${o.length} 支队伍，按下面的顺序出场。 <button id="mxh" class="twrb" aria-expanded="${!!mx.help}">说明</button>${R.noW ? '<br><b>你还没有记录武器</b>，现在全部按 3 星武器算；去“我的阵容”点亮武器后结果会更准。' : ''}${mx.help ? `<ul class="mxhelp"><li>每队按你在“我的阵容”里记录的链数、武器和阶数算，并标出该选的增幅回路、大概打到哪只 BOSS。</li><li>每把武器只给一队。角色没有合适的武器时，换成你拥有的同类武器里伤害最高的；都被占用了就用 3 星武器（按 5 阶算）。</li><li>${mx.sig ? '现在专武只给它对应的角色用。' : '武器按总分最高来分，专武有时会给别人用（卡片上会标出）；想各用各的专武，打开上面的“专武只给本角色”。'}</li><li>点“在计算器里打开这队”后，主页显示的是不带矩阵增益的普通 DPS。</li></ul>` : ''}`;
+  $('dn').innerHTML = `用你拥有的共鸣者分出 ${o.length} 支队伍，按下面的顺序出场。 <button id="mxh" class="twrb" aria-expanded="${!!mx.help}">说明</button>${R.noW ? '<br><b>你还没有记录武器</b>，现在全部按 3 星武器算；去“我的阵容”点亮武器后结果会更准。' : ''}${mx.help ? `<ul class="mxhelp"><li>每队按你在“我的阵容”里记录的链数、武器和阶数算，并标出该选的增幅回路、大概打到哪只 BOSS。</li><li>奶妈和辅助（维里奈、守岸人、卜灵、莫宁、穗穗等）先带自己的专武，再带常用的回能武器：本站不模拟能量，按伤害挑会给她们换上不回能的攻击武器。</li><li>每把武器只给一队。角色没有合适的武器时，换成你拥有的同类武器里伤害最高的；都被占用了就用 3 星武器（按 5 阶算）。</li><li>${mx.sig ? '现在专武只给它对应的角色用。' : '武器按总分最高来分，主C和副C的专武有时会给别人用（卡片上会标出）；想各用各的专武，打开上面的“专武只给本角色”。'}</li><li>点“在计算器里打开这队”后，主页显示的是不带矩阵增益的普通 DPS。</li></ul>` : ''}`;
   const sum = `<div class="mxs"><div><small>预计总分</small><b class="num">${int(r.tot)}</b></div><div><small>5000 分以上的队伍（需要 ${SC.need} 队）</small><b class="num ${r.five >= SC.need ? 'ok' : 'no'}">${r.five} 队</b></div><div><small>打到</small><b>${bossAt(r.end)}</b></div><div><small>阶段奖励</small><b class="num">${got} / ${SC.tiers.length}</b></div></div>
 <p class="hint">${r.five >= SC.need ? '星声可以领满。' : need < SC.need ? `只凑出 ${o.length} 支队伍，要 4 支队伍各 5000 分才能领满星声。` : '按现在的发挥，还不够 4 队各 5000 分；把实战发挥调高试试，或多练几个角色。'}${nextT ? `离下一档 ${int(nextT)} 分还差 ${int(nextT - r.tot)} 分。` : '积分奖励全部可以拿到（58000 分有称号）。'}</p>`;
   const card = (x, i) => { const g = r.segs[i], w = x.ws, ok5 = g.pts >= SC.five, c = mxCfg(x.ids, x.ord, w), to = g.s, toLeft = Math.round(to.hp / bossHp(to.R, to.p) * 100);
     return `<div class="mxt"><div class="mxh"><span class="mxn">${i + 1}</span><span class="tri">${x.ids.map(face).join('')}</span><span class="mxv"><b class="num">${int(g.pts)}</b><small>预计积分${ok5 ? '' : '（不到 5000）'}</small></span></div>
-<div class="mxbuf mx-${g.b}"><small>开打前选这个增幅回路</small><b>${MATRIX.buffs[g.b].n}</b><span>${MATRIX.buffs[g.b].d}</span><em class="num">选它后矩阵 DPS ${int(x.r.mx[g.b])}</em></div>
+<div class="mxbuf mx-${g.b}"><small>${mxPref[mxKeyT(x.ids)] ? '按你指定的增幅回路' : '开打前选这个增幅回路'}</small><b>${MATRIX.buffs[g.b].n}</b><span>${MATRIX.buffs[g.b].d}</span><em class="num">选它后矩阵 DPS ${int(x.r.mx[g.b])}</em><div class="mxpick" role="group" aria-label="改选增幅回路"><small>实测别的更好？改选：</small>${MXK.map(k => `<button data-mxb="${mxKeyT(x.ids)}|${k}" class="${mxPref[mxKeyT(x.ids)] === k ? 'on' : ''}" aria-pressed="${mxPref[mxKeyT(x.ids)] === k}"><span>${MATRIX.buffs[k].n}</span> <span class="num">${int(x.r.mx[k])}</span></button>`).join('')}${mxPref[mxKeyT(x.ids)] ? `<button data-mxb="${mxKeyT(x.ids)}|">恢复自动</button>` : ''}</div></div>
 <ul class="mxm">${x.ids.map((k, q) => { const gg = c.gear[q], bo = MATRIX.boost[k]; return `<li><b class="nm">${CHARS[k].name}${bo ? '<i class="up">本期强化</i>' : ''}</b><span class="mxw">${wimg(gg.weapon, 'mwi')}${gg.seq} 链 · ${esc(gg.weapon)} ${gg.rank} 阶${w[q] && wStar(w[q]) === 3 ? '（3 星）' : ''}${(() => { const o = Object.keys(SIG).find(k => SIG[k] === gg.weapon); return o && o !== k ? `<i class="sigo">（${CHARS[o].name}的专武）</i>` : ''; })()}</span></li>`; }).join('')}</ul>
 
 <p class="mxo">从${bossAt(g.from)}（剩 ${Math.round(g.from.hp / bossHp(g.from.R, g.from.p) * 100)}%）打到${bossAt(to)}（剩 ${toLeft}%）${g.kills ? `，打死 ${g.kills} 只` : ''}</p><button data-mx="${i}">在计算器里打开这队</button></div>`; };
@@ -582,7 +628,7 @@ async function openMx() {
   mxDraw('run'); const r = await mxPlan(v => { const p = $('pg'); if (p) p.value = v; }); if (r && $('dlg').open && dm.t === 'mx') mxDraw();
 }
 function mxUse(i) {
-  const x = mxOrder().o[i], c = mxCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null;
+  const x = mxOrder().o[i], c = mxCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null; ownMode = true;
   edit(() => { x.ids.forEach((id, q) => { const g = clone(c.gear[q]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); $('dps').scrollIntoView({ block: 'center' });
 }
 /* ---- 深塔配队：深境区左中右三座塔。中间深境之塔 4 层按每层环境逐段折算；左右两塔按第 4 层的环境单独模拟
@@ -597,7 +643,7 @@ const sideEnv = (c, S) => { c = clone(c); c.enemy.lv = S.lv; c.enemy.res = { ...
 const twKeyNow = () => JSON.stringify([mineSet, cfg.inc, VERSION]);
 /* 我的阵容：专武有就用；没有就用拥有的同类武器里星级、基础攻击最高的；都没有用 3 星。不同队伍可以共用武器 */
 const twW = id => { const ty = CHARS[id].weapon, sig = SIG[id]; if (sig && mineSet.w[sig] !== undefined) return sig;
-  const l = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).sort((p, q) => wStar(q) - wStar(p) || WEAPONS[q].atk - WEAPONS[p].atk); return l[0] || fall3(ty); };
+  const l = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).sort((p, q) => SUPP.has(id) ? suppScore(id, q) - suppScore(id, p) : wStar(q) - wStar(p) || WEAPONS[q].atk - WEAPONS[p].atk); return l[0] || fall3(ty); };
 function twChunk(list, fn, tick, job) {
   let n = 0; return new Promise(ok => (function step() { if (job !== twS.job) return ok(false); const t0 = performance.now();
     while (n < list.length && performance.now() - t0 < 24) fn(list[n++]); tick(n / Math.max(1, list.length)); if (n < list.length) return setTimeout(step); ok(true); })());
@@ -700,7 +746,7 @@ async function openTw() {
   twDraw('run'); const r = await twPlan(v => { const p = $('pg'); if (p) p.value = v; }); if (r && $('dlg').open && dm.t === 'tw') twDraw();
 }
 function twUse(src, q, i) {
-  const u = TWU[q], x = src === 'p' ? twS.plan[q] : src === 'r' ? twS.rec[u.side] : twAlt(q, 4)[i]; src = 'p'; $('dlg').close(); rv = null;
+  const u = TWU[q], x = src === 'p' ? twS.plan[q] : src === 'r' ? twS.rec[u.side] : twAlt(q, 4)[i]; src = 'p'; $('dlg').close(); rv = null; ownMode = true;
   if (src === 'p') { const c = ownCfg(x.ids, x.ord, x.ws); edit(() => { x.ids.forEach((id, k) => { const g = clone(c.gear[k]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); }
   else edit(() => { x.ids.forEach(id => delete book[id]); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1);
   $('note').textContent = `已换成${u.n}的队伍：按这里的环境 DPS 约 ${int(twVal(x, u))}；主页显示的是默认敌人设置下的 DPS。`; $('dps').scrollIntoView({ block: 'center' });
@@ -723,10 +769,10 @@ async function mrPlan(tick) {
   const recs = typeof RECS !== 'undefined' && RECS.l ? RECS.l.map(up).concat(Object.values(RECS.h || {}).flat().map(x => ({ ...up(x), dps: 0 })), Object.values(RECS.x || {}).flat().map(x => ({ ...up(x), dps: 0 }))).filter(x => { const q = x.ids.join(); return !seenC.has(q) && seenC.add(q); }) : [];
   /* 1. 每名角色在推荐里自己最强的队伍中，试一遍你拥有的同类武器，排出先后 */
   const wr = {}, probe = [];
-  for (const id of own) { const ty = CHARS[id].weapon, ws = Object.keys(mineSet.w).filter(w => WEAPONS[w]?.type === ty).concat(fall3(ty)); wr[id] = ws.map(w => ({ w, v: 0 })); const t = recs.find(x => x.ids.includes(id)); if (t && ws.length > 1) wr[id].forEach(o => probe.push([id, t, o])); }
+  for (const id of own) { const ty = CHARS[id].weapon, ws = ownW().filter(w => WEAPONS[w]?.type === ty).concat(fall3(ty)); wr[id] = ws.map(w => ({ w, v: 0 })); const t = recs.find(x => x.ids.includes(id)); if (t && ws.length > 1) wr[id].forEach(o => probe.push([id, t, o])); }
   if (!await mrChunk(probe, ([id, t, o]) => { o.v = Engine.run(ownCfg(t.ids, t.ord, t.ids.map(k => k === id ? o.w : null)), { lite: 1 }).dps; }, v => tick(v * .3), job)) return null;
-  for (const id in wr) wr[id].sort((p, q) => q.v - p.v);
-  const pick = ids => { const used = new Set(); return ids.map(id => { const l = wr[id] || [{ w: fall3(CHARS[id].weapon) }], o = l.find(o => wStar(o.w) === 3 || !used.has(o.w)) || l[l.length - 1]; used.add(o.w); return o.w; }); };
+  for (const id in wr) { wr[id].sort((p, q) => q.v - p.v); suppSort(id, wr[id]); }
+  const pick = ids => { const used = wUsed(); return ids.map(id => { const l = wr[id] || [{ w: fall3(CHARS[id].weapon) }], o = l.find(o => wStar(o.w) === 3 || !used.has(o.w)) || l[l.length - 1]; used.add(o.w); return o.w; }); };
   /* 每支队伍再单独试一遍武器：同一个角色当主力和当副C时，最合适的武器可能不一样；专武和别的武器差不到 1% 时留给本人 */
   const refine = (ids, ord, ws) => { const sc = (w, d) => d * (1 + w.filter((v, q) => v === SIG[ids[q]]).length * .01); let cur = Engine.run(ownCfg(ids, ord, ws), { lite: 1 }).dps;
     for (let pass = 0; pass < 2; pass++) { let better = false;
@@ -775,7 +821,7 @@ function mrDraw(st) {
   $('dg').innerHTML = (a ? '<h3>主力输出</h3>' + a : '') + (b ? '<h3>其他</h3>' + b : '') || '<p>你拥有的角色里暂时没有这个属性的。</p>';
 }
 function mrUse(i) {
-  const x = mr.res.teams[i], c = ownCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null;
+  const x = mr.res.teams[i], c = ownCfg(x.ids, x.ord, x.ws); $('dlg').close(); rv = null; ownMode = true;
   edit(() => { x.ids.forEach((id, q) => { const g = clone(c.gear[q]); delete g.eauto; book[id] = g; }); cfg = build(x.ids, x.ord); sel = best(); ei = gi = 0; }, 1); $('dps').scrollIntoView({ block: 'center' });
 }
 /* ---- 查看角色：技能介绍、技能倍率、共鸣链、基础属性。数据来自库街区鸣潮WIKI，按角色拆成 info/*.json，点开时才加载 ---- */
@@ -840,12 +886,15 @@ const ask = msg => new Promise(res => { const d = $('ask'); $('askm').textConten
 $('tw').onclick = () => openTw();
 $('mx').onclick = async () => { if (await ask('当前矩阵配队功能仍在测试阶段，仅供参考。')) openMx(); };
 $('mine').onclick = () => openDlg({ t: 'mine', ge: null });
-$('dlg').addEventListener('change', e => { const d = e.target.dataset;
+$('dlg').addEventListener('change', e => { if (e.target.id === 'me-ocr') { meOcr(e.target.files); return; } const d = e.target.dataset;
   if (d.wr !== undefined && (dm.t === 'view' || dm.t === 'wv')) { dm.wr = +e.target.value; dlgDraw(); $('wrk')?.focus(); return; }
   if (d.vl !== undefined && dm.t === 'view') { dm.vl = +e.target.value; viewDraw(); $('vlv')?.focus(); return; }
   if (d.tx === 'me' && dm.gd) { dm.gd.tot = cleanTot(dm.gd.tot); dm.gd.tot[d.tk] = Math.min(99999, Math.max(0, +e.target.value || 0)); return; }
   if (d.mek && dm.gd) { dm.gd[d.mek] = e.target.value; if (d.mek === 'lay') { if (!dm.gd.c4b) dm.gd.c4b = dm.gd.c4 === 'cr' ? 'cd' : 'cr'; meDraw(); $('me-lay')?.focus(); } return; }
   if (d.mes && dm.gd) { dm.gd.s[d.mes] = Math.min(999, Math.max(0, +e.target.value || 0)); return; }
+  if (d.ownn) { const k = d.ownn, n = +e.target.value, l = (mineSet.wx[k] || []).slice(0, n - 1); while (l.length < n - 1) l.push(mineSet.w[k] || 1); if (l.length) mineSet.wx[k] = l; else delete mineSet.wx[k]; saveMine(); $('dn').innerHTML = mineNote();
+    const cell = e.target.closest('.own'); cell.outerHTML = mineCell('w', k); $('dg').querySelector(`[data-ownn="${CSS.escape(k)}"]`)?.focus(); return; }
+  if (d.ownx) { const l = mineSet.wx[d.ownx]; if (l) { l[+d.xi] = +e.target.value; saveMine(); } return; }
   if (!d.ownq) return; mineSet[d.ownq][d.k] = +e.target.value; saveMine(); });
 $('dx').onclick = () => $('dlg').close();
 $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close(); const tj = e.target.closest('.twj'); if (tj) { tj.classList.toggle('op'); return; } const b = e.target.closest('button'); if (!b) return;
@@ -856,9 +905,9 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
     if (!n) return; if (!await ask(`确定清空已记录的 ${n} ${kind === 'c' ? '名共鸣者（连同填写的配装）' : '把武器'}吗？清空后无法恢复。`)) return; mineSet[kind] = {}; if (kind === 'c') mineSet.e = {}; saveMine(); dlgDraw(); return; }
   if (b.dataset.em === 'me' && dm.gd) { if (b.dataset.v === 'tot') { if (dm.gd.smode !== 'tot') { dm.gd.smode = 'tot'; dm.gd.tot = dm.gd.tot && dm.gd.tot.atkv !== undefined ? cleanTot(dm.gd.tot) : totFrom(dm.ge, dm.gd); } } else delete dm.gd.smode; meDraw(); $('dg').querySelector('[data-em="me"].on')?.focus(); return; }
   if (b.id === 'mx2mine') { openDlg({ t: 'mine', ge: null }); return; }
-  if (b.dataset.meg) { dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || meBase(dm.ge); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
+  if (b.dataset.meg) { dm.ocr = null; dm.ge = b.dataset.meg; dm.gd = meGear(dm.ge) || (g => { g.smode = 'tot'; g.tot = totFrom(dm.ge, g); return g; })(meBase(dm.ge)); dm.back = $('dlg').scrollTop; dlgDraw(); $('dlg').scrollTop = 0; $('me-back')?.focus(); return; }
   if (b.id === 'me-back' || b.id === 'me-save' || b.id === 'me-clear') { const id = dm.ge;
-    if (b.id === 'me-save') { const g = dm.gd, e = { s: {} }; MEK.forEach(k => { if (g[k] !== undefined) e[k] = g[k]; }); if (g.smode === 'tot') e.tot = cleanTot(g.tot); SK.forEach(k => { e.s[k] = Math.min(999, Math.max(0, +g.s[k] || 0)); }); mineSet.e[id] = e; saveMine(); }
+    if (b.id === 'me-save') { const g = dm.gd, e = { s: {} }; MEK.forEach(k => { if (g[k] !== undefined) e[k] = g[k]; }); if (g.smode === 'tot') e.tot = cleanTot(g.tot); SK.forEach(k => { e.s[k] = Math.min(999, Math.max(0, +g.s[k] || 0)); }); mineSet.e[id] = e; if (dm.ocr?.w && WEAPONS[dm.ocr.w]) mineSet.w[dm.ocr.w] = Math.max(mineSet.w[dm.ocr.w] || 0, dm.ocr.rank || 1); saveMine(); }
     if (b.id === 'me-clear') { if (!await ask(`清除${CHARS[id].name}记录的配装吗？`)) return; delete mineSet.e[id]; saveMine(); }
     dm.ge = null; dm.mm = 'c'; dlgDraw(); $('dlg').scrollTop = dm.back || 0; $('dg').querySelector(`[data-meg="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); return; }
   if (b.id === 'twrb' && dm.t === 'tw') { twS.rules = !twS.rules; twDraw(); $('twrb')?.focus(); return; }
@@ -876,19 +925,20 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
   if (b.dataset.vt && dm.t === 'view') { dm.vt = b.dataset.vt; dm.wr = 0; viewDraw(); $('dtab').querySelector('[data-vt].on')?.focus(); $('dlg').scrollTop = 0; return; }
   if (dm.t === 'mx' && (b.id === 'mxq' || b.id === 'mxqb')) { mx.q = b.id === 'mxq' ? !mx.q : false; mxDraw(); (mx.q ? $('dg').querySelector('.mxoff h3') : $('mxq'))?.focus({ preventScroll: true }); $('dg').scrollTop = 0; return; }
   if (dm.t === 'mx' && b.id === 'mxh') { mx.help = !mx.help; mxDraw(); $('mxh')?.focus(); return; }
+  if (b.dataset.mxb !== undefined && dm.t === 'mx') { const [key, k] = b.dataset.mxb.split('|'); if (k) mxPref[key] = k; else delete mxPref[key]; try { localStorage.setItem(MXP_KEY, JSON.stringify(mxPref)); } catch {} if (mx.res) mx.res.orders = {}; const y = $('dg').scrollTop; mxDraw(); $('dg').scrollTop = y; $('dg').querySelector(`[data-mxb="${key}|${k || MXK.find(q => q === mxPref[key]) || ''}"]`)?.focus(); return; }
   if (b.dataset.msig && dm.t === 'mx') { mx.sig = !mx.sig; openMx().then(() => $('dtab').querySelector('[data-msig]')?.focus()); return; }
   if (b.dataset.mlv && dm.t === 'mx') { mx.lv = +b.dataset.mlv; openMx().then(() => $('dtab').querySelector('[data-mlv].on')?.focus()); return; }
   if (b.dataset.eff && dm.t === 'mx') { mx.eff = +b.dataset.eff; mxDraw(); $('dtab').querySelector('[data-eff].on')?.focus(); return; }
   if (b.dataset.mv) { dm.mm = b.dataset.mv; dlgDraw(); $('dtab').querySelector('.on')?.focus(); return; }
   if (b.dataset.mf !== undefined && dm.t === 'mine') { dm[dm.mm === 'w' ? 'mfw' : dm.mm === 'r' ? 'mfr' : 'mfc'] = b.dataset.mf; dlgDraw(); $('dlg').scrollTop = 0; $('dtab').querySelector('[data-mf].on')?.focus(); return; }
-  if (b.dataset.own) { const kind = b.dataset.own, k = b.dataset.k, box = mineSet[kind]; if (box[k] !== undefined) delete box[k]; else box[k] = kind === 'c' ? 0 : 1; saveMine();
+  if (b.dataset.own) { const kind = b.dataset.own, k = b.dataset.k, box = mineSet[kind]; if (box[k] !== undefined) { delete box[k]; if (kind === 'w') delete mineSet.wx[k]; } else box[k] = kind === 'c' ? 0 : 1; saveMine();
     const cell = b.closest('.own'); cell.outerHTML = mineCell(kind, k); $('dg').querySelector(`[data-cell="${kind}:${CSS.escape(k)}"] button`)?.focus(); $('dn').innerHTML = mineNote(); return; }
   if (b.dataset.f !== undefined) { dm.rel = b.dataset.f; dlgDraw(); $('dtab').querySelector('[data-f].on')?.focus(); }
   else if (b.dataset.v !== undefined) { dm[dm.t === 'pick' ? 'el' : 'mode'] = b.dataset.v; dlgDraw(); if (dm.t === 'rec') recProg(); $('dtab').querySelector('.on')?.focus(); }
   else if (b.dataset.q) { const i = dm.i; $('dlg').close(); edit(() => { cfg.gear[i].seq = +b.dataset.q; remember(i); reseq(i); const s = $(`g${i}-seq`); if (s) s.value = b.dataset.q; }); $('sq' + i)?.focus(); retune(i); }
   else if (b.dataset.c) { if (dm.t === 'rec') return choose(b.dataset.c); const ids = cfg.team.slice(), k = b.dataset.c, at = ids.findIndex(x => who(x) === who(k)); $('dlg').close(); if (ids[dm.i] === k) return; if (at >= 0 && at !== dm.i) ids[at] = ids[dm.i]; ids[dm.i] = k;
     if (rv) rv.hold = 0; edit(() => { cfg = build(ids); sel = best(); ei = gi = dm.i; }, 1); $('cards').querySelectorAll('.go')[dm.i].focus(); } };
-$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rx') { rv = null; drawRecs(); } else { const m = b.dataset.r === 'm', k = +b.dataset.r; { const x = m ? rv.ms : rv.list[k]; edit(() => { cfg = barCfg(x); if ((rv.mode === 'six' || rv.mode === 'three' || rv.mode === 'high') && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } (m ? $('recs').querySelector('[data-r="m"]') : $('recs').querySelectorAll('[data-r]:not([data-r="m"])')[k])?.focus(); } };
+$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rown') { ownMode = !ownMode; drawRecs(); $('rown')?.focus(); return; } if (b.id === 'rx') { rv = null; drawRecs(); } else { const m = b.dataset.r === 'm', k = +b.dataset.r; { const x = m ? rv.ms : rv.list[k]; edit(() => { cfg = barCfg(x); if ((rv.mode === 'six' || rv.mode === 'three' || rv.mode === 'high') && !book[x.ids[0]]) remember(0); sel = best(); ei = gi = 0; }, 1); } (m ? $('recs').querySelector('[data-r="m"]') : $('recs').querySelectorAll('[data-r]:not([data-r="m"])')[k])?.focus(); } };
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.wv !== undefined) openWpn(cfg.gear[+d.wv].weapon, cfg.gear[+d.wv].rank || 1); else if (d.view !== undefined) openView(cfg.team[+d.view]); else if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }
@@ -905,7 +955,7 @@ $('team').addEventListener('click', e => { const b = e.target.closest('[data-pl]
 $('team').addEventListener('click', e => { const b = e.target.closest('[data-em="main"]'); if (!b) return; const i = ei, on = b.dataset.v === 'tot'; if (on === (cfg.gear[i].smode === 'tot')) return;
   edit(() => { const g = cfg.gear[i]; if (on) { g.smode = 'tot'; g.tot = g.tot && g.tot.atkv !== undefined ? cleanTot(g.tot) : totFrom(cfg.team[i], g); g.eauto = false; } else delete g.smode; remember(i); }); drawTeam(); drawPan(); $('team').querySelector('[data-em="main"].on')?.focus(); });
 $('team').addEventListener('click', e => { if (e.target.id !== 'useIdeal') return; edit(() => { cfg.gear[ei].s = idealS(cfg.gear[ei].s); remember(ei); }, 1); });
-$('foe').addEventListener('change', e => { const v = +e.target.value || 0, id = e.target.id; edit(() => { if (id === 'elv') cfg.enemy.lv = Math.min(120, Math.max(1, v)); else if (id === 'inc') cfg.inc = e.target.value; else cfg.enemy.res[Object.keys(cfg.enemy.res)[+id.slice(3)]] = Math.min(100, Math.max(-100, v)); }); });
+$('foe').addEventListener('change', e => { const v = +e.target.value || 0, id = e.target.id; edit(() => { if (id === 'elv') cfg.enemy.lv = Math.min(120, Math.max(1, v)); else if (id === 'inc') cfg.inc = e.target.value; else if (id === 'minlen') { if (v > 0) cfg.minLen = Math.min(120, v); else delete cfg.minLen; } else cfg.enemy.res[Object.keys(cfg.enemy.res)[+id.slice(3)]] = Math.min(100, Math.max(-100, v)); }); });
 const best = () => { const h = Engine.run(cfg).hits.filter(h => h.step >= 0).sort((a, b) => b.v - a.v)[0]; return h ? h.step : 0; };
 const pick = i => { sel = i; drawSteps(); drawZone(); drawWave(); };
 $('axm').onclick = e => { const b = e.target.closest('[data-ax]'); if (!b) return; axMode = b.dataset.ax; try { localStorage.setItem('wuwa-ax', axMode); } catch {} drawSteps(); $('axm').querySelector('.on')?.focus(); };

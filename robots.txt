@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wangao0828-max.github.io/wuwa-calculator/sitemap.xml
+Sitemap: https://arasiiti.github.io/wuwa-calculator/sitemap.xml
