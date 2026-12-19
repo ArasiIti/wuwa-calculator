@@ -81,14 +81,16 @@
   }
   /* 合理范围：超出范围的读数（多读了图标或角标）不要 */
   const RANGE = { 生命: [100, 60000], 攻击: [10, 3000], 防御: [10, 3000], 暴击: [0, 100], 暴击伤害: [0, 400], 共鸣效率: [0, 300], 治疗效果加成: [0, 100] };
+  /* 三种读法：紧贴数字的框、项目名右边整段、中文识别里的数字；两种读法一致就用它，否则依次取第一个合理的 */
   async function readNum(canvas, line, lab) {
     const ws = numWords(line, lab); if (!ws.length) return null;
-    const x0 = Math.max(0, Math.min(...ws.map(w => w.bbox.x0)) - 12), x1 = Math.min(canvas.width, Math.max(...ws.map(w => w.bbox.x1)) + 20);
-    const y0 = Math.max(0, line.bbox.y0 - 10), y1 = Math.min(canvas.height, line.bbox.y1 + 10);
-    const r = await num.recognize(canvas, { rectangle: { left: x0, top: y0, width: x1 - x0, height: y1 - y0 } });
-    const pct = !FLAT.includes(lab), [lo, hi] = RANGE[lab] || [0, 200];
-    for (const t of [r.data.text.trim(), ws.map(w => w.text).join('')]) { const v = parse(t, pct); if (v !== null && Number.isFinite(v) && v >= lo && v <= hi) return v; }
-    return null;
+    const y0 = Math.max(0, line.bbox.y0 - 10), y1 = Math.min(canvas.height, line.bbox.y1 + 10), W = line.words || [];
+    const rd = async (a, b) => { a = Math.max(0, Math.round(a)); b = Math.min(canvas.width, Math.round(b)); if (b - a < 8) return ''; return (await num.recognize(canvas, { rectangle: { left: a, top: y0, width: b - a, height: y1 - y0 } })).data.text.trim(); };
+    const labEnd = Math.max(line.bbox.x0, ...W.filter(w => HAN.test(w.text) && !/\d/.test(w.text) && w.bbox.x1 <= ws[0].bbox.x0).map(w => w.bbox.x1));
+    const pct = !FLAT.includes(lab), [lo, hi] = RANGE[lab] || [0, 200], ok = v => v !== null && Number.isFinite(v) && v >= lo && v <= hi;
+    const vals = [await rd(Math.min(...ws.map(w => w.bbox.x0)) - 12, Math.max(...ws.map(w => w.bbox.x1)) + 20), await rd(labEnd + 4, line.bbox.x1 + 20), ws.map(w => w.text).join('')].map(t => parse(t, pct)).filter(ok);
+    for (let i = 0; i < vals.length; i++) for (let j = i + 1; j < vals.length; j++) if (vals[i] === vals[j]) return vals[i];
+    return vals.length ? vals[0] : null;
   }
   /* 项目名认不出的行：夹在两个认出的行中间、或紧挨着认出的行，就按固定顺序补上（数字带不带 % 要对得上） */
   function fillPos(rows, ORD) {
