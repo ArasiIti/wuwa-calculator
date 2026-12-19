@@ -635,7 +635,7 @@ function twDraw(st) {
   $('dn').innerHTML = `<span class="twdn">点一座塔展开。三座塔共用疲劳度（每名角色 10 点），打满一般要 4 支队伍。</span>`;
   const sk = q => q ? 'R' : 'L', rng = c => c === 4 ? '第 4 层' : c === 7 ? '第 3～4 层' : '第 1～4 层';
   const mini = ids => `<span class="tri">${ids.map(face).join('')}</span><span class="twn">${ids.length ? ids.map(k => CHARS[k].name).join('、') : '还没选'}</span>`;
-  const copy = q => { const s = sk(q), seg = [[0, '不复写'], [2, '1～2 层'], [3, '1～3 层']];
+  const copy = q => { const s = sk(q), seg = [[0, '不复写'], [2, '1～2 层已锁定'], [3, '1～3 层已锁定']];
     return `<small class="twh">上期挑战记录复写 <button class="tcq" data-tcq="1" aria-label="复写是什么">？</button></small><div class="row twfs tcs">${seg.map(([n, t]) => `<button data-tcn="${n}" class="${twTc.n === n ? 'on' : ''}" aria-pressed="${twTc.n === n}">${t}</button>`).join('')}</div>
 ${twTc.n ? `<div class="tcc">${twTc[s].slice(0, twTc.n).map((ids, f) => `<button data-tcp="${s}|${f}"><small>第 ${f + 1} 层</small><span class="tri">${ids.length ? ids.map(face).join('') : '<em>＋</em>'}</span></button>`).join('')}</div>` : ''}`; };
   const pick = () => { const { s, f } = twS.tp, cur = twTc[s][f], own = Object.keys(mineSet.c).filter(k => CHARS[k]);
@@ -645,7 +645,7 @@ ${twTc.n ? `<div class="tcc">${twTc[s].slice(0, twTc.n).map((ids, f) => `<button
     const c = plan && R.cs ? R.cs[q] : u.cost, rc = sd && R.rec ? R.rec[u.side] : null;
     return `<p class="twe"><small>${sd ? '第 4 层敌人' : '敌人'}</small><b>${foeOf(u)}</b></p><p class="twj" title="${E.t}">${E.t}</p>
 ${sd ? copy(u.side) : ''}
-<small class="twh">${sd ? `我的阵容（${rng(c)}）` : '我的阵容'}</small>${plan && plan[q] ? team(plan[q], q, q, 'p') : `<p class="hint">${plan ? '疲劳度不够，这里没排上队伍。' : '你拥有的角色还凑不出完整的三人队伍。'}</p>`}
+<small class="twh">${sd ? `推荐阵容（${rng(c)}）` : '推荐阵容'}</small>${plan && plan[q] ? team(plan[q], q, q, 'p').replace('class="twr"', 'class="twr twbest"') : `<p class="hint">${plan ? '疲劳度不够，这里没排上队伍。' : '你拥有的角色还凑不出完整的三人队伍。'}</p>`}
 ${rc ? `<small class="twh">建议第 1～3 层各派 1 名角色单人打（优先 2.0 以前的角色）</small><div class="tcc tso">${rc.map((o, f) => `<div>${face(o.id)}<span class="tsi"><small>第 ${f + 1} 层</small>${PRE2.includes(o.id) ? '<small class="tpre">2.0 前</small>' : ''}<span class="twn">${CHARS[o.id].name}</span><small class="num">约 ${int(o.v)}</small></span></div>`).join('')}</div><p class="hint tch">单人伤害按这名角色在你的队伍里的个人伤害估算，实际会低一些；能否满印记请自己试。拿满后以后每期都会复写在这里。</p>` : sd && plan && !twTc.n ? '<p class="hint tch">你拥有的输出角色不够每层单人打，这里按同一队打满 4 层算。</p>' : ''}
 <div class="${sd ? 'twa sm' : 'twa'}${rc ? ' rc' : ''}"><small class="twh" title="按这个位置的伤害排，没有考虑和其他塔共用的疲劳度">其他可选队伍（不算疲劳度）</small>${twAlt(q, rc ? 1 : sd ? 2 : 3).map((x, i) => team(x, q, i, 'a')).join('')}</div>`; };
   const towers = [['L', TWS[0].n, TWS[0].el + '属性'], ['M', '深境之塔（中）', '4 层'], ['R', TWS[1].n, TWS[1].el + '属性']];

@@ -339,7 +339,9 @@ const CHARS = {
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'e', 'b3', 'target', 'lib', 'echo', 'slash', 'slash', 'end', 'outro'],
-    gear: { weapon: '焰光裁定', set: '此间永驻之光', echo: '梦魇·哀声鸷', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 32, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'heavy' },
+    /* 6 链：【焰光】低于 70 点时回复 70 点，灼焰形态里能多打一轮重斩 */
+    comboSeq: { n: 6, combo: ['intro', 'e', 'b3', 'target', 'lib', 'echo', 'slash', 'slash', 'slash', 'end', 'outro'] },
+    gear: { weapon: '焰光裁定', set: '此间永驻之光', echo: '荣光节使', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 32, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'heavy' },
   },
   cantarella: {
     name: '坎特蕾拉', el: '湮灭', weapon: '音感仪', hp: 11600, atk: 400, def: 1099,
@@ -688,6 +690,7 @@ const CHARS = {
     },
     combo: ['intro', 'e', 'echo', 'lib', 'trace', 'forget', 'letgo', 'outro'],
     gear: { weapon: '存帧', set: '轻云出月', echo: '无常凶鹭', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 0, ty: 16 }, sty: 'basic' },
+    gearWith: { hiyuki: { set: '雪落无声之愿', echo: '格洛犸图' } }, /* 霜渐模态（和绯雪同队）用雪落无声之愿＋首位格洛犸图；声骸模态用轻云出月＋首位无常凶鹭 */
   },
   hiyuki: {
     name: '绯雪', el: '冷凝', weapon: '迅刀', hp: 10300, atk: 462, def: 1112,
@@ -810,7 +813,7 @@ const CHARS = {
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'e', 'b14', 'echo', 'lib', 'outro'],
-    gear: { weapon: '栖霞饮露', set: '羽落空尘之歌', echo: '千傀重楼', c4: 'cd', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 40, ty: 0 }, sty: 'basic' },
+    gear: { weapon: '栖霞饮露', set: '羽落空尘之歌', echo: '封庭械囿', c4: 'hp', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 40, ty: 0 }, sty: 'basic' },
   },
   suoming: {
     name: '锁暝', el: '导电', weapon: '迅刀', hp: 10300, atk: 462, def: 1112,
@@ -1513,6 +1516,8 @@ const ECHOES = {
   '梦魇·无常凶鹭': { el: '湮灭', m: 405, cd: 25, mods: { 'el:湮灭': .12, 'ty:heavy': .12 } },
   '异构武装': { el: '冷凝', m: 405, cd: 25, mods: { 'el:冷凝': .12, 'ty:skill': .12 } },
   '梦魇·哀声鸷': { el: '衍射', m: 273.6, cd: 20, fzMul: 2, mods: { 'el:衍射': .12 } },
+  /* 荣光节使（3 费）：跃起砸地 118.80% 衍射伤害，并生成 4 道【凛冽裁决】各 59.40%；首位装配时自身衍射伤害 +12%、重击伤害 +12% */
+  '荣光节使': { el: '衍射', m: [118.8, 59.4 * 4], cd: 20, mods: { 'el:衍射': .12, 'ty:heavy': .12 } },
   '叹息古龙': { el: '热熔', m: 36.81 * 5, cd: 25, mods: { 'el:热熔': .12, 'ty:basic': .12 } },
   '荣耀狮像': { el: '热熔', m: [82.08, 191.52], cd: 20, mods: { 'el:热熔': .12, 'ty:lib': .12 } },
   '共鸣回响·芙露德莉斯': { el: '气动', m: [27.36 * 8, 136.68], cd: 20, mods: { 'el:气动': .1 }, extra: { cartethyia: { 'el:气动': .1 } } },
@@ -1526,6 +1531,8 @@ const ECHOES = {
   '天傀劫煞': { el: '气动', m: 405, cd: 25, mods: { 'el:气动': .1 }, self: { on: ['shift'], b: { id: 'tiankui', n: '天傀劫煞', to: 'self', d: 15, mods: { 'el:气动': .1 } } } },
   '万囮牢·朽躯': { el: '热熔', base: 'hp', m: [10.2, .37 * 19], cd: 20, mods: { 'el:热熔': .12, 'ty:heavy': .12 } },
   '千傀重楼': { el: '湮灭', m: [109.44, 41.04 * 4], cd: 20, mods: { 'el:湮灭': .12, 'ty:heavy': .12 } },
+  /* 封庭械囿（4 费，羽落空尘之歌）：猛击 237.60% 冷凝伤害；首位装配时自身治疗效果加成 +10%（不影响伤害，这里没有算治疗） */
+  '封庭械囿': { el: '冷凝', m: 237.6, cd: 20, mods: {} },
   '共鸣回响·天演溯心': { el: '导电', m: [27.36 * 4, 164.16], cd: 20, mods: { 'el:导电': .1 }, self: { on: ['unison', 'flAdd'], b: { id: 'tianyan', n: '天演溯心', to: 'self', d: 30, mods: { 'el:导电': .1 } } } },
   /* 迷胧幻蛾（3 费）：衍射伤害；使用后 15 秒内延奏，下一位变奏登场角色攻击 +12%（库街区 wiki） */
   '迷胧幻蛾': { el: '衍射', m: 405, cd: 25, buff: [{ id: 'milong0', n: '迷胧幻蛾待命', to: 'self', d: 15, hide: 1, mods: {} }],
@@ -1533,6 +1540,9 @@ const ECHOES = {
   /* 共鸣回响·达妮娅（4 费）：热熔伤害；使用后 15 秒内延奏，下一位变奏登场角色热熔伤害加成 +12% */
   '共鸣回响·达妮娅': { el: '热熔', m: 273.6, cd: 20, buff: [{ id: 'dnecho0', n: '共鸣回响·达妮娅待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'dnecho0', buff: { id: 'dnecho', n: '共鸣回响·达妮娅', to: 'next', d: 15, mods: { 'el:热熔': .12 } } } },
+  /* 格洛犸图（3 费）：践踏 273.60% 冷凝伤害；使用后 15 秒内延奏，下一位变奏登场角色冷凝伤害加成 +12%（encore.moe 官方文本） */
+  '格洛犸图': { el: '冷凝', m: 273.6, cd: 20, buff: [{ id: 'gelou0', n: '格洛犸图待命', to: 'self', d: 15, hide: 1, mods: {} }],
+    onOutro: { need: 'gelou0', buff: { id: 'gelou', n: '格洛犸图', to: 'next', d: 15, mods: { 'el:冷凝': .12 } } } },
   '海维夏': { el: '衍射', m: 27.36 * 10, cd: 20, buff: [{ id: 'haiweixia0', n: '海维夏待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'haiweixia0', buff: { id: 'haiweixia', n: '海维夏', to: 'next', d: 15, mods: { all: .1 } } } },
   '截形煞': { el: '热熔', m: 273.6, cd: 20, mods: { er: .1 } }, /* 茜染怀想之花套的首位声骸：佩戴者共鸣效率 +10% */
@@ -1765,6 +1775,17 @@ const TOWER = {
   ],
 };
 
+/* 主流配队：社区攻略和强度榜里公认的标准阵容（3.8，2026-12 整理），和计算器算出的 DPS 最高队伍不一定一样。
+   来源：WuWa Wiki 队伍强度榜、Game8、Prydwen、TapTap 一图流等。第一位是主C */
+const META = [
+  ['hsin', 'suoming', 'lily'], ['hsin', 'suoming', 'shorekeeper'], ['hsin', 'roverE', 'suisui'],
+  ['qingxiao', 'denia', 'mornye'], ['jingran', 'iuno', 'shorekeeper'], ['hiyuki', 'lucilla', 'chisa'], ['xuanling', 'chisa', 'suisui'],
+  ['aemeath', 'lynae', 'mornye'], ['sigrika', 'qiuyuan', 'shorekeeper'], ['luuk', 'denia', 'mornye'], ['lucy', 'rebecca', 'mornye'],
+  ['cartethyia', 'ciaccona', 'chisa'], ['augusta', 'iuno', 'shorekeeper'], ['galbrena', 'lupa', 'mornye'], ['phrolova', 'cantarella', 'shorekeeper'],
+  ['zani', 'phoebe', 'shorekeeper'], ['carlotta', 'zhezhi', 'shorekeeper'], ['jinhsi', 'zhezhi', 'shorekeeper'], ['brant', 'lupa', 'changli'],
+  ['changli', 'brant', 'lupa'], ['camellya', 'sanhua', 'shorekeeper'], ['jiyan', 'mortefi', 'verina'], ['xiangli', 'yinlin', 'verina'],
+  ['encore', 'sanhua', 'verina'], ['calcharo', 'yinlin', 'verina'],
+];
 /* 2.0 版本以前实装的共鸣者（1.0～1.4）：深塔左右两塔前三层推荐优先用他们单人打 */
 const PRE2 = ['jiyan', 'calcharo', 'encore', 'lingyang', 'yinlin', 'verina', 'jianxin', 'roverS', 'roverH', 'chixia', 'sanhua', 'baizhi', 'yangyang', 'aalto', 'danjin', 'mortefi', 'taoqi', 'yuanwu', 'jinhsi', 'changli', 'zhezhi', 'xiangli', 'shorekeeper', 'youhu', 'camellya', 'lumi'];
 /* 3 号位候选：主力输出自己能回血（如布兰特）时，3 号位不必再放奶妈 */
@@ -1772,4 +1793,4 @@ const PRE2 = ['jiyan', 'calcharo', 'encore', 'lingyang', 'yinlin', 'verina', 'ji
 const FLEX = ROLES.main.filter(k => ROLES.sub.includes(k));
 const LEAD = (ids, by) => { const mx = Math.max(...by), i = by.indexOf(mx); return i === 0 || FLEX.includes(ids[0]) && FLEX.includes(ids[i]) && by[0] >= mx * .75; };
 const Y3 = m => ROLES.heal.includes(m) ? [...new Set(ROLES.heal.concat(ROLES.sub))] : ROLES.heal;
-if (typeof module !== 'undefined') module.exports = { PRE2, TOWER, Y3, LEAD, FLEX, CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };
+if (typeof module !== 'undefined') module.exports = { META, PRE2, TOWER, Y3, LEAD, FLEX, CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };

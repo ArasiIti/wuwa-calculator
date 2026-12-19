@@ -339,7 +339,9 @@ const Engine = (() => {
         if (a.echo || a.echoCast) { teamEcho(i, a.echo ? g.echo : a.n); fire('echoCast'); (c.onEcho || []).forEach(b => give(b, i)); if (c.echoCe) con[i] = Math.min(100, con[i] + c.echoCe); }
         if (a.needHunt) { if (!(hunt.o === i && hunt.until > t && hunt.n >= 2)) W(si, '追猎还没叠满，这里会是普通变奏'); hunt.until = -1; } else if (isIntro && hunt.until > t + EPS) hunt.n++;
         if (a.hunt) Object.assign(hunt, { until: t + a.hunt, n: 0, o: i });
-        if (a.blazeMax) blaze.max = a.blazeMax; if (a.blaze) blaze.v = Math.min(blaze.max, blaze.v + a.blaze);
+        if (a.blazeMax) { blaze.max = a.blazeMax; blaze.refilled = 0; } if (a.blaze) blaze.v = Math.min(blaze.max, blaze.v + a.blaze);
+        /* 赞妮 6 链：灼焰形态中【焰光】低于 70 点时立即回复 70 点，每次灼焰形态 1 次 */
+        if (a.refill && !blaze.refilled && blaze.max > 100 && blaze.v < a.refill) { blaze.v = Math.min(blaze.max, blaze.v + a.refill); blaze.refilled = 1; }
         const many = (on, n) => { for (let k = 0; k < n; k++) fire(on); };
         const isCast = tag.includes('cast') || tag.includes('lib'), bas = (a.ty === 'basic' || a.bc) && !isCast, hvy = a.ty === 'heavy' && !a.bc && !isCast;
         if (team[i] === 'mornye' && SQ.mornye >= 1 && tag.includes('cast')) mark(i);
@@ -370,7 +372,7 @@ const Engine = (() => {
         if (a.ember) { blaze.ember = Math.min(60, blaze.ember + a.ember); fire('fzAdd'); }
         if (a.ifBuff && has(a.ifBuff.id, i) && (!a.ifBuff.fz || lit('fz'))) add(extra, a.ifBuff.mods);
         if (a.echo && ec.fzMul && lit('fz')) mult *= ec.fzMul;
-        if (a.useBlaze) { const [fix, cap, per] = a.useBlaze, left = Math.max(0, blaze.v - fix), nb = Math.min(cap, left); if (nb < cap) W(si, `炽光只有 ${Math.floor(blaze.v)} 点，夜袭吃不满`); mult += nb * per; blaze.v = Math.max(0, left - nb); }
+        if (a.useBlaze) { const [fix, cap, per] = a.useBlaze, left = Math.max(0, blaze.v - fix), nb = Math.min(cap, left); if (nb < cap && !(a.refill && blaze.refilled)) W(si, `炽光只有 ${Math.floor(blaze.v)} 点，夜袭吃不满`); /* 6 链回复的 70 点打第三轮时本来就吃不满，不算问题 */ mult += nb * per; blaze.v = Math.max(0, left - nb); }
         if (a.useEmber) { mult *= 1 + a.useEmber * blaze.ember; }
         if (a.perErDp) add(extra, { dp: a.perErDp * Math.min(5, st.er.n) });
         if (a.mulIf && has(a.mulIf[0], i)) mult *= a.mulIf[1]; if (a.mulIf2 && has(a.mulIf2[0], i)) mult *= a.mulIf2[1];
