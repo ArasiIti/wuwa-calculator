@@ -36,7 +36,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setMeta); else setMeta();
   if (LANG === 'zh-Hans') { window.tr = s => s; return; }
   /* 字典放在 lang/<语言>.js，解析页面时同步加载，首屏就是译文 */
-  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.02"><\/script>');
+  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.04"><\/script>');
 
   const CJK = /[\u3400-\u9fff]/;
   let D = null, N = null, nameRe = null;
