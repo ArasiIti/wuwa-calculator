@@ -933,6 +933,29 @@ const CHARS = {
     gear: { weapon: '安魂', set: '隐世回光', echo: '无归的谬误', c4: 'cd', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 40, ty: 0 }, sty: 'heavy' },
     gearWith: { hsin: { set: '茜染怀想之花', echo: '截形煞' }, suoming: { set: '茜染怀想之花', echo: '截形煞' } }, /* 同奏队用茜染怀想之花，首位截形煞 */
   },
+  anna: {
+    name: '安娜', el: '热熔', weapon: '音感仪', hp: 12237, atk: 375, def: 1198,
+    node: { atk: .12, cr: .08 }, passive: { tbb: .1 }, shifts: 1, tune: { n: '震谐响应·裁妄作蕊', m: 2258.94 },
+    /* 4.0 新角色（数据来自游戏文本，encore.moe 公开的解包数据）。按共鸣模态·震谐计算（爱弥斯、琳奈、莫宁这类震谐队）：变奏、黯月轮舞第 3、4 段、繁欲烬身、月蚀、大招都会附加【震谐·偏移】，队友谐度破坏时安娜打出震谐响应。恒谐模态要等露希尔等恒谐队友，暂不计算。
+       轴：变奏进场 → 妄欲如玫补满欲壑 → 繁欲烬身进入赤月魅影 → 大招（生花：普攻 +40%）→ 黯月轮舞 1-4（第 4 段消耗大招给的 40 层嗜血，延奏时给下一位【浴血】+40%）→ 终幕 → 妄欲·月蚀 → 延奏。
+       【浴血】的持有者偏谐值累积效率超过 100% 时谐度破坏增幅最多 +40，这里按有莫宁同队（她提升偏谐值累积效率）时吃满、否则不加。
+       月蚀：每轮大招给 40 层、3 名队友响应震谐各 10 层，第 4 段吃掉 40 层后剩约 30 层给月蚀（+60% 伤害加成）。动作时长没有公开帧数，按估计值 */
+    acts: {
+      intro:   { n: '变奏·荆玫血刑', ty: 'intro', m: [10.03 * 4, 93.61], t: 1.2, ce: 10, est: 1, tag: ['intro'], shift: 1 },
+      echo:    { n: '声骸技能', echo: 1, t: .6, est: 1 },
+      e:       { n: '妄欲如玫', ty: 'skill', m: [46.56, 69.83], t: .8, ce: 10, cd: 12, est: 1, tag: ['cast'] },
+      burst:   { n: '繁欲烬身', ty: 'skill', m: [21.48, 3.07 * 7, 171.78], t: 1.4, ce: 15, est: 1, tag: ['cast', 'heal'], shift: 1 },
+      lib:     { n: '共鸣解放·吻以月色', ty: 'lib', m: 954.29, t: 0, ce: 20, cd: 25, est: 1, tag: ['lib', 'heal'], shift: 1,
+                 buff: [{ id: 'shenghua', n: '生花·普攻', to: 'self', d: 8, mods: { 'ty:basic': .4 } }, { id: 'shenghua2', n: '生花·谐度破坏增幅', to: 'self', d: 30, mods: { tbb: .4 } }] },
+      b14:     { n: '普攻·黯月轮舞 1-4', ty: 'basic', m: [59.05, 38.83 * 2, 25.89 * 2, 10.98 * 4, 65.85, 9 * 4, 83.92], t: 3.4, ce: 20, est: 1, uses: 4, shift: 2 },
+      fin:     { n: '黯月轮舞·终幕', ty: 'basic', m: [44.7 * 2, 59.6], t: 1, ce: 8, est: 1 },
+      eclipse: { n: '妄欲·月蚀', ty: 'basic', m: [63.62 * 8, 763.44], mods: { all: .6 }, t: 1.8, ce: 20, cd: 25, est: 1, tag: ['cast'], shift: 1 },
+      outro:   { n: '延奏·残香', t: 0, tag: ['outro'], buff: [{ id: 'canxiang', n: '残香', to: 'next', d: 16, leave: 1, mods: { dp: .15 }, ifShift: { dp: .4 }, zx: 1 }, { id: 'yuxue', n: '浴血', to: 'next', d: 16, leave: 1, mods: { all: .4 } }, { id: 'yuxuetb', n: '浴血·谐度破坏增幅', to: 'next', d: 30, mods: {}, withMornye: { tbb: .4 } }] },
+      wait:    { n: '等待', t: .5 },
+    },
+    combo: ['intro', 'e', 'burst', 'lib', 'b14', 'fin', 'eclipse', 'echo', 'outro'],
+    gear: { weapon: '魇欲', set: '逆光跃彩之约', echo: '海维夏', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
+  },
   roverE: {
     name: '漂泊者·导电', mark1: '导', same: 'rover', el: '导电', weapon: '迅刀', hp: 10775, atk: 438, def: 1137,
     node: { atk: .12, cr: .08 }, passive: {},
@@ -1280,6 +1303,8 @@ const WANWU = { id: 'wanwu', n: '万物持存·解放', to: 'self', d: 15, mods:
 const YUMIAN = { id: 'yumian', n: '驭冕·重击', to: 'self', d: 15, mods: { 'ty:heavy': .2 } };
 const LIANGYI = { id: 'guangying3', n: '光影双生·无视防御', to: 'self', d: 6, mods: { ign: .08 } };
 const WEAPONS = {
+  '魇欲': { type: '音感仪', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
+    on: { cast: [{ id: 'yanyu', n: '魇欲·普攻', to: 'self', d: 8, mods: { 'ty:basic': .12 } }, { id: 'yanyu2', n: '魇欲·热熔', to: 'self', d: 30, mods: { 'el:热熔': .24 } }, { id: 'yanyu3', n: '魇欲·全队伤害', to: 'team', d: 30, mods: { all: .24 } }] } /* 热熔加成和全队伤害要先附加恒谐或震谐·偏移，安娜放技能时就会附加，这里按放技能时触发 */ },
   '时和岁稔': { type: '长刃', atk: 587, sub: { cr: .243 }, mods: { all: .12 },
     on: { intro: [{ id: 'suiyun', n: '岁蕴', to: 'self', d: 12, mods: { 'ty:skill': .24 } }],
           cast: [{ id: 'fuze', n: '福泽', to: 'self', d: 12, mods: { 'ty:skill': .24 } }] } },
@@ -1453,11 +1478,13 @@ const WEAPONS = {
   '源能音感仪·测五': { type: '音感仪', star: 3, atk: 300, sub: { hp: .303 }, mods: {  } },
 };
 /* 专属武器 */
-const SIG = { jinhsi: '时和岁稔', zhezhi: '琼枝冰绡', changli: '赫奕流明', shorekeeper: '星序协响', jiyan: '苍鳞千嶂', xiangli: '诸方玄枢', yinlin: '掣傀之手', camellya: '裁春', roccia: '悲喜剧', carlotta: '死与舞', phoebe: '和光回唱', zani: '焰光裁定', cantarella: '海的呢喃', brant: '不灭航路', lupa: '焰痕', cartethyia: '不屈命定之冠', ciaccona: '林间的咏叹调', phrolova: '幽冥的忘忧章', augusta: '驭冕铸雷之权', iuno: '万物持存的注释', galbrena: '光影双生', qiuyuan: '裁竹', chisa: '昙切', lynae: '溢彩荧辉', mornye: '宙算仪轨', aemeath: '永远的启明星', luuk: '白昼之脊', sigrika: '昭日译注', lucilla: '存帧', hiyuki: '灼霜', denia: '赝作的矮星', qingxiao: '云琅', jingran: '千般渡', xuanling: '天之苍苍', suisui: '栖霞饮露', suoming: '沉冥', hsin: '玉阙玄华', lucy: '蜃影', rebecca: '碎骨', lily: '安魂', roverA: '血誓盟约' };
+const SIG = { anna: '魇欲', jinhsi: '时和岁稔', zhezhi: '琼枝冰绡', changli: '赫奕流明', shorekeeper: '星序协响', jiyan: '苍鳞千嶂', xiangli: '诸方玄枢', yinlin: '掣傀之手', camellya: '裁春', roccia: '悲喜剧', carlotta: '死与舞', phoebe: '和光回唱', zani: '焰光裁定', cantarella: '海的呢喃', brant: '不灭航路', lupa: '焰痕', cartethyia: '不屈命定之冠', ciaccona: '林间的咏叹调', phrolova: '幽冥的忘忧章', augusta: '驭冕铸雷之权', iuno: '万物持存的注释', galbrena: '光影双生', qiuyuan: '裁竹', chisa: '昙切', lynae: '溢彩荧辉', mornye: '宙算仪轨', aemeath: '永远的启明星', luuk: '白昼之脊', sigrika: '昭日译注', lucilla: '存帧', hiyuki: '灼霜', denia: '赝作的矮星', qingxiao: '云琅', jingran: '千般渡', xuanling: '天之苍苍', suisui: '栖霞饮露', suoming: '沉冥', hsin: '玉阙玄华', lucy: '蜃影', rebecca: '碎骨', lily: '安魂', roverA: '血誓盟约' };
 
 
 /* 合鸣：mods 为 2 件套，on 为 5 件套（默认穿满 5 件）。pair：只有 3 件套效果，另外两件按自身属性的 2 件套（10%）计算 */
 const SETS = {
+  '血棘权欲之路': { mods: { 'el:热熔': .1 }, on: { outro: [{ id: 'xueji', n: '血棘权欲之路', to: 'next', d: 15, leave: 1, mods: { atk: .4 } }] } }, /* 5 件：被治疗并附加恒谐·偏移后延奏，下一位变奏登场攻击 +40% */
+  '心怀明日之誓': { mods: { heal: .1 }, on: { heal: [{ id: 'xinhuai', n: '心怀明日之誓', to: 'team', d: 30, byEr: ['all', 0, .1, .25], mods: { all: 0 } }] } }, /* 5 件：治疗队友并损失生命后，全队伤害按自身共鸣效率提升（每 0.1% 加 0.01%，上限 25%） */
   '浮星祛暗': { mods: { 'el:衍射': .1 }, on: { intro: [{ id: 'fuxing', n: '浮星祛暗', to: 'self', d: 15, mods: { 'el:衍射': .3 } }] } },
   '熔山裂谷': { mods: { 'el:热熔': .1 }, on: { cast: [{ id: 'rongshan', n: '熔山裂谷', to: 'self', d: 15, mods: { 'el:热熔': .3 } }] } },
   '凝夜白霜': { mods: { 'el:冷凝': .1 }, on: { basicHeavy: [{ id: 'ningye', n: '凝夜白霜', to: 'self', d: 15, max: 3, mods: { 'el:冷凝': .1 } }] } },
@@ -1503,6 +1530,8 @@ const SETS = {
 
 /* 首位声骸 */
 const ECHOES = {
+  '沉舰圣女': { el: '气动', m: 218.88, cd: 20, mods: { 'el:气动': .12, 'ty:basic': .12 } }, /* 4.0 新声骸，带血棘权欲之路；首位加成按游戏文本是气动伤害和普攻伤害 */
+  '失航机鲨': { el: '热熔', m: [24.06 * 8, 45.01], cd: 20 }, /* 4.0 新声骸，带心怀明日之誓 */
   '角': { el: '衍射', m: [48.64, 19.46 * 5, 48.64 * 2], cd: 20,
     buff: [{ id: 'guangyin', n: '光阴之祝', to: 'self', d: 15, mods: { 'ty:skill': .16 } }],
     tick: { n: '光阴之祝（光雷）', ty: 'skill', el: '衍射', m: 16, count: 15 } },
@@ -1583,7 +1612,7 @@ const DEFAULT_TEAM = ['jinhsi', 'zhezhi', 'verina'];
 const MAIN_AT = { ciaccona: 1, qiuyuan: 3, lupa: 3, iuno: 3, chisa: 3, denia: 3, rebecca: 3, lynae: 5, zhezhi: 6, yinlin: 6, roccia: 6, cantarella: 6, lucilla: 6 };
 const ROLES = {
   main: ['hsin', 'lucy', 'xuanling', 'qingxiao', 'jingran', 'suoming', 'aemeath', 'hiyuki', 'sigrika', 'luuk', 'jinhsi', 'camellya', 'xiangli', 'jiyan', 'carlotta', 'zani', 'cartethyia', 'phrolova', 'augusta', 'galbrena', 'changli', 'phoebe', 'brant', 'roverE', 'roverH', 'encore', 'calcharo', 'lingyang', 'chixia'],
-  sub: ['zhezhi', 'changli', 'mortefi', 'yinlin', 'sanhua', 'roccia', 'phoebe', 'cantarella', 'brant', 'lupa', 'ciaccona', 'phrolova', 'iuno', 'qiuyuan', 'chisa', 'lynae', 'lucilla', 'denia', 'rebecca', 'suoming', 'roverE', 'roverS', 'roverH', 'danjin', 'encore', 'yangyang', 'aalto', 'chixia', 'jianxin', 'lumi', 'taoqi', 'yuanwu'],
+  sub: ['anna', 'zhezhi', 'changli', 'mortefi', 'yinlin', 'sanhua', 'roccia', 'phoebe', 'cantarella', 'brant', 'lupa', 'ciaccona', 'phrolova', 'iuno', 'qiuyuan', 'chisa', 'lynae', 'lucilla', 'denia', 'rebecca', 'suoming', 'roverE', 'roverS', 'roverH', 'danjin', 'encore', 'yangyang', 'aalto', 'chixia', 'jianxin', 'lumi', 'taoqi', 'yuanwu'],
   heal: ['verina', 'shorekeeper', 'brant', 'cantarella', 'chisa', 'mornye', 'suisui', 'lily', 'buling', 'baizhi', 'roverA', 'roverS', 'youhu', 'jianxin'],
 };
 
@@ -1594,6 +1623,7 @@ const ROLES = {
    角色名要和页面上显示的完全一样（如“秧秧·玄翎”“漂泊者·衍射”），文件名大小写和扩展名也要完全一致。
    没登记的角色显示属性底图；访客自己导入的图只存在他自己的浏览器里 */
 const ART = {
+  anna: 'art/anna.webp', // 安娜
   hsin: 'art/hsin.webp', // 心
   danjin: 'art/danjin.webp', // 丹瑾
   rebecca: 'art/rebecca.webp', // 丽贝卡
@@ -1715,7 +1745,7 @@ const IDEAL = {
 for (const k in IDEAL) CHARS[k].ideal = IDEAL[k];
 
 /* 有图标的武器（图片在 wpn/ 文件夹，文件名就是武器名） */
-const WIMG = new Set(["万物持存的注释", "不屈命定之冠", "不归孤军", "不灭航路", "东落", "云琅", "今州守望", "停驻之烟", "光影双生", "凋亡频移", "凌空", "千古洑流", "千般渡", "华彩乐段", "叙别的罗曼史", "呼啸重音", "和光回唱", "大海的馈赠", "天之苍苍", "奇幻变奏", "奔雷", "存帧", "安魂", "宙算仪轨", "容赦的沉思录", "尘云旋臂", "幽冥的忘忧章", "异响空灵", "异度", "心之锚", "悖论喷流", "悲喜剧", "掣傀之手", "擎渊怒涛", "无眠烈火", "时和岁稔", "昙切", "星序协响", "昭日译注", "曜光", "林间的咏叹调", "栖霞饮露", "核熔星盘", "死与舞", "永夜长明", "永续坍缩", "永远的启明星", "沉冥", "浩境粼光", "海的呢喃", "清音", "渊海回声", "源能机锋", "溢彩荧辉", "漪澜浮录", "灼霜", "焰光裁定", "焰痕", "玉阙玄华", "玻色星仪", "琼枝冰绡", "白昼之脊", "相位涟漪", "瞬斩刀-18型", "碎骨", "穿击枪-26型", "纹秋", "翼锋", "脉冲协臂", "苍鳞千嶂", "虚饰的华尔兹", "蜃影", "血誓盟约", "行进序曲", "袍泽之固", "裁春", "裁竹", "西升", "诸方玄枢", "赝作的矮星", "赫奕流明", "酩酊的英雄志", "重破刃-41型", "金掌", "金穹", "钢影拳-21丁型", "镭射切变", "阳焰", "风流的寓言诗", "飞景", "飞逝", "驭冕铸雷之权", "骇行", "鸣动仪-25型"]);
+const WIMG = new Set(["魇欲", "万物持存的注释", "不屈命定之冠", "不归孤军", "不灭航路", "东落", "云琅", "今州守望", "停驻之烟", "光影双生", "凋亡频移", "凌空", "千古洑流", "千般渡", "华彩乐段", "叙别的罗曼史", "呼啸重音", "和光回唱", "大海的馈赠", "天之苍苍", "奇幻变奏", "奔雷", "存帧", "安魂", "宙算仪轨", "容赦的沉思录", "尘云旋臂", "幽冥的忘忧章", "异响空灵", "异度", "心之锚", "悖论喷流", "悲喜剧", "掣傀之手", "擎渊怒涛", "无眠烈火", "时和岁稔", "昙切", "星序协响", "昭日译注", "曜光", "林间的咏叹调", "栖霞饮露", "核熔星盘", "死与舞", "永夜长明", "永续坍缩", "永远的启明星", "沉冥", "浩境粼光", "海的呢喃", "清音", "渊海回声", "源能机锋", "溢彩荧辉", "漪澜浮录", "灼霜", "焰光裁定", "焰痕", "玉阙玄华", "玻色星仪", "琼枝冰绡", "白昼之脊", "相位涟漪", "瞬斩刀-18型", "碎骨", "穿击枪-26型", "纹秋", "翼锋", "脉冲协臂", "苍鳞千嶂", "虚饰的华尔兹", "蜃影", "血誓盟约", "行进序曲", "袍泽之固", "裁春", "裁竹", "西升", "诸方玄枢", "赝作的矮星", "赫奕流明", "酩酊的英雄志", "重破刃-41型", "金掌", "金穹", "钢影拳-21丁型", "镭射切变", "阳焰", "风流的寓言诗", "飞景", "飞逝", "驭冕铸雷之权", "骇行", "鸣动仪-25型"]);
 
 /* 终焉矩阵本期规则（每期都会换，换期后改这里）。数字整理自游戏公告和攻略站，只用数字和事实 */
 const MATRIX = {

@@ -297,7 +297,7 @@ const Engine = (() => {
           for (const [k, b] of buffs) if (b.b.back && b.owner === i) { closeLane(k, t); buffs.delete(k); }
           for (let q = effects.length; q--;) if (effects[q].k.back && effects[q].o === i) effects.splice(q, 1);
           if (after[i].on) after[i].on = null;
-          cur = i; for (const p of pending) if (p.owner !== i) put(p.b.forId?.[team[i]] ? { ...p.b, ramp: null, mods: p.b.forId[team[i]] } : p.b.ifShift && strain && CH[team[i]].shifts ? { ...p.b, mods: p.b.ifShift } : p.b, p.owner, i, p.rk); pending = [];
+          cur = i; for (const p of pending) if (p.owner !== i) put(p.b.forId?.[team[i]] ? { ...p.b, ramp: null, mods: p.b.forId[team[i]] } : p.b.ifShift && (p.b.zx ? !strain && !fbm : strain) && CH[team[i]].shifts ? { ...p.b, mods: p.b.ifShift } : p.b, p.owner, i, p.rk); pending = [];
           cam.forEach((c, k) => { if (k !== i) c.on = 0; });
           for (const w of waiting) if (w.o !== i) reacts.push({ ...w, who: i, until: t + w.k.d, left: w.k.count, next: t, hit: 0 }); waiting = [];
         } else if (isIntro && steps.length > 1) W(si, '变奏只能在换人登场时触发');
