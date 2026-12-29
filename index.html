@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><script src="i18n.js?v=4.12"></script><title>鸣潮配队计算器 - 三人配队 DPS 模拟与矩阵配队</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><script src="i18n.js?v=4.31"></script><title>鸣潮配队计算器 - 三人配队 DPS 模拟与矩阵配队</title>
 <meta name="description" content="鸣潮（Wuthering Waves）三人配队 DPS 计算器：自由换人、按链数和武器模拟循环伤害，提供主流配队推荐、我的阵容推荐和终焉矩阵配队规划。玩家自制的非官方工具。">
 <meta name="keywords" content="鸣潮,鳴潮,Wuthering Waves,WuWa,명조,配队,配隊,編成,DPS,计算器,計算機,calculator,终焉矩阵,終焉マトリクス,Endstate Matrix,伤害计算">
 <link rel="canonical" href="https://arasiiti.github.io/wuwa-calculator/">
@@ -88,6 +88,18 @@ button.wic{padding:0;min-height:0;cursor:pointer;transition:border-color .2s,tra
 .gridp .own .meb{width:100%;min-height:32px;padding:4px 6px;font-size:13px;border-radius:10px;flex-direction:row;justify-content:center;gap:4px;color:var(--soft)}
 .gridp .own .meb.has{color:var(--ink);border-color:var(--ink);font-weight:700}
 .gridp .own .meb:disabled{opacity:.45;cursor:not-allowed}
+.ak{display:inline-block;font-style:normal;font-size:11px;line-height:1.5;padding:0 6px;margin-right:4px;border-radius:999px;border:1px solid currentColor;opacity:.8;vertical-align:1px;white-space:nowrap}
+.akd{margin-left:6px;opacity:.7;font-size:12px}
+.ak.akg{border-style:dashed}
+.mxfp{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:4px 0 10px}
+.mxfp .mxfo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;min-height:96px}
+.mxfp .mxfo .av{width:48px;height:48px}
+.mxfp .mxfo small{font-size:11px;opacity:.8}
+.mxfp .mxfo.on{outline:2px solid currentColor;font-weight:700}
+.mxfp .mxfo:disabled{opacity:.4}
+.ak.akb{border-style:solid;font-weight:700;color:#c0392b}
+.ak.akf{background:currentColor;}
+.ak.akf{background:rgba(0,0,0,.14);border-color:transparent;font-weight:700}
 .gridp .meg{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1fr);gap:18px;animation:fxUp .35s both}
 .gridp .meg>div:first-child .g2{grid-template-columns:minmax(0,1fr)}
 .gridp .meg label select,.gridp .meg label input{width:100%;min-height:38px}
@@ -489,6 +501,6 @@ section.fold.open>:not(.fold-h){animation:fxUp .4s cubic-bezier(.2,.8,.2,1) both
 .dark.fold.open .fold-h{color:#eef6f4}.dark.fold.open .fold-h small{color:#a9cbc7}.dark.fold.open .fold-h i{background:rgba(255,255,255,.12)}.dark.fold.open .fold-h i::after{border-color:#eef6f4}
 @media(max-width:600px){.fold-h{padding:14px 14px 14px 16px}.fold-h small{white-space:normal}}
 </style>
-<script>(function(){const b=document.getElementById("lang"),m=document.getElementById("langm");m.innerHTML=LANGS.map(l=>`<button role="menuitemradio" aria-checked="${l===LANG}" data-l="${l}" lang="${l}">${LANG_NATIVE[l]}</button>`).join("");const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v);if(v){/* 按钮在左半边时菜单向右展开，并保证整个菜单在屏幕内 */m.style.left=m.style.right="";const r=b.getBoundingClientRect(),W=document.documentElement.clientWidth;if(r.left+r.width/2<W/2){m.style.left="0";m.style.right="auto"}const q=m.getBoundingClientRect();if(q.left<8)m.style.left=(parseFloat(getComputedStyle(m).left)||0)+8-q.left+"px",m.style.right="auto";else if(q.right>W-8)m.style.left=(parseFloat(getComputedStyle(m).left)||0)-(q.right-W+8)+"px",m.style.right="auto"}};b.onclick=e=>{e.stopPropagation();show(m.hidden)};m.onclick=e=>{const l=e.target.closest("[data-l]")?.dataset.l;if(l&&l!==LANG)setLang(l);else show(false)};document.addEventListener("click",e=>{if(!e.target.closest(".langw"))show(false)});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){show(false);b.focus()}})})();</script><script src="data.js?v=4.12"></script><script src="chains.js?v=4.12"></script><script src="energy.js?v=4.12"></script>
-<script src="engine.js?v=4.12"></script><script src="recs.js?v=4.12"></script><script src="ocr.js?v=4.12"></script><script src="app.js?v=4.12"></script><script src="social.js?v=4.12"></script>
+<script>(function(){const b=document.getElementById("lang"),m=document.getElementById("langm");m.innerHTML=LANGS.map(l=>`<button role="menuitemradio" aria-checked="${l===LANG}" data-l="${l}" lang="${l}">${LANG_NATIVE[l]}</button>`).join("");const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v);if(v){/* 按钮在左半边时菜单向右展开，并保证整个菜单在屏幕内 */m.style.left=m.style.right="";const r=b.getBoundingClientRect(),W=document.documentElement.clientWidth;if(r.left+r.width/2<W/2){m.style.left="0";m.style.right="auto"}const q=m.getBoundingClientRect();if(q.left<8)m.style.left=(parseFloat(getComputedStyle(m).left)||0)+8-q.left+"px",m.style.right="auto";else if(q.right>W-8)m.style.left=(parseFloat(getComputedStyle(m).left)||0)-(q.right-W+8)+"px",m.style.right="auto"}};b.onclick=e=>{e.stopPropagation();show(m.hidden)};m.onclick=e=>{const l=e.target.closest("[data-l]")?.dataset.l;if(l&&l!==LANG)setLang(l);else show(false)};document.addEventListener("click",e=>{if(!e.target.closest(".langw"))show(false)});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){show(false);b.focus()}})})();</script><script src="data.js?v=4.31"></script><script src="chains.js?v=4.31"></script><script src="energy.js?v=4.31"></script>
+<script src="engine.js?v=4.31"></script><script src="recs.js?v=4.31"></script><script src="ocr.js?v=4.31"></script><script src="app.js?v=4.31"></script><script src="social.js?v=4.31"></script>
 </body></html>
