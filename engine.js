@@ -65,6 +65,7 @@ const Engine = (() => {
     const fbm = fusionTeam(team), fbOwn = id => fbm && (id === 'aemeath' || id === 'denia'); /* 聚爆模态：爱弥斯、达妮娅的偏移改成附加聚爆效应 */
     const tuners = team.filter(id => CH[id].tune && !CH[id].hack && !fbOwn(id)), shifters = team.some(id => CH[id].shifts && !fbOwn(id)), hiyuki = team.includes('hiyuki');
     const strain = ['luuk', 'qingxiao', 'denia'].some(k => team.includes(k)) && !team.includes('aemeath') && !fbm; /* 集谐队；其余按震谐 */
+    const shiftK = i => ['anna', 'aemeath'].includes(team[i]) || !strain ? 'zx' : 'jx'; /* 这名角色附加的是震谐（含恒谐）还是集谐·偏移；有些武器只认其中一种 */
     const hack = !strain && !team.includes('aemeath') && team.some(k => CH[k].hack), uniOn = [-1, -1, -1]; /* 骇破队 */
     /* 终焉矩阵：cfg.mx 给出本期强化共鸣者；一次模拟同时算出四种增幅回路的伤害 */
     const coT = [-1e9, -1e9, -1e9]; /* 最近一次协同攻击的时间（高天共奏之曲） */
@@ -85,7 +86,7 @@ const Engine = (() => {
       buffs.set(key, { b, owner, target, until: t + b.d, st, rk, ext: 0, t0: live ? old.t0 : t });
       if (b.hide || !Object.keys(b.mods).length) return;
       const o = open.get(key);
-      if (o && live) o.b = t + b.d; else { const n = { n: b.n, owner, target, a: t, b: t + b.d }; log.push(n); open.set(key, n); }
+      const info = q => { if (!q.st || st >= q.st) Object.assign(q, { st, src: b, rk: rk || 1 }); }; if (o && live) { o.b = t + b.d; info(o); } else { const n = { n: b.n, owner, target, a: t, b: t + b.d }; info(n); log.push(n); open.set(key, n); }
     }
     function give(b, owner, rk = 1) {
       if (b.w && cfg.gear[owner].weapon !== b.w) return;
@@ -211,6 +212,7 @@ const Engine = (() => {
     /* 谐度伤害：只看等级、谐度破坏增幅、敌人类型、抗性和防御，不暴击 */
     function tuneHit(i, el, mv, name, k = 1) {
       if (team[i] === 'aemeath' && SQ.aemeath >= 6 && name !== '谐度破坏') k *= 2.4; /* 80% 暴击、275% 暴伤 */
+      if (hack && team.includes('lucy') && !name.startsWith('欺骗程式')) k *= 1.5; /* 露西的骇破队实测平均两轮打 3 次谐度破坏 */
       const m = mods(i, t), v = TUNE90 * mv / 100 * k * BOSS * (1 + (m.tbb || 0)) * resMult((enemy.res[el] ?? 10) / 100 - (m['res:' + el] || 0)) * defMult(90, enemy.lv, m.ign, m.dr);
       if (name !== '谐度破坏' && !strain && !hack) mxAt.rup[i] = t; /* +30% 只认震谐伤害（玩家实测：露西丽贝卡队吃不到） */ if (rec) H({ i, n: name, v, at: t - start, step: -1, z: {} }, 'tune', undefined, el);
     }
@@ -222,7 +224,7 @@ const Engine = (() => {
       team.forEach((id, k) => mark(k));
       shifted();
     }
-    const shifted = who => team.forEach((id, k) => { (CH[id].onShift || []).forEach(b => give(b, k)); const w = D.WEAPONS[cfg.gear[k].weapon].onShiftTeam; if (w && who !== undefined) put(w, k, who, rank(k)); });
+    const shifted = who => team.forEach((id, k) => { (CH[id].onShift || []).forEach(b => give(b, k)); const w = D.WEAPONS[cfg.gear[k].weapon].onShiftTeam; if (w && who !== undefined && w.k === shiftK(who)) put(w, k, who, rank(k)); });
     /* 千咲：附加或造成异常效应的队友得到虚湮之线；昙切叠满后队友再得全伤害 */
     function thread(who) {
       team.forEach((_, k) => { const b = D.WEAPONS[cfg.gear[k].weapon].onStatus; if (b) { const q = buffs.get(b.need + '|' + k + '|' + k); if (q && q.until > t + EPS && q.st >= 3) put(b.buff, k, who, rank(k)); }
@@ -314,7 +316,7 @@ const Engine = (() => {
         if (isOutro) { if (uniOn[i] > t - EPS) uniOn[i] = -1; else if (c.acts.e4?.unison && uni.on) uni.on = 0; else { if (con[i] < 99.5) W(si, `协奏能量只有 ${Math.floor(con[i])}，需要 100`); con[i] = 0; } }
         /* 1 施放时触发的增益 */
         const bas0 = a.ty === 'basic';
-        const fire = on => { (w.on && w.on[on] || []).forEach(b => give(b, i, rk)); (set.on && set.on[on] || []).forEach(b => give(b, i)); if (ec.self?.on.includes(on)) give(ec.self.b, i); };
+        const fire = on => { (w.on && w.on[on] || []).forEach(b => (!b.k || b.k === shiftK(i)) && give(b, i, rk)); (set.on && set.on[on] || []).forEach(b => give(b, i)); if (ec.self?.on.includes(on)) give(ec.self.b, i); };
         const extend = on => { for (const b of buffs.values()) if (b.owner === i && b.b.ext && b.b.ext.on === on && b.until > t + EPS && b.ext < b.b.ext.n) { b.until += b.b.ext.d; b.ext++; const o = open.get(b.b.id + '|' + i + '|' + i); if (o) o.b = b.until; } };
         const drop = id => { const k = id + '|' + i + '|' + i; buffs.delete(k); closeLane(k, t); };
         if (a.drop) drop(a.drop);
@@ -451,7 +453,7 @@ const Engine = (() => {
     const total = hits.reduce((a, h) => a + h.v, 0), by = [0, 0, 0], acts = {};
     for (const h of hits) { by[h.i] += h.v; const k = h.i + h.n; (acts[k] ||= { i: h.i, n: h.n, v: 0, c: 0 }).v += h.v; acts[k].c++; }
     const lanes = {};
-    if (!opt.lite) for (const o of log) { const a = Math.max(0, o.a - start), b = Math.min(len, o.b - start); if (b - a > .05) { const k = o.n + o.target; (lanes[k] ||= { n: o.n, target: o.target, owner: o.owner, seg: [] }).seg.push([a, b]); } }
+    if (!opt.lite) for (const o of log) { const a = Math.max(0, o.a - start), b = Math.min(len, o.b - start); if (b - a > .05) { const k = o.n + o.target; const q = lanes[k] ||= { n: o.n, target: o.target, owner: o.owner, seg: [], st: 0 }; q.seg.push([a, b]); if (o.st > q.st) { const z = o.src; Object.assign(q, { st: o.st, d: z.d, max: z.max || 1, leave: z.leave, cond: z.cond, ramp: z.ramp, mods: Object.fromEntries(Object.entries(z.mods).map(([m, v]) => [m, v * o.rk])) }); } } }
     const mx = MX ? { ...Object.fromEntries(Object.entries(mxT).map(([k, v]) => [k, len ? v / len : 0])), el: Object.fromEntries(Object.entries(mxEl).map(([k, v]) => [k, mxT.none ? v / mxT.none : 0])), st: mxT.none ? mxSt.v / mxT.none : 0, rup: mxT.none ? mxF.rup / mxT.none : 0, tz: mxF.tz, zx: mxF.zx, heal: team.some(id => ((D.ROLES || (typeof ROLES !== 'undefined' ? ROLES : { heal: [] })).heal || []).includes(id)) ? 1 : 0, shift: mxAt.shift > -1e8 ? 1 : 0 } : null;
     const tw = TW ? twT.map(v => len ? v / len : 0) : null;
     /* 玩家手动设定的实际轴长：比模拟的循环长时，按设定的秒数算 DPS */
@@ -498,6 +500,7 @@ const Engine = (() => {
   /* 开局起手：第一位上场的角色前面没有人延奏，不能变奏入场，改成先平A攒共鸣回路；之后每轮照常变奏入场 */
   function opening(cfg, steps = cfg.steps) {
     const x = steps[0]; if (!x) return null; const id = cfg.team[x.s], c = D.CHARS[id], a = c?.acts[x.a]; if (!a || !(a.tag || []).includes('intro')) return null;
+    if (c.openIn) return { s: x.s, a: c.openIn[0], then: c.openIn.slice(1), t: c.acts[c.openIn[0]].t, from: x.a };
     const k = c.acts.basic && c.acts.basic.ty === 'basic' ? 'basic' : Object.keys(c.acts).find(q => c.acts[q].ty === 'basic' && !(c.acts[q].tag || []).length);
     return { s: x.s, a: k || null, t: k ? c.acts[k].t : 0, from: x.a };
   }
@@ -506,16 +509,19 @@ const Engine = (() => {
     let top = null, tl = 0; for (const n in m) for (const c of [n, n.split('·')[0]]) if (c.length >= (c === n ? 2 : 3) && a.n.includes(c) && c.length > tl) { top = n; tl = c.length; } return !!(top && m[top][1]); };
   /* 无变奏起手：首位角色用普攻代替变奏入场；开局共鸣回路是空的，第一次放回路强化招式前先插一段普攻攒回路 */
   const openSteps = (cfg, steps) => { const o = opening(cfg, steps), l = steps.map((x, i) => ({ ...x, _i: i })); if (!l.length) return l;
-    if (o) { if (o.a) l[0] = { s: o.s, a: o.a, t: o.t, _i: 0, op: 1 }; else l.shift(); } if (!l.length) return l;
+    if (o) { if (o.a) l.splice(0, 1, { s: o.s, a: o.a, t: o.t, _i: 0, op: 1 }, ...(o.then || []).map(q => ({ s: o.s, a: q, t: D.CHARS[cfg.team[o.s]].acts[q].t, _i: 0, op: 1 }))); else l.shift(); } if (!l.length) return l;
+    if (o?.then) { const n0 = 1 + o.then.length; for (const q of D.CHARS[cfg.team[o.s]].openDrop || []) { const j = l.findIndex((x, i) => i >= n0 && x.s === o.s && x.a === q); if (j >= 0) l.splice(j, 1); } return l; } /* 自带进入形态的开局（如莫宁的位势转换），之后和有变奏时一样打；openDrop：开局已经打过、后面要去掉的招式 */
     const s0 = l[0].s, id = cfg.team[s0], c = D.CHARS[id], nf = q => c.acts[q] && !forteAct(id, q, c.acts[q]); let j = 0; while (j < l.length && l[j].s === s0 && nf(l[j].a)) j++;
     const b = o?.a && nf(o.a) ? o.a : ['basic', ...Object.keys(c.acts)].find(q => nf(q) && c.acts[q].ty === 'basic' && !(c.acts[q].tag || []).length && !c.acts[q].needCon && !c.acts[q].echo);
     if (j < l.length && l[j].s === s0) { if (b) l.splice(j, 0, { s: s0, a: b, t: c.acts[b].t, _i: l[j]._i, build: 1 }); else l[j] = { ...l[j], need: 1 }; } return l; };
   /* 每条副词条换来多少队伍 DPS：按单条中档数值 */
   const ROLL = { cr: ['暴击', 8.1], cd: ['暴击伤害', 16.2], atk: ['攻击%', 8.6], fatk: ['固定攻击', 40], ty: ['类型伤害', 8.6], er: ['共鸣效率', 9.2], hp: ['生命%', 8.6] };
+  /* 填总加成时，攻击%、生命%、固定攻击、类型伤害要换算到总览里对应的那一项 */
+  const totAdd = (id, g, k, v) => { const t = { ...g.tot }, c = D.CHARS[id], w = D.WEAPONS[g.weapon], [q, x] = k === 'atk' ? ['atkv', (c.atk + w.atk) * v / 100] : k === 'fatk' ? ['atkv', v] : k === 'hp' ? ['hpv', c.hp * v / 100] : k === 'ty' ? [g.sty || 'skill', v] : [k, v]; t[q] = (+t[q] || 0) + x; return t; };
   function gains(cfg, i) {
     const base = run(cfg, { lite: 1 }).dps; if (!base) return [];
     return Object.entries(ROLL).map(([k, [n, v]]) => {
-      const c = { ...cfg, gear: cfg.gear.map((g, j) => j !== i ? g : g.smode === 'tot' && g.tot ? { ...g, tot: { ...g.tot, [k]: (+g.tot[k] || 0) + v } } : { ...g, s: { ...g.s, [k]: (+g.s[k] || 0) + v } }) };
+      const c = { ...cfg, gear: cfg.gear.map((g, j) => j !== i ? g : g.smode === 'tot' && g.tot ? { ...g, tot: totAdd(cfg.team[i], g, k, v) } : { ...g, s: { ...g.s, [k]: (+g.s[k] || 0) + v } }) };
       return { k, n, v, g: run(c, { lite: 1 }).dps / base - 1 };
     }).sort((a, b) => b.g - a.g);
   }
@@ -524,31 +530,55 @@ const Engine = (() => {
   /* 菲比在 1 号位且队里没有赞妮时按主 C 打 */
   const isMain = (ids, s) => s === 0 && !!D.CHARS[ids[s]].comboMain && !ids.includes('zani');
   /* 默认轴：有今汐时打双喷（每名队友延奏后都接一次今汐），并补等待凑够冷却 */
-  const rotation = (ids, ord = ORD, seqs = []) => {
+  /* 不留“等待”：等待时间平均摊到所有角色的其他动作上（衔接、走位都算在动作里），一轮总时长不变 */
+  const spread = r => { const W = r.filter(x => x.a === 'wait').reduce((a, x) => a + x.t, 0), o = r.filter(x => x.a !== 'wait'), act = o.filter(x => x.t > 0 && x.a !== 'tb');
+    if (W < .01 || !act.length) return o; const per = Math.floor(W / act.length * 100) / 100; let left = Math.round((W - per * act.length) * 100);
+    act.forEach(x => { x.t = Math.round((x.t + per + (left-- > 0 ? .01 : 0)) * 100) / 100; }); return o; };
+  /* 一轮尽量在 30 秒内打完：超过 30 秒的队伍，把每个动作多算的衔接时间（6%）按需要收回，最多收回到动作原本的时长 */
+  const CAP = 30, squeeze = r => { const L = r.reduce((a, x) => a + x.t, 0); if (L <= CAP) return r; const f = Math.max(1 / SLACK, CAP / L);
+    r.forEach(x => { if (x.t > 0) x.t = Math.round(x.t * f * 100) / 100; }); return r; };
+  const rotation = (ids, ord, seqs) => squeeze(spread(rotation0(ids, ord, seqs)));
+  const rotation0 = (ids, ord = ORD, seqs = []) => {
     const r = basicRotation(ids, ord, seqs); if (r.some(x => x.a === 'tb') || !ids.some(k => D.CHARS[k].shifts && !(fusionTeam(ids) && (k === 'aemeath' || k === 'denia')))) return r;
-    const m = ord[2], k = r.findIndex(x => x.s === m && D.CHARS[ids[m]].acts[x.a].tag?.includes('lib')), tb = D.CHARS[ids[m]].acts.tb; if (k < 0) return r;
-    const w = r.find(x => x.a === 'wait' && x.t > tb.t); if (w) w.t = Math.round((w.t - tb.t) * 100) / 100; r.splice(k + 1, 0, { s: m, a: 'tb', t: tb.t }); return r;
+    const TA = D.TBAT || (typeof TBAT !== 'undefined' ? TBAT : {}), m = ord[2], at = TA[ids[m]], k0 = at ? r.findLastIndex(x => x.s === m && x.a === at) : -1, k = k0 >= 0 ? k0 : r.findIndex(x => x.s === m && D.CHARS[ids[m]].acts[x.a].tag?.includes('lib')), tb = D.CHARS[ids[m]].acts.tb; if (k < 0) return r;
+    const w = r.find(x => x.a === 'wait' && x.t > tb.t); if (w) w.t = Math.round((w.t - tb.t) * 100) / 100; r.splice(D.CHARS[ids[m]].win ? k : k + 1, 0, { s: m, a: 'tb', t: tb.t }); return r;
   };
-  const SLACK = 1.1, FLOOR = 29;
+  const SLACK = 1.06;
+  /* 主声骸放在哪：要变身的、放完给全队或下一位加成的，留到延奏前；其他的（召唤一下、没有后续加成）按各角色轴里写的位置提前放（实测大多不是一上场就放最好，比如嘉贝莉娜、赞妮要等自身增益）。
+     变身后给自己加成的（如无冠者）和角色机制要求中途放的（echoFix）不动 */
+  const echoOf = (ids, s) => D.ECHOES[{ ...D.CHARS[ids[s]].gear, ...alt(ids, s) }.echo];
+  const placeEcho = (ids, s, l) => { const ec = echoOf(ids, s), at = l.indexOf('echo'), c = D.CHARS[ids[s]]; if (!ec || at < 0 || c.echoFix) return l;
+    const B = (ec.buff || []).filter(b => !b.hide), late = ec.onOutro || B.some(b => b.to === 'team') || ec.tf && !B.length, r = l.filter(a => a !== 'echo');
+    if (late) { let k = r.length; while (k > 0 && c.acts[r[k - 1]].tag?.includes('outro')) k--; r.splice(k, 0, 'echo'); return r; }
+    return l; };
   function basicRotation(ids, ord, seqs) {
     const pick = s => { const c = D.CHARS[ids[s]]; return ids.includes('jinhsi') && c.comboJ ? 'comboJ' : isMain(ids, s) ? 'comboMain' : 'combo'; };
     const list = (s, key) => { const c = D.CHARS[ids[s]]; return key === 'combo' && c.comboSeq && (seqs[s] || 0) >= c.comboSeq.n ? c.comboSeq.combo : c[key]; };
-    /* 轮椅轴照顾不会合轴的玩家：每个动作多算 10% 的衔接和走位时间，一轮至少 29 秒（按玩家实战录像和 arabwuwa.com 的实测轴长校准） */
-    const one = (s, key = pick(s)) => list(s, key).map(a => { const t = D.CHARS[ids[s]].acts[a].t; return { s, a, t: t > 0 ? Math.round(t * SLACK * 100) / 100 : t }; }), j = ids.indexOf('jinhsi');
+    /* 轮椅轴照顾不会合轴的玩家：每个动作多算 6% 的衔接和走位时间；每名角色的站场时间按 arabwuwa.com 的实测校准（data.js 的 FIELD） */
+    const F = D.FIELD || (typeof FIELD !== 'undefined' ? FIELD : {}), scale = (s, l) => { const c = D.CHARS[ids[s]], T = F[ids[s]]; if (!T || (ids[s] === 'iuno' && s === 0)) return 1;
+      const isL = a => (c.acts[a].tag || []).includes('lib'), of = q => q.reduce((r, a) => r + (c.acts[a].t || 0), 0), ref = ids[s] === 'jinhsi' ? c.comboJ || c.combo.concat(c.comboA) : c.combo, lk = of(ref.filter(isL)); return (T - lk) / (of(ref) - lk); };
+    const one = (s, key = pick(s)) => placeEcho(ids, s, list(s, key)).map((a, n, l) => { let t = D.CHARS[ids[s]].acts[a].t; if (!(D.CHARS[ids[s]].acts[a].tag || []).includes('lib')) t *= fk[s]; if (a === 'echo' && echoOf(ids, s)?.tf && D.CHARS[ids[s]].acts[l[n + 1]]?.tag?.includes('outro')) t = Math.min(t, .3); return { s, a, t: t > 0 ? Math.round(t * SLACK * 100) / 100 : t }; }), fk = [0, 1, 2].map(s => scale(s)), j = ids.indexOf('jinhsi');
     const r = x => Math.ceil(x * 20 - 1e-6) / 20, hs = ids.indexOf('hsin'), sm = ids.indexOf('suoming');
     if (hs >= 0 && sm >= 0) { /* 心和锁暝轮换出手两次 */
-      const z = ord.find(s => s !== hs && s !== sm), all = [...one(z), ...one(sm, 'comboU1'), ...one(hs, 'comboU1'), ...one(sm, 'comboU2'), ...one(hs, 'comboU2')], gap = FLOOR - all.reduce((a, y) => a + y.t, 0);
+      const z = ord.find(s => s !== hs && s !== sm), all = [...one(z), ...one(sm, 'comboU1'), ...one(hs, 'comboU1'), ...one(sm, 'comboU2'), ...one(hs, 'comboU2')], gap = 0;
       if (gap > .01) all.splice(all.findIndex(y => D.CHARS[ids[y.s]].acts[y.a].tag?.includes('outro')), 0, { s: z, a: 'wait', t: r(gap) }); return all; }
-    if (j < 0) { const all = ord.flatMap(s => one(s)), gap = FLOOR - all.reduce((a, y) => a + y.t, 0); if (gap > .01) all.splice(all.findIndex(y => D.CHARS[ids[y.s]].acts[y.a].tag?.includes('outro')), 0, { s: all[0].s, a: 'wait', t: r(gap) }); return all; }
+    if (j < 0) { const all = ord.flatMap(s => one(s)), gap = 0; if (gap > .01) all.splice(all.findIndex(y => D.CHARS[ids[y.s]].acts[y.a].tag?.includes('outro')), 0, { s: all[0].s, a: 'wait', t: r(gap) }); return all; }
     const [p, q] = ord.filter(s => s !== j), A = one(p), B = one(j, 'comboA'), C = one(q), E = one(j), L = x => x.reduce((a, y) => a + y.t, 0);
-    const idle = (arr, t) => t > .01 && arr.splice(arr.findIndex(y => y.a === 'outro'), 0, { s: arr[0].s, a: 'wait', t: r(t) });
-    idle(C, 12 - L(B) - L(C)); idle(A, Math.max(12 - L(E) - L(A), FLOOR - L(A) - L(B) - L(C) - L(E)));
+    const idle = (arr, t) => t > .01 && spread([...arr, { s: arr[0].s, a: 'wait', t: r(t) }]); /* 今汐两次出手要隔满冷却，空出来的时间只摊到这一段的动作上 */
+    idle(C, 12 - L(B) - L(C)); idle(A, 12 - L(E) - L(A));
     return [...A, ...B, ...C, ...E];
   }
   /* 默认配装按位置调整：主C 输出装、3 号位治疗装、主C 属性不对口时换通用辅助装 */
   const alt = (ids, s) => { const c = D.CHARS[ids[s]], w = Object.assign({}, ...Object.entries(c.gearWith || {}).filter(([k]) => ids.includes(k)).map(([, v]) => v)); return { ...alt0(ids, s), ...w }; };
   const alt0 = (ids, s) => { const c = D.CHARS[ids[s]], { el, ...o } = c.gearOther || {}; return c.gearFb && fusionTeam(ids) ? c.gearFb : isMain(ids, s) ? c.gearMain : s === 2 && c.gear3 ? c.gear3 : s && el && D.CHARS[ids[0]].el !== el ? o : {}; };
-  const team = (ids, ord = ORD, seqs) => { const gear = ids.map((id, s) => JSON.parse(JSON.stringify({ rank: 1, seq: 0, ...D.CHARS[id].gear, ...alt(ids, s) }))); return { v: 3, team: ids, ord, gear, steps: rotation(ids, ord, gear.map((g, s) => seqs?.[s] ?? g.seq)), enemy: { lv: 90, res: { 衍射: 10, 冷凝: 10, 热熔: 10, 湮灭: 10, 气动: 10, 导电: 10 } }, inc: 'auto' }; };
+  /* 轴长不设下限：各队按自己的动作时间算；只有技能冷却（多是共鸣解放 25 秒）还没好时，才把差的时间平均摊到各动作上 */
+  /* 有固定时长的强化状态（忌炎破阵 10 秒）：开大后到退场的动作正好占满这段时间 */
+  const lockWin = cfg => { cfg.team.forEach((id, s) => { const w = D.CHARS[id].win; if (!w) return; let on = 0, seg = []; const end = () => { const L = seg.reduce((a, x) => a + x.t, 0); if (L > 0) { const f = w.d / L; seg.forEach(x => { x.t = Math.round(x.t * f * 1000) / 1000; }); } seg = []; on = 0; };
+    for (const x of cfg.steps) { if (x.s !== s) { if (on) end(); continue; } if (x.a === w.from) { on = 1; continue; } if (D.CHARS[id].acts[x.a].tag?.includes('outro')) { if (on) end(); continue; } if (on && x.t > 0) { seg.push(x); x.lk = 1; } } if (on) end(); }); return cfg; };
+  const fitCd = cfg => { lockWin(cfg); for (let k = 0; k < 14; k++) { const R = run0(cfg, { lite: 1 }), w = R.warn.map(x => /^冷却还差 ([\d.]+)/.exec(x.msg)).filter(Boolean).map(m => +m[1]); if (!w.length) break;
+    const F = cfg.steps.filter(x => x.t > 0 && x.a !== 'tb' && !x.lk), L = F.reduce((a, x) => a + x.t, 0), f = (L + Math.max(...w) + .1) / L; F.forEach(x => { x.t = Math.round(x.t * f * 1000) / 1000; }); } cfg.steps.forEach(x => { delete x.lk; }); return cfg; };
+  const TC = new Map(); /* 同一支队伍的默认配置只算一次（含冷却补时） */
+  const team = (ids, ord = ORD, seqs) => { const tk = JSON.stringify([ids, ord, seqs || null]); if (TC.has(tk)) return JSON.parse(TC.get(tk)); const gear = ids.map((id, s) => JSON.parse(JSON.stringify({ rank: 1, seq: 0, ...D.CHARS[id].gear, ...alt(ids, s) }))); const out = fitCd({ v: 3, team: ids, ord, gear, steps: rotation(ids, ord, gear.map((g, s) => seqs?.[s] ?? g.seq)), enemy: { lv: 90, res: { 衍射: 10, 冷凝: 10, 热熔: 10, 湮灭: 10, 气动: 10, 导电: 10 } }, inc: 'auto' }); if (TC.size > 3000) TC.clear(); TC.set(tk, JSON.stringify(out)); return out; };
   /* 双模态角色在这支队伍里按什么模态算 */
   const mode = (ids, s) => { const id = ids[s], f = fusionTeam(ids);
     return { aemeath: f ? '聚爆模态' : '震谐模态', denia: f ? '聚爆模态' : '集谐模态', lucilla: ids.includes('hiyuki') ? '霜渐模态' : '声骸模态', hsin: ids.includes('suoming') ? '同奏模态' : '电磁模态', phoebe: isMain(ids, s) ? '赦罪' : '告解', roverE: isMain(ids, s) ? '临界共鸣' : '短按超负荷' }[id] || ''; };
@@ -561,6 +591,6 @@ const Engine = (() => {
     return { out, ers }; };
   const echoText = (g, el) => { const N = { cr: '暴击', cd: '暴伤', atk: '攻击', hp: '生命', heal: '治疗', er: '共鸣效率', el: (el || '属性') + '伤害' };
     return g.lay === '44111' ? `4 费${N[g.c4]}＋${N[g.c4b || g.c4]}，1 费${N[g.c1]}×3` : `4 费${N[g.c4]}，3 费${N[g.c3a]}＋${N[g.c3b]}，1 费${N[g.c1]}×2`; };
-  return { run, run0, energy, actEnergy, gains, team, panel, defMult, resMult, fusionTeam, mode, layouts, echoText, openSteps, opening };
+  return { run, run0, energy, actEnergy, gains, team, panel, defMult, resMult, fusionTeam, mode, layouts, echoText, openSteps, opening, spread };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

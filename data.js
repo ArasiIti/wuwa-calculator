@@ -134,7 +134,7 @@ const CHARS = {
     node: { hp: .12 }, passive: {},
     acts: {
       intro:  { n: '变奏·启迪', ty: 'skill', m: 45.3 * 5, t: 0.75, ce: 20, tag: ['intro', 'heal'] },
-      intro2: { n: '变奏·洞悉', ty: 'lib', m: 19.64 * 3, base: 'hp', crit: 1, t: 0.15, ce: 20, tag: ['intro', 'heal'], endDomain: 1 },
+      intro2: { n: '变奏·洞悉', ty: 'lib', m: 19.64 * 3, base: 'hp', crit: 1, t: .75, ce: 20, tag: ['intro', 'heal'], endDomain: 1 },
       echo:   { n: '声骸技能', echo: 1, t: 0 },
       basic:  { uses: 4, n: '普攻 1-4', ty: 'basic', m: [31.78, 23.86 * 2, 23.32 * 3, 72.72], t: 1.35, ce: 11.2 },
       e:      { n: '混沌理论', ty: 'skill', m: 31.31 * 5, t: 0.3, ce: 30, cd: 16, tag: ['cast', 'heal'], skillHeal: 1 },
@@ -145,7 +145,9 @@ const CHARS = {
                 buff: [{ id: 'shuanglian', n: '双联合相', to: 'team', d: 30, mods: { dp: .15 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro2', 'e', 'basic', 'trans', 'basic', 'lib', 'echo', 'outro'],
+    /* 普攻 1-4 攒 5 段实论数据（1+1+2+1），地面重击演绎消耗；衍变是空中攻击，要先跳起来，实战一般用演绎。混沌理论接普攻第 2 段 */
+    /* 普攻 1-4 攒满 5 段【实论数据】→演绎，打两轮再开大 */ combo: ['intro2', 'basic', 'heavy', 'e', 'basic', 'heavy', 'lib', 'echo', 'outro'],
+    openIn: ['basic', 'heavy'], openDrop: ['basic', 'heavy'],
     gear: { weapon: '星序协响', set: '隐世回光', echo: '无归的谬误', c4: 'cd', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 50, ty: 0 }, sty: 'lib' },
   },
   jiyan: {
@@ -163,6 +165,7 @@ const CHARS = {
       outro:  { n: '延奏·克己', t: 0, tag: ['outro'], react: { n: '克己（协同）', ty: 'outro', on: { heavy: 313.4 }, gap: 1, count: 2, d: 8, next: 1, coord: 1 } },
       wait:   { n: '等待', t: .5 },
     },
+    /* 破阵状态固定 10 秒，大招后到退场正好打满 */ win: { from: 'lib', d: 10 },
     combo: ['intro', 'echo', 'lib', 'lance1', 'e', 'lance', 'lance', 'e', 'outro'],
     gear: { weapon: '苍鳞千嶂', set: '啸谷长风', echo: '梦魇·飞廉之猩', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'heavy' },
   },
@@ -194,9 +197,9 @@ const CHARS = {
       e:      { n: '基本推衍', ty: 'skill', m: 198.81, t: .5, ce: 7, est: 1, cd: 5, tag: ['cast'] },
       ren:    { n: '应刃', ty: 'lib', m: 397.82, t: .9, ce: 7, est: 1, tag: ['cast'] },
       lib:    { n: '共鸣解放·思维矩阵', ty: 'lib', m: 1466.06, t: .2, ce: 20, est: 1, cd: 25, tag: ['lib'] },
-      wan:    { n: '一相万殊', ty: 'skill', m: [49.59 * 3, 173.55 * 2], t: 1.2, ce: 10, est: 1, cd: 7, tag: ['cast'] },
+      wan:    { key: '共鸣技能', n: '一相万殊', ty: 'skill', m: [49.59 * 3, 173.55 * 2], t: 1.2, ce: 10, est: 1, cd: 7, tag: ['cast'] },
       chong:  { n: '解裂重构', ty: 'lib', m: [21.87 * 4, 65.61 * 2], t: .8, ce: 5, est: 1 },
-      kan:    { n: '枢机·勘破 1-3', ty: 'basic', m: [119.67, 60.92 * 4, 133.25 * 2], t: 2.3, ce: 12, est: 1, uses: 3 },
+      kan:    { key: '普攻', n: '枢机·勘破 1-3', ty: 'basic', m: [119.67, 60.92 * 4, 133.25 * 2], t: 2.3, ce: 12, est: 1, uses: 3 },
       fa:     { n: '万方法则', ty: 'lib', m: [95.73 * 4, 255.28], t: 1.4, ce: 10, est: 1, tag: ['cast'] },
       outro:  { n: '延奏·链式', t: 0, tag: ['outro'], react: { n: '链式（协同）', ty: 'outro', on: { basic: 237.63 }, gap: 2, count: 3, d: 8, next: 1, coord: 1 } },
       wait:   { n: '等待', t: .5 },
@@ -216,7 +219,7 @@ const CHARS = {
       e2:     { n: '召雷磁爆', ty: 'skill', m: 89.47 * 4, t: .7, ce: 15, est: 1, tag: ['cast'], mods: { all: .1 },
                 buff: [{ id: 'zhuanzhu', n: '目标专注', to: 'self', d: 4, mods: { atk: .1 } }] },
       lib:    { n: '共鸣解放·破天雷灭击', ty: 'lib', m: 116.56 * 7, t: .3, ce: 20, est: 1, cd: 16, tag: ['lib'] },
-      forte:  { n: '千面魅影', ty: 'heavy', m: 178.93 * 2, t: .9, ce: 15, est: 1,
+      forte:  { key: '重击', n: '千面魅影', ty: 'heavy', m: 178.93 * 2, t: .9, ce: 15, est: 1,
                 tick: { n: '审判之雷（协同）', ty: 'skill', m: 78.64, count: 18, coord: 1 } },
       outro:  { n: '延奏·策电', t: 0, tag: ['outro'], buff: [{ id: 'cedian', n: '策电', to: 'next', d: 14, leave: 1, mods: { 'dpel:导电': .2, 'dpty:lib': .25 } }] },
       wait:   { n: '等待', t: .5 },
@@ -233,11 +236,11 @@ const CHARS = {
       echo:   { n: '声骸技能', echo: 1, t: .7, est: 1 },
       e:      { n: '红椿盛绽', ty: 'basic', m: 113.62 * 2, t: .6, ce: 7, cd: 4, tag: ['cast'], pis: 15 },
       lib:    { n: '共鸣解放·芳华绽烬', ty: 'lib', m: 1202.81, t: .4, ce: 20, cd: 25, tag: ['lib'] },
-      w13:    { n: '蔓舞 1-3', ty: 'basic', m: [96.33, 45.63 * 2, 21.95 * 6], t: 1.8, ce: 8.4, uses: 3, pis: 25 },
-      w12:    { n: '蔓舞 1-2', ty: 'basic', m: [96.33, 45.63 * 2], t: .85, ce: 5.5, uses: 2, pis: 15 },
-      hold:   { n: '烬华蔓舞', ty: 'basic', m: 21.95 * 19, t: 1.8, ce: 9.1, pis: 30 },
-      w4:     { n: '蔓舞 4', ty: 'basic', m: 67.59 * 3, t: 1.35, ce: 6, pis: 15 },
-      forte:  { n: '一日花', ty: 'basic', m: 1262.45, t: 1, ce: -70, cd: 25, tag: ['cast', 'spend'], pistil: 1, bloom: 1 },
+      w13:    { key: '普攻', n: '蔓舞 1-3', ty: 'basic', m: [96.33, 45.63 * 2, 21.95 * 6], t: 1.8, ce: 8.4, uses: 3, pis: 25 },
+      w12:    { key: '普攻', n: '蔓舞 1-2', ty: 'basic', m: [96.33, 45.63 * 2], t: .85, ce: 5.5, uses: 2, pis: 15 },
+      hold:   { key: '长按普攻', n: '烬华蔓舞', ty: 'basic', m: 21.95 * 19, t: 1.8, ce: 9.1, pis: 30 },
+      w4:     { key: '普攻', n: '蔓舞 4', ty: 'basic', m: 67.59 * 3, t: 1.35, ce: 6, pis: 15 },
+      forte:  { key: '共鸣技能', n: '一日花', ty: 'basic', m: 1262.45, t: 1, ce: -70, cd: 25, tag: ['cast', 'spend'], pistil: 1, bloom: 1 },
       e2:     { n: '黯蕊猎心', ty: 'basic', m: 52.61 * 5, t: 1.2, ce: 7, tag: ['cast'], pis: 15 },
       outro:  { n: '延奏·缠绕', ty: 'outro', m: 329.24, t: 0, tag: ['outro'], bloomExtra: 459.02 },
       wait:   { n: '等待', t: .5 },
@@ -293,8 +296,8 @@ const CHARS = {
       e2:     { n: '示我璀璨', ty: 'skill', m: [112.73 * 2, 338.18], t: 1.35, ce: 5, tag: ['cast'], post: [JIELI] },
       heavy:  { n: '末路见行', ty: 'skill', m: [66.83 * 5, 501.21], t: 1.55, ce: 15, cd: 22, cut: { a: 'e', s: 6 }, post: [JIELI, { id: 'jiemu', n: '揭幕者', to: 'self', d: 14, hide: 1, mods: {} }] },
       lib:    { n: '共鸣解放·新浪潮时代', ty: 'skill', m: 402.71, t: 0, ce: 20, cd: 25, tag: ['lib'], mulIf: ['jiemu', 1.8], post: [JIELI] },
-      knell:  { n: '死兆', ty: 'skill', m: [183.64, 14.5 * 4], t: 1.15, ce: 7, tag: ['lib'], mulIf: ['jiemu', 1.8], post: [JIELI] },
-      finale: { n: '致死以终', ty: 'skill', m: 644.33, t: 0, ce: 10, tag: ['lib'], mulIf: ['jiemu', 1.8] },
+      knell:  { key: '普攻', n: '死兆', ty: 'skill', m: [183.64, 14.5 * 4], t: 1.15, ce: 7, tag: ['lib'], mulIf: ['jiemu', 1.8], post: [JIELI] },
+      finale: { key: '普攻', n: '致死以终', ty: 'skill', m: 644.33, t: 0, ce: 10, tag: ['lib'], mulIf: ['jiemu', 1.8] },
       outro:  { n: '延奏·致辞', ty: 'outro', m: 794.2, t: 0, tag: ['outro'] },
       wait:   { n: '等待', t: .5 },
     },
@@ -308,7 +311,7 @@ const CHARS = {
       intro:  { n: '变奏·金色恩典', ty: 'intro', m: 198.81, t: .75, ce: 10, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .6, est: 1 },
       e:      { n: '追寻光芒之所', ty: 'skill', m: 62.63 * 2, t: 1.15, ce: 2.3, cd: 12, tag: ['cast'] },
-      conf:   { n: '显明告解（告解）', ty: 'skill', m: 187.88, t: 1.1, ce: 40, tag: ['cast'], fz: 1, drop: 'shezui', buff: [{ id: 'gaojie', n: '告解状态', to: 'self', d: 60, hide: 1, mods: {} }] },
+      conf:   { key: '长按共鸣技能', n: '显明告解（告解）', ty: 'skill', m: 187.88, t: 1.1, ce: 40, tag: ['cast'], fz: 1, drop: 'shezui', buff: [{ id: 'gaojie', n: '告解状态', to: 'self', d: 60, hide: 1, mods: {} }] },
       abs:    { n: '圣祷赦罪（赦罪）', ty: 'heavy', m: 638.19, t: 1.1, ce: 10, fz: 1, drop: 'gaojie', buff: [{ id: 'shezui', n: '赦罪状态', to: 'self', d: 60, hide: 1, mods: {} }] },
       b3:     { n: '夏弥尔之星 1-3', ty: 'basic', m: [59.35, 39.77 * 2, 28.93 * 6], t: 1.85, ce: 10.5, uses: 3 },
       star:   { n: '重击·星辉', ty: 'heavy', m: 82.69 * 3, t: .45, ce: 4.1, fzIf: ['gaojie', 5], ifBuff: { id: 'shezui', fz: 1, mods: { dp: 2.56 } } },
@@ -332,10 +335,10 @@ const CHARS = {
       basic:  { n: '普攻 1-4', ty: 'basic', m: [58.85, 79.53, 42.42 * 3, 67.6 * 4], t: 2.7, ce: 16.9, uses: 4 },
       e:      { n: '标准防御协议', ty: 'skill', m: 63.94, t: .15, ce: 5, cd: 5, tag: ['cast'] },
       b3:     { n: '普攻 3', ty: 'basic', m: 42.42 * 3, t: .85, ce: 4 },
-      target: { n: '危机应对·定点行动', ty: 'skill', st: 'fz', m: [86.19, 28.73, 172.37], t: 2.1, ce: 20, tag: ['cast'], ember: 1, blaze: 10,
+      target: { key: '长按共鸣技能', n: '危机应对·定点行动', ty: 'skill', st: 'fz', m: [86.19, 28.73, 172.37], t: 2.1, ce: 20, tag: ['cast'], ember: 1, blaze: 10,
                 buff: [{ id: 'riluo', n: '日焰', to: 'self', d: 30, mods: { 'dpst:fz': .2 } }] },
       lib:    { n: '共鸣解放·重燃', ty: 'lib', m: 318.52, t: 0, ce: 20, cd: 25, tag: ['lib'], blaze: 50, blazeMax: 150 },
-      slash:  { n: '重斩一轮（破晓·黎明·夜袭）', ty: 'heavy', st: 'fz', bc: 1, m: [49.71, 119.29, 29.83, 148.43 * 2, 33.93, 46.65 * 2, 51.7 * 2, 15.91 * 2, 79.53, 7.96 * 2, 27.84, 139.17], t: 3.9, ce: 21, uses: 3, useBlaze: [35, 40, 9.95], mulAfter: 1.25 }, /* 共鸣解放文本：灼焰形态期间普攻倍率提升 25%（重斩都在普攻键上） */
+      slash:  { key: '普攻', n: '重斩一轮（破晓·黎明·夜袭）', ty: 'heavy', st: 'fz', bc: 1, m: [49.71, 119.29, 29.83, 148.43 * 2, 33.93, 46.65 * 2, 51.7 * 2, 15.91 * 2, 79.53, 7.96 * 2, 27.84, 139.17], t: 3.9, ce: 21, uses: 3, useBlaze: [35, 40, 9.95] }, /* 共鸣解放的“灼焰形态普攻倍率提升 25%”只管普攻，重斩是重击伤害，不吃（按公开数据的技能占比核对过） */
       end:    { n: '共鸣解放·最后一击', ty: 'lib', m: [191.12, 1082.96], t: 0, ce: 10, tag: ['lib'] },
       outro:  { n: '延奏·未来的灯塔', ty: 'outro', st: 'fz', m: 150, t: 0, tag: ['outro'], useEmber: .1, buff: [{ id: 'dengta', n: '未来的灯塔', to: 'team', notSelf: 1, d: 20, mods: { 'dpel:衍射': .2 } }] },
       wait:   { n: '等待', t: .5 },
@@ -356,8 +359,8 @@ const CHARS = {
       e:      { n: '翩跹', ty: 'skill', m: 73.6 * 2, t: .6, ce: 10, est: 1, cd: 6, tag: ['cast'] },
       lib:    { n: '共鸣解放·陷溺', ty: 'basic', m: 376, t: 0, ce: 20, cd: 25, tag: ['lib'], echoCast: 1, tick: { n: '弥漫（协同）', ty: 'basic', m: 14.54, count: 21, coord: 1 } },
       dive:   { n: '重击·浮潜幻海', ty: 'heavy', m: 53.05 * 2, t: .35, ce: 3.3 },
-      sting:  { n: '蛰幻 1-3', ty: 'basic', m: [35.33 * 3, 62.93 * 2, 64.62 * 4], t: 1.75, ce: 12.4, uses: 3, tag: ['heal'] },
-      drain:  { n: '感知汲取', ty: 'basic', m: 667.99 * 2, t: .9, ce: 12, cd: 18, tag: ['cast', 'heal'], echoCast: 1 },
+      sting:  { key: '普攻', n: '蛰幻 1-3', ty: 'basic', m: [35.33 * 3, 62.93 * 2, 64.62 * 4], t: 1.75, ce: 12.4, uses: 3, tag: ['heal'] },
+      drain:  { key: '共鸣技能', n: '感知汲取', ty: 'basic', m: 667.99 * 2, t: .9, ce: 12, cd: 18, tag: ['cast', 'heal'], echoCast: 1 },
       flick:  { n: '斑驳幻梦＋惊醒', ty: 'skill', m: 196.23, t: .6, ce: 10, est: 1, cd: 12, tag: ['cast'], echoCast: 1, also: [{ n: '惊醒', ty: 'basic', m: 198.81 }] },
       outro:  { n: '延奏·柔软触手', t: 0, tag: ['outro'], buff: [{ id: 'chushou', n: '柔软触手', to: 'next', d: 14, leave: 1, mods: { 'dpel:湮灭': .2, 'dpty:skill': .25 } }] },
       wait:   { n: '等待', t: .5 },
@@ -376,7 +379,7 @@ const CHARS = {
       e:      { n: '起锚！', ty: 'skill', m: [200.35, 133.57], t: .4, ce: 10, cd: 4, tag: ['cast'] },
       lib:    { n: '共鸣解放·直到世界尽头', ty: 'lib', m: [85.06 * 4, 340.21], t: 0, ce: 20, cd: 24, tag: ['lib', 'heal'], buff: [{ id: 'ranyan', n: '燃焰', to: 'self', d: 12, hide: 1, mods: {} }] },
       air:    { n: '空中攻击 2-4（长按）', ty: 'basic', m: [32.87 * 6, 92.95, 28.17 * 6, 92.95, 101.53, 25.39 * 3, 76.15], t: 3.85, ce: 29, uses: 3, tag: ['heal'] },
-      ash:    { n: '火焰归亡曲', ty: 'basic', m: [47.22 * 2, 94.44, 188.87 * 2, 1322.09], t: 1.9, ce: 50, tag: ['cast'], dropAfter: 'ranyan' },
+      ash:    { key: '共鸣技能', n: '火焰归亡曲', ty: 'basic', m: [47.22 * 2, 94.44, 188.87 * 2, 1322.09], t: 1.9, ce: 50, tag: ['cast'], dropAfter: 'ranyan' },
       outro:  { n: '延奏·航向确定！', t: 0, tag: ['outro'], buff: [{ id: 'hangxiang', n: '航向确定', to: 'next', d: 14, leave: 1, mods: { 'dpel:热熔': .2, 'dpty:skill': .25 } }] },
       wait:   { n: '等待', t: .5 },
     },
@@ -458,13 +461,14 @@ const CHARS = {
       e1:     { n: '稍纵即逝的梦呓', ty: 'skill', m: 105.97 * 2, t: .3, ce: 10, cd: 12, tag: ['cast'] },
       e2:     { n: '永不消逝的梦呓', ty: 'skill', m: [23.21 * 4, 46.41, 324.82], t: .65, ce: 10, tag: ['cast'] },
       e3:     { n: '亡与死的乐章', ty: 'skill', m: [37.88 * 4, 117.83 * 3], t: 1.5, ce: 10, tag: ['cast'] },
-      coda:   { n: '谱曲终末', ty: 'skill', m: [33.01 * 2, 12.38 * 8, 495.1], perAfter: 82.55, t: 2.3, ce: 40, cd: 25, tag: ['cast'], echoCast: 1 },
+      coda:   { key: '重击', n: '谱曲终末', ty: 'skill', m: [33.01 * 2, 12.38 * 8, 495.1], perAfter: 82.55, t: 2.3, ce: 40, cd: 25, tag: ['cast'], echoCast: 1 },
       lib:    { n: '共鸣解放·往日深渊的圆舞曲', t: .5, ce: 20, est: 1, tag: ['lib'], maestro: 24,
                 buff: [{ id: 'zhihui', n: '指挥·攻击提升', to: 'self', d: 24, back: 1, mods: { atk: 1.2 } }],
                 tick: { n: '赫卡忒·普攻', ty: 'echo', m: 27.84, count: 24, back: 1 } },
       outro:  { n: '延奏·未尽之曲', t: 0, tag: ['outro'], buff: [{ id: 'fllyz', n: '弗洛洛延奏', to: 'next', d: 14, leave: 1, mods: { 'dpel:湮灭': .2, 'dpty:heavy': .25 } }] },
       wait:   { n: '等待', t: .5 },
     },
+    echoFix: 1, /* 声骸技能会让下一枚乐声变彩乐，要在中途放 */
     combo: ['intro', 'b3', 'e3', 'echo', 'e1', 'e2', 'b12', 'b3', 'e3', 'coda', 'lib', 'outro'],
     gear: { weapon: '幽冥的忘忧章', set: '失序彼岸之梦', echo: '梦魇·赫卡忒', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 72, atk: 18, fatk: 80, er: 0, ty: 16 }, sty: 'skill' },
   },
@@ -498,7 +502,7 @@ const CHARS = {
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
       e:      { n: '原初的律动', ty: 'basic', m: [18.65 * 7, 130.52], t: .97, ce: 6, cd: 6, tag: ['cast'], shield: 1 },
       lib:    { n: '共鸣解放·溺失月海', ty: 'lib', m: 1093.46, t: 0, ce: 20, cd: 25, tag: ['lib'], shield: 1, buff: [{ id: 'cangbai', n: '苍白死光', to: 'self', d: 10, max: 10, add: 5, leave: 1, mods: { dp: .04 } }] },
-      bow:    { n: '流变·月弓', ty: 'lib', m: 250.51, t: 1.17, ce: 7, shield: 1 },
+      bow:    { key: '重击', n: '流变·月弓', ty: 'lib', m: 250.51, t: 1.17, ce: 7, shield: 1 },
       arc:    { n: '越限的弦引（强化）', ty: 'lib', m: 319.19 * 2, t: .83, ce: 18, cd: 10, charge: 2, tag: ['cast', 'heal'], shield: 1 },
       b13:    { n: '月弓·普攻 1-3（强化）', ty: 'lib', m: [205.97, 95.43 * 3, 266.41 * 2], t: 1.53, ce: 33, uses: 3, tag: ['heal'], shield: 3 },
       full:   { n: '至臻的完满', ty: 'lib', m: 159.05, t: 1.1, cd: 25, tag: ['heal'], shield: 1,
@@ -535,21 +539,25 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·攻其必救', ty: 'heavy', m: [47.75, 47.72, 143.15], t: 1.13, ce: 10, tag: ['intro'], buff: [{ id: 'zhuzhao', n: '竹照', to: 'team', d: 30, mods: { 'ty:echo': .3 } }] },
       echo:   { n: '声骸技能', echo: 1, t: .7, est: 1 },
-      ink:    { n: '质黑相青 3-4', ty: 'heavy', m: [145.77, 172.37], t: 1.15, ce: 15.4, uses: 2 },
+      /* 无变奏起手：普攻第 3 段 +100【挑灯问剑】，满 200 后普攻变答剑·质黑相青、每段 +100，攒满 600 进【淋漓醉墨】 */
+      b13:     { n: '普攻 1-3', ty: 'basic', m: [41.76, 34.8 * 2, 24.64 * 4 + 65.69], t: 1.6, ce: 14 },
+      ink14:   { key: '普攻', n: '答剑·质黑相青 1-4', ty: 'heavy', m: [59.65 * 2, 55.65 * 2 + 74.2, 14.58 * 5 + 72.87, 172.37], t: 2.3, ce: 24, uses: 4 },
+      ink:    { key: '普攻', n: '质黑相青 3-4', ty: 'heavy', m: [145.77, 172.37], t: 1.15, ce: 15.4, uses: 2 },
       e:      { n: '穿林打叶', ty: 'echo', m: 71.84 * 3, t: 1.02, ce: 10, cd: 14, tag: ['cast'] },
-      h1:     { n: '答剑·弦歌不辍', ty: 'heavy', m: 457.2 * 1.5, t: 1.43, ce: 14.8, echoCast: 1 },
-      h2:     { n: '答剑·割股之心', ty: 'heavy', m: 209.67 * 1.5, t: .48, ce: 6.8, echoCast: 1 },
-      h3:     { n: '答剑·忠烈死节', ty: 'heavy', m: 217.7 * 1.5, t: .53, ce: 37, echoCast: 1 },
-      h1b:    { n: '答剑·弦歌不辍（荷蓑出林后）', ty: 'heavy', m: 457.2 + 600, t: 1.43, ce: 14.8, seq: 3, echoCast: 1 },
-      h2b:    { n: '答剑·割股之心（荷蓑出林后）', ty: 'heavy', m: 209.67 + 600, t: .48, ce: 6.8, seq: 3, echoCast: 1 },
-      h3b:    { n: '答剑·忠烈死节（荷蓑出林后）', ty: 'heavy', m: 217.7 + 600, t: .53, ce: 67, seq: 3, echoCast: 1 },
-      hesuo:  { n: '荷蓑出林（3 链）', ty: 'echo', m: 500, t: 1, ce: -30, est: 1, cd: 20, seq: 3, needCon: 1, tag: ['cast'], echoCast: 1 },
+      h1:     { key: '长按普攻', forte: 1, n: '答剑·弦歌不辍', ty: 'heavy', m: 457.2 * 1.5, t: 1.43, ce: 14.8, echoCast: 1 },
+      h2:     { key: '长按普攻', forte: 1, n: '答剑·割股之心', ty: 'heavy', m: 209.67 * 1.5, t: .48, ce: 6.8, echoCast: 1 },
+      h3:     { key: '长按普攻', forte: 1, n: '答剑·忠烈死节', ty: 'heavy', m: 217.7 * 1.5, t: .53, ce: 37, echoCast: 1 },
+      h1b:    { key: '长按普攻', forte: 1, n: '答剑·弦歌不辍（荷蓑出林后）', ty: 'heavy', m: 457.2 + 600, t: 1.43, ce: 14.8, seq: 3, echoCast: 1 },
+      h2b:    { key: '长按普攻', forte: 1, n: '答剑·割股之心（荷蓑出林后）', ty: 'heavy', m: 209.67 + 600, t: .48, ce: 6.8, seq: 3, echoCast: 1 },
+      h3b:    { key: '长按普攻', forte: 1, n: '答剑·忠烈死节（荷蓑出林后）', ty: 'heavy', m: 217.7 + 600, t: .53, ce: 67, seq: 3, echoCast: 1 },
+      hesuo:  { key: '共鸣技能', forte: 1, n: '荷蓑出林（3 链）', ty: 'echo', m: 500, t: 1, ce: -30, est: 1, cd: 20, seq: 3, needCon: 1, tag: ['cast'], echoCast: 1 },
       lib:    { n: '共鸣解放·万钧一断', ty: 'echo', m: 795.24, t: 0, ce: 20, cd: 25, tag: ['lib'], critCd: { id: 'wanjun', n: '万钧一断·暴伤', to: 'team', cond: 'on', d: 30 } },
       outro:  { n: '延奏·出其不趋', ty: 'echo', m: 100, t: 0, tag: ['outro'], buff: [{ id: 'qyyz', n: '出其不趋', to: 'next', d: 14, leave: 1, mods: { 'dpty:echo': .5 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'echo', 'ink', 'e', 'h1', 'h2', 'h3', 'lib', 'outro'],
-    comboSeq: { n: 3, combo: ['intro', 'echo', 'ink', 'e', 'h1', 'h2', 'h3', 'lib', 'hesuo', 'ink', 'h1b', 'h2b', 'h3b', 'outro'] },
+    /* 大招给全队加暴伤，放在答剑前面 */ combo: ['intro', 'echo', 'lib', 'ink', 'e', 'h1', 'h2', 'h3', 'outro'],
+    openIn: ['b13', 'b13', 'ink14'], openDrop: ['ink'], openB: 2,
+    comboSeq: { n: 3, combo: ['intro', 'echo', 'lib', 'ink', 'e', 'h1', 'h2', 'h3', 'hesuo', 'ink', 'h1b', 'h2b', 'h3b', 'outro'] },
     gear: { weapon: '裁竹', set: '息界同调之律', echo: '共鸣回响·芬莱克', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 32, cd: 64, atk: 18, fatk: 80, er: 30, ty: 16 }, sty: 'heavy' },
   },
   chisa: {
@@ -560,13 +568,13 @@ const CHARS = {
       intro:  { n: '变奏·鸣响·再临', ty: 'intro', m: 95.43, t: .65, ce: 10, tag: ['intro'], buff: [ZHONGDIAN], snare: 30 },
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
       b2:     { n: '普攻 2', ty: 'basic', m: 95.45, t: .35, ce: 3, est: 1 },
-      lunge:  { n: '纷裂贯穿', ty: 'basic', m: 151.1, t: .97, ce: 6.4 },
-      snip:   { n: '断命之铗', ty: 'lib', m: [149.06, 47.78], t: 1.1, ce: 5, tag: ['heal'] },
+      lunge:  { key: '普攻', n: '纷裂贯穿', ty: 'basic', m: 151.1, t: .97, ce: 6.4 },
+      snip:   { key: '普攻', n: '断命之铗', ty: 'lib', m: [149.06, 47.78], t: 1.1, ce: 5, tag: ['heal'] },
       e:      { n: '解弦之眼', ty: 'skill', m: 35.79, t: .2, ce: 1.5, cd: 12, tag: ['cast'], snare: 30 },
       lib:    { n: '共鸣解放·即刻·归无', ty: 'lib', m: 954.29, t: 0, ce: 20, cd: 25, tag: ['lib', 'heal'], buff: [ZHONGDIAN] },
       loop:   { n: '齿轨轮回', ty: 'skill', m: 17.45 * 8, t: 1.3, ce: 5.9, tag: ['cast'], snare: 30 },
-      blitz:  { n: '锯环·疾攻 2-3', ty: 'lib', m: [10.64 * 10 * 2.2, 15.98 * 8 * 2.2], t: 2.15, ce: 9 },
-      erad:   { n: '锯环·终结', ty: 'lib', m: (257.67 + 259) * 2.2, t: 1.08, ce: 49.8, shieldAll: 1 },
+      blitz:  { key: '普攻', n: '锯环·疾攻 2-3', ty: 'lib', m: [10.64 * 10 * 2.2, 15.98 * 8 * 2.2], t: 2.15, ce: 9 },
+      erad:   { key: '长按普攻', n: '锯环·终结', ty: 'lib', m: (257.67 + 259) * 2.2, t: 1.08, ce: 49.8, shieldAll: 1 },
       outro:  { n: '延奏·解弦式第零定律', t: 0, tag: ['outro'], buff: [{ id: 'zhongyan', n: '拖曳终焉之弦', to: 'team', d: 20, capUp: 1, mods: { dr: 0 } }] },
       wait:   { n: '等待', t: .5 },
     },
@@ -583,13 +591,16 @@ const CHARS = {
       lib:    { n: '共鸣解放·爆炸喷涂', ty: 'lib', m: 87.48 * 10, t: 0, ce: 20, cd: 25, tag: ['lib'], buff: [{ id: 'penzuo', n: '爆炸喷涂·全伤害', to: 'team', d: 30, mods: { all: .24 } }] },
       tomor:  { n: '向着多彩的明天！', ty: 'basic', m: [8.38 * 12, 10.05 * 10], t: 2, ce: 19.4 },
       e:      { n: '琳奈式创想', ty: 'skill', m: [139.31, 46.44 * 3], t: .75, ce: 9.8, cd: 6, tag: ['cast'] },
-      spark:  { n: '灵感碰撞·3 级', ty: 'basic', m: 277.78 * 2, t: 1.85, ce: 29.6 },
-      leap:   { n: '幻光折跃 1-3', ty: 'basic', m: [33.8 * 3, 16.9 * 6, 13.1 * 8], t: 2.05, ce: 16.4, uses: 3, shift: 3 },
-      impact: { n: '视觉冲击', ty: 'basic', m: 1216.72, t: .7, ce: 14.6, cd: 25, shift: 2, buff: [{ id: 'bianran', n: '谐度破坏增幅 +40', to: 'team', d: 30, mods: { tbb: .4 } }] },
+      spark:  { key: '长按普攻', forte: 1, n: '灵感碰撞·3 级', ty: 'basic', m: 277.78 * 2, t: 1.85, ce: 29.6 },
+      leap:   { key: '跳跃', n: '幻光折跃 1-3', ty: 'basic', m: [33.8 * 3, 16.9 * 6, 13.1 * 8], t: 2.05, ce: 16.4, uses: 3, shift: 3 },
+      impact: { key: '空中普攻', n: '视觉冲击', ty: 'basic', m: 1216.72, t: .7, ce: 14.6, cd: 25, shift: 2, buff: [{ id: 'bianran', n: '谐度破坏增幅 +40', to: 'team', d: 30, mods: { tbb: .4 } }] },
       outro:  { n: '延奏', ty: 'outro', m: 100, t: 0, tag: ['outro'], buff: [{ id: 'lnyz', n: '琳奈延奏', to: 'next', d: 14, leave: 1, mods: { dp: .15, 'dpty:lib': .25 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'lib', 'e', 'spark', 'leap', 'impact', 'echo', 'outro'],
+    /* 变奏回 100 点溢彩、琳奈式创想补到 120，长按普攻灵感碰撞进入绮彩巡游，三段幻光折跃攒 3 点本色放视觉冲击；大招放在最后，接向着多彩的明天！ */
+    combo: ['intro', 'e', 'spark', 'leap', 'impact', 'echo', 'lib', 'tomor', 'outro'],
+    /* 【溢彩】满了长按普攻放灵感碰撞进绮彩巡游，再跳三次幻光折跃攒 3 点【本色】，空中短按普攻放视觉冲击。无变奏起手先用普攻和琳奈式创想攒溢彩 */
+    openIn: ['basic', 'e', 'spark'], openDrop: ['e', 'spark'], openB: 2,
     gear: { weapon: '溢彩荧辉', set: '逆光跃彩之约', echo: '海维夏', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
   },
   mornye: {
@@ -604,10 +615,13 @@ const CHARS = {
       lib:    { n: '共鸣解放·临界协议', ty: 'lib', base: 'def', m: 522.33, t: 0, ce: 20, cd: 25, tag: ['lib', 'heal'], field: 1, erCrit: 1 },
       e:      { n: '分布式阵列', ty: 'skill', m: 39.77 * 4, t: .6, ce: 18, cd: 16, tag: ['cast', 'heal'] },
       heavy:  { n: '重击·反演', ty: 'heavy', m: 258.46, t: 1.3, ce: 12 },
+      /* 无变奏起手用：基准模式普攻攒满静质量能，重击·位势转换进入广域观测模式并展开谐振场（静质量能每段回多少官方没有公布，按一套普攻估算） */
+      b14:    { n: '普攻 1-4', ty: 'basic', m: [22.27 + 16.71 * 2, 23.86 * 2 + 17.9 * 4, 41.36 + 10.34 * 6, 135.2], t: 2.4, ce: 20, est: 1 },
+      shift:  { n: '重击·位势转换', ty: 'heavy', m: [44.14, 99.02], t: 1, ce: 8, field: 1, also: [{ n: '谐振场', ty: 'lib', m: 39.77 * 5 }] },
       outro:  { n: '延奏·递归', t: 0, tag: ['outro'], buff: [{ id: 'digui', n: '递归', to: 'team', d: 30, mods: { dp: .25 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'basic', 'lib', 'e', 'heavy', 'echo', 'outro'],
+    combo: ['intro', 'basic', 'lib', 'e', 'heavy', 'echo', 'outro'], openIn: ['b14', 'shift'],
     gear: { weapon: '宙算仪轨', set: '星构寻辉之环', echo: '炉芯机骸', c4: 'cd', c3a: 'er', c3b: 'el', c1: 'atk', s: { cr: 20, cd: 40, atk: 10, fatk: 40, er: 40, ty: 8 }, sty: 'lib' },
   },
   aemeath: {
@@ -650,7 +664,7 @@ const CHARS = {
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'echo', 'air23', 'ring', 'air13', 'breach', 'tb', 'air13', 'glare', 'gavel', 'lib', 'outro'],
-    gear: { weapon: '白昼之脊', set: '流金溯真之式', echo: '海维夏', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
+    gear: { weapon: '白昼之脊', set: '流金溯真之式', echo: '双极·星升辉铳', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 40, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
   },
   sigrika: {
     name: '西格莉卡', mark1: '格', el: '气动', weapon: '臂铠', hp: 10775, atk: 437, def: 1136,
@@ -665,7 +679,7 @@ const CHARS = {
       rune1:  { n: '重击·符语本源', ty: 'echo', m: 132.51, t: 1.27, ce: 7.5, rune: 1, also: [{ n: '符语链刃', ty: 'echo', m: [49.7 * 4, 66.26 * 3], rune: 1 }] },
       rune2:  { n: '重击·符语本源', ty: 'echo', m: 132.51, t: 1.27, ce: 7.5, rune: 1, also: [{ n: '符语爆破', ty: 'echo', m: [117.67, 205.92, 264.75], rune: 1 }] },
       lib:    { n: '共鸣解放', ty: 'echo', m: 861.43, t: 0, ce: 20, cd: 25, tag: ['lib'] },
-      name:   { n: '我即语义', ty: 'echo', m: [302.87, 908.61], t: 2.3, ce: 30, cd: 25, tag: ['cast'], gifted: 1 },
+      name:   { key: '长按共鸣技能', n: '我即语义', ty: 'echo', m: [302.87, 908.61], t: 2.3, ce: 30, cd: 25, tag: ['cast'], gifted: 1 },
       outro:  { n: '延奏·在这一瞬间', ty: 'outro', m: 795, t: 0, tag: ['outro'], sunEnd: 1 },
       wait:   { n: '等待', t: .5 },
     },
@@ -684,8 +698,8 @@ const CHARS = {
       lib:    { n: '共鸣解放·历历在目', ty: 'echo', m: 142.74, t: 0, ce: 20, cd: 25, tag: ['lib'], buff: [{ id: 'lili', n: '历历在目', to: 'self', d: 10, mods: { 'ty:echo': .3 } }, { id: 'bianjiao', n: '变焦·声骸技能暴伤', to: 'team', cond: 'on', d: 30, add: 4, max: 4, mods: { 'cdty:echo': .1 } }],
                 chafe: { ty: 'basic', film: 10, buff: [{ id: 'lili', n: '历历在目', to: 'self', d: 10, mods: { 'ty:basic': .3 } }] } },
       trace:  { n: '溯念留形 1-3', ty: 'basic', m: [30.64, 45.95, 59.77, 89.65, 52.12 * 8], t: 2.8, ce: 17.3, uses: 3 },
-      forget: { n: '遗忘', ty: 'echo', m: 285.48 * 3, t: 0, ce: 0, echoNames: 3, chafe: { ty: 'basic', ch: 3, echoNames: 0 } },
-      letgo:  { n: '断舍离', ty: 'echo', m: [84.81 * 3, 593.64], t: 1.25, ce: 27.9, chafe: { ty: 'basic' } },
+      forget: { key: '普攻', n: '遗忘', ty: 'echo', m: 285.48 * 3, t: 0, ce: 0, echoNames: 3, chafe: { ty: 'basic', ch: 3, echoNames: 0 } },
+      letgo:  { key: '普攻', n: '断舍离', ty: 'echo', m: [84.81 * 3, 593.64], t: 1.25, ce: 27.9, chafe: { ty: 'basic' } },
       outro:  { n: '延奏', t: 0, tag: ['outro'], buff: [{ id: 'lslyz', n: '洛瑟菈延奏', to: 'next', d: 14, leave: 1, mods: { 'dpty:echo': .5 } }],
                 chafe: { buff: [{ id: 'lslyz2', n: '洛瑟菈延奏·霜渐加深', to: 'team', d: 30, mods: { 'dpst:ch': .6 } }] } },
       wait:   { n: '等待', t: .5 },
@@ -701,18 +715,22 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·霜锋', ty: 'lib', m: 156.15, t: .9, ce: 10, tag: ['intro'], ch: 1 },
       echo:   { n: '声骸技能', echo: 1, t: .6, est: 1 },
+      /* 变奏霜锋回 200 点心念，接普攻·常世身第 3 段再回 100 点，满 300 才能放重击·寒簇 */
+      b3:     { n: '普攻·常世身 3', ty: 'basic', m: [4.92 * 5, 98.37], t: .8, ce: 3, ch: 1 },
       heavy:  { n: '重击·寒簇', ty: 'lib', m: [79.31 * 2, 158.61], t: 1.75, ce: 10, ch: 1 },
       lib:    { n: '共鸣解放·预求我身·见心', ty: 'lib', m: 397.62, t: 0, ce: 20, cd: 25, tag: ['lib'], ch: 4, eatStatus: 1 },
       b15:    { n: '预求身·普攻 1-5', ty: 'lib', m: [49.27, 40.02 * 2, 25.16 * 4, 67.08, 29.93 * 5, 12.17, 109.47], t: 2.7, ce: 18.4, uses: 5, ch: 3 },
       b13:    { n: '预求身·普攻 1-3', ty: 'lib', m: [49.27, 40.02 * 2, 25.16 * 4, 67.08], t: 1.2, ce: 9.6, uses: 3, ch: 1 },
       e:      { n: '霜罚·白玉切', ty: 'skill', m: 66.01 * 4, t: .6, ce: 3, cd: 12, tag: ['cast'] },
+      e2:     { n: '霜罚·落华', ty: 'skill', m: 64.02 * 5, t: .6, ce: 3, tag: ['cast'] },
       iai:    { n: '普攻·居合', ty: 'lib', m: [283.82, 47.31 * 4], t: .7, ce: 3.6, ch: 3, eatStatus: 1 },
       bitter: { n: '重击·枯霜', ty: 'lib', m: [15.41 * 8, 493.05], t: 0, ce: 10, ch: 1 },
       blade:  { n: '共鸣解放·预求我身·归刃', ty: 'lib', m: [198.81, 795.24, 795.24], t: 0, ce: 20, cd: 25, tag: ['lib'] },
       outro:  { n: '延奏·雪光祝福', t: 0, tag: ['outro'], buff: [{ id: 'xueguang', n: '雪光祝福', to: 'team', notSelf: 1, d: 20, mods: { 'dpel:冷凝': .2 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'heavy', 'lib', 'b15', 'e', 'iai', 'iai', 'b13', 'iai', 'bitter', 'echo', 'blade', 'outro'],
+    /* 预求身普攻 1-5 攒满 300 点寒意，白玉切后长按共鸣技能（落华）进入居合架势，连放 3 次居合（每次 100 点），3 层淬寒·枯霜放重击·枯霜 */
+    combo: ['intro', 'b3', 'heavy', 'lib', 'b15', 'e', 'e2', 'iai', 'iai', 'iai', 'bitter', 'echo', 'blade', 'outro'],
     gear: { weapon: '灼霜', set: '雪落无声之愿', echo: '共鸣回响·鸣式·虚造神型', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'lib' },
   },
   denia: {
@@ -722,18 +740,20 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·久疏问候！', ty: 'intro', m: 104.62, t: .6, ce: 10, tag: ['intro'], shift: 1, fb: 2 },
       echo:   { n: '声骸技能', echo: 1, t: .6, est: 1 },
+      b0:     { n: '布景·普攻 1-4', ty: 'basic', m: [32.69, 30.18 * 2, 25.49 * 3, 128], t: 2.6, ce: 14, est: 1, uses: 4 },
       b4:     { n: '布景·普攻 4', ty: 'basic', m: 128, t: .95, ce: 5.4, shift: 1, fb: 1 },
       e:      { n: '拟态泡泡', ty: 'skill', m: [17.42 * 3, 52.25], t: .1, ce: 24.4, cd: 20, tag: ['cast'] },
       lib:    { n: '共鸣解放·布景之形', ty: 'lib', m: 397.62, t: .15, ce: 20, cd: 25, tag: ['lib'], shift: 1, fb: 2, fbBuff: { id: 'dnfb', n: '熵变强化·热熔', to: 'team', d: 12, mods: { 'el:热熔': .3 } }, buff: [{ id: 'shangbian', n: '熵变强化', to: 'self', d: 12, mods: { atk: .3 } }] },
       b14:    { n: '幻灭·普攻 1-4', ty: 'lib', m: [36.51 * 1.5, 37.51 * 1.5, 14.07 * 6, 62.39 * 1.5, 35.54 * 1.5, 82.92 * 1.5], t: 1.35, ce: 13, uses: 4, shift: 2, fb: 2 },
-      banish: { n: '放逐 1-2', ty: 'lib', m: [34.68 * 3, 112.01 * 5.5], t: 1.35, ce: 19, tag: ['cast'] },
+      banish: { key: '共鸣技能', n: '放逐 1-2', ty: 'lib', m: [34.68 * 3, 112.01 * 5.5], t: 1.35, ce: 19, tag: ['cast'] },
       lib2:   { n: '共鸣解放·幻灭之形', ty: 'lib', m: 198.81 * 4, t: .7, ce: 20, cd: 25, tag: ['lib'], shift: 1, fb: 2, fbBuff: { id: 'dnfb', n: '熵变强化·热熔', to: 'team', d: 15, mods: { 'el:热熔': .3 } },
                 buff: [{ id: 'yanse', n: '镂刻之色·谐度增幅', to: 'team', d: 30, mods: { tbb: .1 }, withMornye: { tbb: .5 } }],
                 tick: { n: '蚀域', ty: 'lib', m: 136.33, count: 7, gap: 4, fb: 2 } },
       outro:  { n: '延奏', t: 0, tag: ['outro'], buff: [{ id: 'dnyyz', n: '达妮娅延奏', to: 'next', d: 16, leave: 1, mods: { dp: .15 }, ifShift: { dp: .4 } }], fbBuff: { id: 'dnfb3', n: '达妮娅延奏·聚爆加深', to: 'team', d: 30, mods: { 'dpst:fb': .6 } } },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'b4', 'e', 'lib', 'b14', 'banish', 'echo', 'lib2', 'outro'],
+    /* 满【虚质粒子】开大→放逐两段（+40【共形能量】）→普攻打满共形能量→强化大招；声骸要变身，留到退场 */ combo: ['intro', 'b4', 'e', 'lib', 'banish', 'b14', 'lib2', 'echo', 'outro'],
+    openIn: ['e', 'b0', 'lib'], openDrop: ['b4', 'e', 'lib'], openB: 2,
     gearFb: { set: '斑驳粉饰之沫', echo: '共鸣回响·达妮娅' },
     gear: { weapon: '赝作的矮星', set: '剪心辑梦之影', echo: '迷胧幻蛾', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'lib' },
   },
@@ -790,7 +810,7 @@ const CHARS = {
       flow1:  { n: '剑式流转·羽', ty: 'heavy', m: 33.56 * 3, t: .6, ce: 15, tag: ['cast'], eatStatus: 'hv' },
       hfeath: { n: '重击·羽剑式', ty: 'heavy', m: [21.71, 195.34], mods: { cd: 1.6 }, vow: 1, t: .75, ce: 4.7, hv: 2 },
       fall:   { n: '释羽风落', ty: 'heavy', m: [14.8 * 3, 66.57], mods: { cd: 1.6 }, vow: 1, t: .97, ce: 3.1 },
-      bloom:  { n: '湮象风华 1-3', ty: 'heavy', m: [39.79 * 3, 89.25, 66.94 * 2, 23.98 * 5, 279.69], mods: { cd: 1.6 }, vow: 1, t: 2.45, ce: 18.3, uses: 3 },
+      bloom:  { key: '普攻', n: '湮象风华 1-3', ty: 'heavy', m: [39.79 * 3, 89.25, 66.94 * 2, 23.98 * 5, 279.69], mods: { cd: 1.6 }, vow: 1, t: 2.45, ce: 18.3, uses: 3 },
       lib:    { n: '共鸣解放·裁羽寂万音', ty: 'heavy', m: 1988.1, t: 0, ce: 20, cd: 25, tag: ['lib'], hv: 'max' },
       flow2:  { n: '剑式流转·苍', ty: 'heavy', m: [69.95, 15.55 * 3], also: [{ n: '玄翎之影', ty: 'heavy', m: 337.98 }], t: .7, ce: 10, tag: ['cast'], eatStatus: 'hv' },
       hazure: { n: '重击·苍剑式', ty: 'heavy', m: [135.16 * 2, 180.21], mods: { cd: 1.6 }, vow: 1, t: 1.2, ce: 8.7, hv: 2 },
@@ -808,6 +828,10 @@ const CHARS = {
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
       e:      { n: '共鸣技能·濯雨时', ty: 'skill', m: [11.93 * 6, 71.58], t: .6, ce: 7.2, cd: 6, tag: ['cast'] },
       b14:    { n: '濯雨时·普攻 1-4', ty: 'basic', m: [19.57 * 4, 31.81 * 3, 15.91 * 4, 13.76 * 12, 159.05], t: 2.85, ce: 28.4, uses: 4, ch: 1 },
+      /* 无变奏起手：浣尘时攒【水云息】（上限 120，共鸣技能·浣尘时 +40），满了用醒春潮进入濯雨时（醒春潮冷却 15 秒，和共鸣技能不共用） */
+      b0:     { n: '普攻·浣尘时 1-4', ty: 'basic', m: [63.15, 61 * 2, 41.8 * 2 + 55.74, 79.53 + 15.91 * 5], t: 2.6, ce: 26, uses: 4 },
+      e0:     { n: '共鸣技能·浣尘时', ty: 'skill', m: 23.86 * 6, t: .6, ce: 7.2, cd: 6 },
+      wake:   { n: '共鸣技能·醒春潮', ty: 'skill', base: 'hp', m: 28.63, mods: { cr: .8, 'el:冷凝': 2.4 }, t: 1, ce: 20, cd: 15, tag: ['heal'], ch: 1 },
       lib:    { n: '共鸣解放·山河水境', t: .3, ce: 28, est: 1, cd: 25, tag: ['lib', 'heal'], buff: [{ id: 'shanhe', n: '山河水境', to: 'team', d: 30, hide: 1, capUp2: 1, mods: {} }] },
       outro:  { n: '延奏·渌水盈盈', t: 0, tag: ['outro', 'heal'], mist: 1,
                 buff: [{ id: 'lushui', n: '渌水盈盈', to: 'team', d: 30, mods: { dp: .25 } }, { id: 'chongming', n: '重明照影', to: 'team', cond: 'on', d: 24, byEr: ['all', 2, .2, .12], mods: { all: 0 } }],
@@ -815,6 +839,8 @@ const CHARS = {
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'e', 'b14', 'echo', 'lib', 'outro'],
+    /* 共鸣技能·浣尘时和共鸣技能·濯雨时共用 6 秒冷却，所以开局先打一套濯雨时普攻再放濯雨时共鸣技能 */
+    openIn: ['e0', 'b0', 'wake', 'b14', 'e'], openDrop: ['e', 'b14'], openB: 2, openShow: 3,
     gear: { weapon: '栖霞饮露', set: '羽落空尘之歌', echo: '封庭械囿', c4: 'hp', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 40, ty: 0 }, sty: 'basic' },
   },
   suoming: {
@@ -829,8 +855,8 @@ const CHARS = {
       e:      { n: '拢伞形·破隙', ty: 'skill', m: 106.61, t: .7, ce: -17, cd: 8, tag: ['cast'], lowCon: 1, buff: [{ id: 'jinsuo', n: '禁锁契主', to: 'self', d: 12, leave: 1, mods: { cd: 1 } }] },
       b14:    { n: '解伞形·普攻 1-4', ty: 'basic', m: [65.42, 32.71 * 2, 114.4, 38.14 * 3, 58.64 * 4, 107.25 * 2, 47.67 * 3], mulIf: ['jinsuo', 2], t: 3.8, ce: 80, uses: 4 },
       b2:     { n: '解伞形·普攻 2', ty: 'basic', m: [114.4, 38.14 * 3], mulIf: ['jinsuo', 2], t: .65, ce: 24, uses: 1 },
-      whirl:  { n: '旋雷破 1-2', ty: 'basic', m: [73.32 * 3, 36.66 * 2, 56.69 * 5], mulIf: ['jinsuo', 2], t: 2.2, ce: 50, uses: 2 },
-      mind:   { n: '无舍念', ty: 'basic', m: 152.67, t: 1, ce: 0, tag: ['cast'] },
+      whirl:  { key: '长按普攻', n: '旋雷破 1-2', ty: 'basic', m: [73.32 * 3, 36.66 * 2, 56.69 * 5], mulIf: ['jinsuo', 2], t: 2.2, ce: 50, uses: 2 },
+      mind:   { key: '共鸣技能', n: '无舍念', ty: 'basic', m: 152.67, t: 1, ce: 0, tag: ['cast'] },
       heart:  { n: '暝伞形·刻心念（长按）', ty: 'basic', m: [155.14 * 6, 620.55, 19.4 * 10, 24.24 * 8], t: 1.95, ce: 40 },
       intro2: { n: '变奏·旋雷破·同奏', ty: 'basic', m: 131.43 * 4, t: 1, ce: 20, tag: ['intro'], resp: 1, buff: [{ id: 'yuzi', n: '雨渍的契约', to: 'self', d: 15, leave: 1, mods: { 'el:导电': .5 } }] },
       whirl2: { n: '旋雷破 2', ty: 'basic', m: 56.69 * 5, mulIf: ['jinsuo', 2], t: .6, ce: 5.8 },
@@ -860,7 +886,7 @@ const CHARS = {
       form:   { n: '共鸣解放·转相', t: .5, ce: 0, est: 1, tag: ['lib'], uni: 1, fl: 5, tick: { n: '飞阙（协同）', ty: 'lib', m: 11.37, count: 21, coord: 1 } },
       e2:     { n: '共鸣技能·照世相', ty: 'skill', m: [11.14 * 4, 178.14], t: 1.5, ce: 6.4, cd: 20, tag: ['cast'] },
       c13:    { n: '照世相·普攻 1-3', ty: 'basic', m: [12.55 * 2, 37.65, 20.92 * 2, 34.8 * 2, 9.11 * 4, 18.21 * 2, 27.31 * 4], t: 2, ce: 10.3, uses: 3 },
-      link:   { n: '万阙连衡', ty: 'skill', m: [179.43 * 4, 17.95, 35.89 * 2, 44.86 * 2], t: 1.55, ce: 33.2, cd: 12, tag: ['cast'], fl: 5, heart: 1 },
+      link:   { key: '普攻', n: '万阙连衡', ty: 'skill', m: [179.43 * 4, 17.95, 35.89 * 2, 44.86 * 2], t: 1.55, ce: 33.2, cd: 12, tag: ['cast'], fl: 5, heart: 1 },
       p14:    { n: '万阙连衡·普攻 1-4', ty: 'basic', m: [28.86 * 3, 38.23 * 3, 21.35 * 5, 16.64 * 7, 49.9], t: 2.25, ce: 13.7, uses: 4, fl: 5 },
       still:  { n: '重击·镇寰宇', ty: 'skill', m: [27.05 * 4, 973.49], t: 0, ce: 20, cd: 24, fl: 5 },
       lib:    { n: '共鸣解放·万阙垂天', ty: 'skill', m: [80.51, 90.57, 60.38, 100.64, 70.45, 1610.12], t: 0, ce: 20, cd: 25, tag: ['lib'] },
@@ -891,7 +917,7 @@ const CHARS = {
       outro:  { n: '延奏·反制程序', t: 0, tag: ['outro'], buff: [{ id: 'lxyz', n: '露西延奏', to: 'next', d: 14, leave: 1, mods: { 'dpty:basic': .25 } }, { id: 'fanzhi', n: '反制程序待命', to: 'team', d: 25, hide: 1, mods: {} }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'echo', 'b24', 'e1', 'e2', 'lockd', 'single', 'dual', 'multi', 'tb', 'lib', 'outro'],
+    combo: ['intro', 'echo', 'b24', 'tb', 'e1', 'e2', 'lockd', 'single', 'dual', 'multi', 'lib', 'outro'],
     gear: { weapon: '蜃影', set: '碎梦亡鬼之魇', echo: '共鸣回响·梦魇亚当·重锤', c4: 'cr', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 32, cd: 72, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'heavy' },
   },
   rebecca: {
@@ -903,10 +929,10 @@ const CHARS = {
       b13:    { n: '铁胆·普攻 1-3', ty: 'basic', m: [61.69 * 2, 84.5, 33.77 * 2, 157.57], t: 1.7, ce: 12.8, uses: 3 },
       e:      { n: '有本事来抓我！', ty: 'skill', m: [10.14, 30.42, 40.56 * 4], t: 1, ce: 10, est: 1, tag: ['cast'] },
       heavy:  { n: '重击·哒哒哒！', ty: 'basic', m: [19.89 * 4, 318.1], t: 1.4, ce: 20, shift: 1, buff: [LBK] },
-      lib:    { n: '共鸣解放·狂欢时间＋大烟花！', ty: 'basic', m: [24.3 * 4, 63.62, 572.58], t: 2.2, ce: 48, est: 1, cd: 25, tag: ['lib'], shift: 1, buff: [{ id: 'kuanghuan', n: '狂欢时间！', to: 'team', d: 30, mods: { atk: .2 } }] },
+      lib:    { n: '共鸣解放·狂欢时间＋大烟花！', ty: 'basic', m: [24.3 * 4 + 48.6 * 5 + 72.9 * 4, 63.62, 572.58], t: 2.2, ce: 48, est: 1, cd: 25, tag: ['lib'], shift: 1, buff: [{ id: 'kuanghuan', n: '狂欢时间！', to: 'team', d: 30, mods: { atk: .2 } }] },
       outro:  { n: '延奏·浪客羁绊', t: 0, tag: ['outro'],
                 buff: [{ id: 'langke', n: '浪客羁绊＋超限', to: 'next', d: 14, leave: 1, mods: { dp: .15 }, ramp: ['dpty:heavy', .025, .35], forId: { lucy: { dp: .15, 'dpty:heavy': .35 } } }],
-                tick: { n: '机枪塔', ty: 'basic', m: 12.5, count: 14 } },
+                tick: { n: '机枪塔', ty: 'basic', m: 5, count: 14 } },
       wait:   { n: '等待', t: .5 },
     },
     combo: ['intro', 'echo', 'b13', 'e', 'heavy', 'lib', 'outro'],
@@ -918,6 +944,10 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·永绽', ty: 'intro', base: 'hp', m: 36.1, erCrit: 1, t: 1.35, ce: 20, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .4, est: 1 },
+      /* 变奏后短按普攻接普攻第 3 段：永绽 130＋梦魇调和 130 只有 260 点绮梦香息，要这一段补满 300 才能放编织的梦之魇影 */
+      b3:     { n: '普攻 3', ty: 'basic', m: 95.43, t: .55, ce: 3, est: 1 },
+      /* 无变奏起手：普攻 1-2 接上面的普攻 3，打满一套普攻 1-3 */
+      b12:    { n: '普攻 1-2', ty: 'basic', m: [63.62, 29.15 * 4], t: .9, ce: 5, est: 1 },
       e:      { n: '梦魇调和', ty: 'skill', m: 159.05, t: .5, ce: 8, cd: 13, tag: ['cast'] },
       weave:  { n: '重击·编织的梦之魇影', ty: 'heavy', m: 21.61 * 15, t: 2.7, ce: 30, est: 1, tag: ['heal'], buff: [{ id: 'anhun', n: '安魂待命', to: 'team', d: 30, hide: 1, w: '安魂', mods: {} }, { id: 'anhun3', n: '安魂·声骸技能', to: 'self', d: 30, w: '安魂', mods: { 'ty:echo': .24 } } /* 专武文本：重击治疗时“队伍中的登场角色”获得，这时登场的是莉莉自己 */] },
       finish: { n: '重击·梦之魇影的终结', ty: 'heavy', base: 'hp', m: 35.79, erCrit: 1, t: .3, ce: 25 },
@@ -929,9 +959,9 @@ const CHARS = {
                 { id: 'banbai3', n: '斑白眠梦·同奏攻击', to: 'team', cond: 'on', d: 30, byEr: ['atk@tz', 1.9, .1, .07], mods: { 'atk@tz': 0 } }] },
       wait:   { n: '等待', t: .5 },
     },
-    combo: ['intro', 'e', 'weave', 'finish', 'echo', 'lib', 'outro'],
+    combo: ['intro', 'b3', 'e', 'weave', 'finish', 'echo', 'lib', 'outro'], openIn: ['b12'],
     gear: { weapon: '安魂', set: '隐世回光', echo: '无归的谬误', c4: 'cd', c3a: 'er', c3b: 'er', c1: 'hp', s: { cr: 0, cd: 60, hp: 18, atk: 0, fatk: 0, er: 40, ty: 0 }, sty: 'heavy' },
-    gearWith: { hsin: { set: '茜染怀想之花', echo: '截形煞' }, suoming: { set: '茜染怀想之花', echo: '截形煞' } }, /* 同奏队用茜染怀想之花，首位截形煞 */
+    gearWith: { hsin: { set: '茜染怀想之花', echo: '解形煞' }, suoming: { set: '茜染怀想之花', echo: '解形煞' } }, /* 同奏队用茜染怀想之花，首位解形煞 */
   },
   anna: {
     name: '安娜', el: '热熔', weapon: '音感仪', hp: 12237, atk: 375, def: 1198,
@@ -944,16 +974,21 @@ const CHARS = {
       intro:   { n: '变奏·荆玫血刑', ty: 'intro', m: [10.03 * 4, 93.61], t: 1.2, ce: 10, est: 1, tag: ['intro'], shift: 1 },
       echo:    { n: '声骸技能', echo: 1, t: .6, est: 1 },
       e:       { n: '妄欲如玫', ty: 'skill', m: [46.56, 69.83], t: .8, ce: 10, cd: 12, est: 1, tag: ['cast'] },
-      burst:   { n: '繁欲烬身', ty: 'skill', m: [21.48, 3.07 * 7, 171.78], t: 1.4, ce: 15, est: 1, tag: ['cast', 'heal'], shift: 1 },
+      burst:   { key: '共鸣技能', forte: 1, n: '繁欲烬身', ty: 'skill', m: [21.48, 3.07 * 7, 171.78], t: 1.4, ce: 15, est: 1, tag: ['cast', 'heal'], shift: 1 },
       lib:     { n: '共鸣解放·吻以月色', ty: 'lib', m: 954.29, t: 0, ce: 20, cd: 25, est: 1, tag: ['lib', 'heal'], shift: 1,
                  buff: [{ id: 'shenghua', n: '生花·普攻', to: 'self', d: 8, mods: { 'ty:basic': .4 } }, { id: 'shenghua2', n: '生花·谐度破坏增幅', to: 'self', d: 30, mods: { tbb: .4 } }] },
       b14:     { n: '普攻·黯月轮舞 1-4', ty: 'basic', m: [59.05, 38.83 * 2, 25.89 * 2, 10.98 * 4, 65.85, 9 * 4, 83.92], t: 3.4, ce: 20, est: 1, uses: 4, shift: 2 },
-      fin:     { n: '黯月轮舞·终幕', ty: 'basic', m: [44.7 * 2, 59.6], t: 1, ce: 8, est: 1 },
-      eclipse: { n: '妄欲·月蚀', ty: 'basic', m: [63.62 * 8, 763.44], mods: { all: .6 }, t: 1.8, ce: 20, cd: 25, est: 1, tag: ['cast'], shift: 1 },
+      /* 无变奏起手：瑰染银棘形态的普攻·荆玫序曲＋妄欲如玫攒【欲壑】（每段回多少官方没公布，按一套估） */
+      b0:      { n: '普攻·荆玫序曲 1-3', ty: 'basic', m: [38.3, 47.34 + 35.5 * 2, 17.9 * 20], t: 2.4, ce: 15, est: 1 },
+      jl:      { key: '共鸣技能', n: '妄欲·荆牢', ty: 'skill', m: [14.54 * 3, 65.42], t: .8, ce: 8, cd: 12, est: 1, tag: ['cast'] },
+      fin:     { key: '普攻', n: '黯月轮舞·终幕', ty: 'basic', m: [44.7 * 2, 59.6], t: 1, ce: 8, est: 1 },
+      eclipse: { key: '共鸣技能', forte: 1, n: '妄欲·月蚀', ty: 'basic', m: [63.62 * 8, 763.44], mods: { all: .6 }, t: 1.8, ce: 20, cd: 25, est: 1, tag: ['cast'], shift: 1 },
       outro:   { n: '延奏·残香', t: 0, tag: ['outro'], buff: [{ id: 'canxiang', n: '残香', to: 'next', d: 16, leave: 1, mods: { dp: .15 }, ifShift: { dp: .4 }, zx: 1 }, { id: 'yuxue', n: '浴血', to: 'next', d: 16, leave: 1, mods: { all: .4 } }, { id: 'yuxuetb', n: '浴血·谐度破坏增幅', to: 'next', d: 30, mods: {}, withMornye: { tbb: .4 } }] },
       wait:    { n: '等待', t: .5 },
     },
-    combo: ['intro', 'e', 'burst', 'lib', 'b14', 'fin', 'eclipse', 'echo', 'outro'],
+    /* 官方攻略站手法：变奏入场→共鸣技能（变奏 70＋妄欲如玫 30，欲壑刚好满 100）→共鸣解放→繁欲烬身进赤月魅影→妄欲·荆牢→普攻·黯月轮舞 1-4（第 4 段消耗嗜血给下一位增益）→妄欲·月蚀→延奏 */
+    combo: ['intro', 'e', 'lib', 'burst', 'jl', 'b14', 'eclipse', 'echo', 'outro'],
+    openIn: ['b0', 'e', 'lib', 'burst'], openDrop: ['e', 'lib', 'burst'], openB: 2,
     gear: { weapon: '魇欲', set: '逆光跃彩之约', echo: '海维夏', c4: 'cd', c3a: 'el', c3b: 'el', c1: 'atk', s: { cr: 36, cd: 64, atk: 18, fatk: 80, er: 20, ty: 16 }, sty: 'basic' },
   },
   roverE: {
@@ -966,7 +1001,7 @@ const CHARS = {
       e:      { n: '共鸣技能·雷引', ty: 'skill', m: 100.2 * 2, t: .5, ce: 9.8, cd: 10, tag: ['cast'] },
       repel:  { n: '普攻·克敌', ty: 'basic', m: [56.12, 84.17], t: .8, ce: 9.1 },
       b24:    { n: '普攻 2-4', ty: 'basic', m: [26, 39, 13.27 * 7, 72.82, 109.22], t: 2, ce: 22, uses: 3 },
-      over:   { n: '超负荷（短按）', ty: 'skill', m: 1412.58, t: 2.05, ce: 18.3, cd: 25, tag: ['cast'], fl: 10, buff: [{ id: 'chaofuhe', n: '超负荷·全队攻击', to: 'team', d: 20, mods: { atk: .1 } }] },
+      over:   { key: '共鸣技能', n: '超负荷（短按）', ty: 'skill', m: 1412.58, t: 2.05, ce: 18.3, cd: 25, tag: ['cast'], fl: 10, buff: [{ id: 'chaofuhe', n: '超负荷·全队攻击', to: 'team', d: 20, mods: { atk: .1 } }] },
       hold:   { n: '超负荷（长按）', ty: 'skill', m: 1412.58, t: 2.05, ce: -41.7, cd: 25, tag: ['cast'], fl: 10, buff: [{ id: 'guizhen', n: '临界共鸣', to: 'self', d: 20, leave: 1, mods: { 'ty:skill': .2 } }] },
       thrum:  { n: '千声翻涌 7 段', ty: 'skill', m: [99.12 + 163.53 + 255.14 + 149.76 + 138.3 + 208.38 + 470.68, 39.77 * 7], t: 4.5, ce: 59.5, est: 1, tag: ['cast'] },
       lib:    { n: '共鸣解放·万般皆罔', ty: 'lib', m: 1192.86, t: 0, ce: 20, cd: 25, tag: ['lib'] },
@@ -1007,7 +1042,7 @@ const CHARS = {
       e:      { n: '共鸣技能·行刃', ty: 'skill', m: 286.29 * 2, t: .8, ce: 15, est: 1, cd: 12, tag: ['cast'] },
       b15:    { n: '普攻 1-5', ty: 'basic', m: [56.67, 56.67 * 2, 85, 40.3 * 3, 94.44 * 2], t: 2.8, ce: 16, est: 1, uses: 5 },
       dev:    { n: '重击·灭音', ty: 'heavy', m: 228.14, t: .8, ce: 4, est: 1, buff: [{ id: 'anyong', n: '暗涌状态', to: 'self', d: 15, leave: 1, mods: { 'el:湮灭': .2 } }] },
-      life:   { n: '暗流·破命', ty: 'skill', m: [276.35 * 2, 9.95 * 4], t: .9, ce: 15, est: 1, cd: 12, tag: ['cast'] },
+      life:   { key: '共鸣技能', n: '暗流·破命', ty: 'skill', m: [276.35 * 2, 9.95 * 4], t: .9, ce: 15, est: 1, cd: 12, tag: ['cast'] },
       u15:    { n: '暗流·普攻 1-5', ty: 'basic', m: [56.37, 93.94, 155.67, 37.13 * 3, 111.39, 28.52 * 4, 114.07], t: 3.2, ce: 20, est: 1, uses: 5 },
       thwack: { n: '暗流·重击＋鸣刃', ty: 'heavy', m: [128.83, 126.65, 9.95 * 4], t: 1.2, ce: 5, est: 1, uses: 2 },
       lib:    { n: '共鸣解放·临渊死寂', ty: 'lib', m: 1520.9, t: 0, ce: 20, cd: 16, tag: ['lib'] },
@@ -1048,7 +1083,7 @@ const CHARS = {
       lib:    { n: '共鸣解放·黑咩大暴走', t: .2, ce: 20, est: 1, cd: 16, tag: ['lib'], buff: [{ id: 'baozou', n: '黑咩大暴走', to: 'self', d: 10, leave: 1, mods: { all: .1 } }] },
       ramp:   { n: '黑咩·狂热', ty: 'skill', m: 63.32 * 4, t: .6, ce: 18, cd: 4, tag: ['cast'], buff: [YANGMIE] },
       c14:    { n: '黑咩·胡闹 1-4', ty: 'basic', m: [90.18 * 2, 56.4 * 3, 65.99 * 4, 194.01 * 3], t: 2.15, ce: 17.6, uses: 4 },
-      rupt:   { n: '黑咩·暴走之炎', ty: 'lib', m: [46.42 * 6, 495.21], t: 3.4, ce: 10 },
+      rupt:   { key: '重击', n: '黑咩·暴走之炎', ty: 'lib', m: [46.42 * 6, 495.21], t: 3.4, ce: 10 },
       outro:  { n: '延奏·热力场', t: 0, tag: ['outro'], tick: { n: '地炎', ty: 'outro', m: 176.76, count: 4, gap: 1.5 } },
       wait:   { n: '等待', t: .5 },
     },
@@ -1150,7 +1185,7 @@ const CHARS = {
       e:      { n: '共鸣技能·灭杀指令 1-3', ty: 'skill', m: [51.57 * 2, 68.76, 77.36 * 2, 103.14, 214.87 * 2], t: 2, ce: 15, est: 1, cd: 10, tag: ['cast'] },
       mercy:  { n: '重击·仁慈', ty: 'heavy', m: [39.11 * 8, 78.22], t: 1.1, ce: 15, est: 1, buff: [{ id: 'xuejue', n: '血战觉悟', to: 'self', d: 15, mods: { 'ty:lib': .1 } }] },
       lib:    { n: '共鸣解放·残响弑影', ty: 'lib', m: 596.43, t: 0, ce: 20, cd: 20, est: 1, tag: ['lib'] },
-      h15:    { n: '狂噬影狱 1-5', ty: 'basic', m: [88.07, 35.23 * 2, 52.84 * 2, 163.84, 34.82 * 6, 150.19 * 2], t: 2.4, ce: 8, est: 1, uses: 5 },
+      h15:    { key: '普攻', n: '狂噬影狱 1-5', ty: 'basic', m: [88.07, 35.23 * 2, 52.84 * 2, 163.84, 34.82 * 6, 150.19 * 2], t: 2.4, ce: 8, est: 1, uses: 5 },
       death:  { n: '重击·死告', ty: 'lib', m: [97.77 * 8, 195.53], t: 1.3, ce: 8, est: 1 },
       outro:  { n: '延奏·掠影奇袭', ty: 'outro', m: [195.98, 391.96], t: 0, tag: ['outro'] },
       wait:   { n: '等待', t: .5 },
@@ -1203,10 +1238,10 @@ const CHARS = {
       e:      { n: '共鸣技能·势式相承', ty: 'skill', m: 132.61, t: .35, ce: 3.3, tag: ['cast'] },
       lib:    { n: '共鸣解放·狮子奋迅', ty: 'lib', m: 397.62, t: 0, ce: 20, cd: 20, tag: ['lib'], buff: [{ id: 'shizi', n: '狮子奋迅', to: 'self', d: 14, mods: { 'el:冷凝': .5 } }] },
       rise:   { n: '重击·纵地金光', ty: 'heavy', m: 172.37, t: .4, ce: 2.6 },
-      gy1:    { n: '摇光金狮舞 1', ty: 'basic', m: [87.08 * 2, 116.11], t: .95, ce: 5.8 },
-      gy2:    { n: '摇光金狮舞 2', ty: 'basic', m: 31.77 * 6, t: .95, ce: 3.8 },
-      roam:   { n: '翻山越涧＋习练', ty: 'skill', m: [82.88 * 2, 248.64], t: .6, ce: 7.6, tag: ['cast'] },
-      kick:   { n: '腿打连环', ty: 'basic', m: [36.03 * 8, 192.15], t: 1.6, ce: 9.6 },
+      gy1:    { key: '普攻', n: '摇光金狮舞 1', ty: 'basic', m: [87.08 * 2, 116.11], t: .95, ce: 5.8 },
+      gy2:    { key: '普攻', n: '摇光金狮舞 2', ty: 'basic', m: 31.77 * 6, t: .95, ce: 3.8 },
+      roam:   { key: '共鸣技能', n: '翻山越涧＋习练', ty: 'skill', m: [82.88 * 2, 248.64], t: .6, ce: 7.6, tag: ['cast'] },
+      kick:   { key: '普攻', n: '腿打连环', ty: 'basic', m: [36.03 * 8, 192.15], t: 1.6, ce: 9.6 },
       outro:  { n: '延奏·踏雪点星', ty: 'outro', m: 587.94, t: 0, tag: ['outro'] },
       wait:   { n: '等待', t: .5 },
     },
@@ -1220,10 +1255,10 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·专项派送', ty: 'intro', m: 56.33 * 3, t: 1, ce: 10, est: 1, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
-      ep:     { n: '强化·前扑', ty: 'basic', m: 183.31 * 2, t: .9, ce: 12, est: 1, tag: ['cast'], buff: [{ id: 'jiasu', n: '加急件', to: 'self', d: 5, mods: { atk: .1 } }, { id: 'hongdeng', n: '红灯·导电', to: 'self', d: 5, mods: { 'el:导电': .1 } }] },
+      ep:     { key: '共鸣技能', n: '强化·前扑', ty: 'basic', m: 183.31 * 2, t: .9, ce: 12, est: 1, tag: ['cast'], buff: [{ id: 'jiasu', n: '加急件', to: 'self', d: 5, mods: { atk: .1 } }, { id: 'hongdeng', n: '红灯·导电', to: 'self', d: 5, mods: { 'el:导电': .1 } }] },
       red:    { n: '红灯聚光·普攻 1-3＋重击', ty: 'basic', m: [120.25, 138.32, 27.67 * 5, 93.73, 218.69, 88.18 * 2], t: 3.2, ce: 24, est: 1, uses: 4 },
-      eb:     { n: '强化·后撤', ty: 'basic', m: 251.79, t: .8, ce: 12, est: 1, tag: ['cast'], buff: [{ id: 'jiasu', n: '加急件', to: 'self', d: 5, mods: { atk: .1 } }] },
-      glare:  { n: '强光 ×6', ty: 'basic', m: 81.52 * 6, t: 2.2, ce: 22, est: 1, uses: 6 },
+      eb:     { key: '共鸣技能', n: '强化·后撤', ty: 'basic', m: 251.79, t: .8, ce: 12, est: 1, tag: ['cast'], buff: [{ id: 'jiasu', n: '加急件', to: 'self', d: 5, mods: { atk: .1 } }] },
+      glare:  { key: '普攻', n: '强光 ×6', ty: 'basic', m: 81.52 * 6, t: 2.2, ce: 22, est: 1, uses: 6 },
       lib:    { n: '共鸣解放·啾啾专送', ty: 'lib', m: 954.29, t: 0, ce: 20, est: 1, cd: 20, tag: ['lib'] },
       outro:  { n: '延奏·强光穿射', ty: 'basic', m: 74.56 * 4, t: 0, tag: ['outro'], buff: [{ id: 'ddyz', n: '灯灯延奏', to: 'next', d: 10, leave: 1, mods: { 'dpty:skill': .38 } }] },
       wait:   { n: '等待', t: .5 },
@@ -1237,7 +1272,7 @@ const CHARS = {
     acts: {
       intro:  { n: '变奏·携攻守阵', ty: 'intro', m: 208.76, t: 1.1, ce: 10, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
-      tc:     { n: '御反之隙 1-3', ty: 'basic', base: 'def', m: [86.2, 110.93, 145.41], t: 1.6, ce: 15, uses: 3, shield: 3 },
+      tc:     { key: '普攻', n: '御反之隙 1-3', ty: 'basic', base: 'def', m: [86.2, 110.93, 145.41], t: 1.6, ce: 15, uses: 3, shield: 3 },
       e:      { n: '共鸣技能·固若金汤', ty: 'skill', base: 'def', m: 134.92, t: .55, ce: 15, cd: 15, tag: ['cast'], buff: [{ id: 'panyan', n: '磐岩护壁', to: 'team', d: 15, mods: { def: .15 } }] },
       b14:    { n: '普攻 1-4', ty: 'basic', m: [90.15, 84.84, 55.67 * 2, 270.39], t: 2.15, ce: 28.5, uses: 4 },
       lib:    { n: '共鸣解放·不动如山', ty: 'lib', base: 'def', m: 449.71, t: 0, ce: 20, cd: 16, tag: ['lib'] },
@@ -1255,9 +1290,9 @@ const CHARS = {
       intro:  { n: '变奏·遂心匣', ty: 'intro', m: [89.47, 109.35], t: 1, ce: 10, est: 1, tag: ['intro'], buff: [{ id: 'jianlou', n: '捡漏', to: 'self', d: 14, mods: { 'el:冷凝': .15 } }] },
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
       e:      { n: '共鸣技能·匣中问祯', ty: 'skill', m: 156.46, t: .7, ce: 12, est: 1, cd: 10, tag: ['cast', 'heal'], skillHeal: 1 },
-      ant:    { n: '奇珍赏', ty: 'skill', m: 257.6, t: .9, ce: 10, est: 1, tag: ['heal'] },
+      ant:    { key: '普攻', n: '奇珍赏', ty: 'skill', m: 257.6, t: .9, ce: 10, est: 1, tag: ['heal'] },
       frost:  { n: '重击·落霜坠', ty: 'heavy', m: 14.45 * 6, t: 1, ce: 6, est: 1 },
-      poem:   { n: '诗中物', ty: 'skill', m: 372.1, mods: { all: .7 }, t: 1.4, ce: 12, est: 1, tag: ['heal'] },
+      poem:   { key: '长按普攻', n: '诗中物', ty: 'skill', m: 372.1, mods: { all: .7 }, t: 1.4, ce: 12, est: 1, tag: ['heal'] },
       lib:    { n: '共鸣解放·如意卜', ty: 'lib', m: 327.19, t: 0, ce: 20, est: 1, cd: 20, tag: ['lib'] },
       outro:  { n: '延奏·历久弥珍', t: 0, tag: ['outro'], buff: [{ id: 'yhyz', n: '釉瑚延奏·协同加深', to: 'next', d: 28, mods: { dpco: 1 } }] },
       wait:   { n: '等待', t: .5 },
@@ -1273,7 +1308,7 @@ const CHARS = {
       intro:  { n: '变奏·轰雷', ty: 'intro', base: 'def', m: 63.62, t: 1, ce: 10, est: 1, tag: ['intro'] },
       echo:   { n: '声骸技能', echo: 1, t: .5, est: 1 },
       e:      { n: '共鸣技能·雷之楔', ty: 'skill', base: 'def', m: 23.86, t: .5, ce: 15, est: 1, cd: 3, tag: ['cast'], tick: { n: '雷之楔（协同）', ty: 'skill', base: 'def', m: 7.96, count: 10, gap: 1.2, coord: 1 } },
-      up:     { n: '掀雷＋引爆', ty: 'skill', base: 'def', m: [39.77 * 1.4, 59.65], t: .8, ce: 15, est: 1, tag: ['cast'] },
+      up:     { key: '共鸣技能', n: '掀雷＋引爆', ty: 'skill', base: 'def', m: [39.77 * 1.4, 59.65], t: .8, ce: 15, est: 1, tag: ['cast'] },
       b15:    { n: '雷厉风行·普攻 1-5', ty: 'basic', base: 'def', m: [24.56, 25.91 * 2, 10.92 * 2, 16.38 * 2, 11.46 * 5, 16.37 * 3, 32.74], t: 2.4, ce: 20, est: 1, uses: 5 },
       lib:    { n: '共鸣解放·寂土重明', ty: 'lib', base: 'def', m: 174.96 * 2, t: 0, ce: 20, est: 1, cd: 20, tag: ['lib'] },
       outro:  { n: '延奏·落雷', t: 0, tag: ['outro'] },
@@ -1304,7 +1339,7 @@ const YUMIAN = { id: 'yumian', n: '驭冕·重击', to: 'self', d: 15, mods: { '
 const LIANGYI = { id: 'guangying3', n: '光影双生·无视防御', to: 'self', d: 6, mods: { ign: .08 } };
 const WEAPONS = {
   '魇欲': { type: '音感仪', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
-    on: { cast: [{ id: 'yanyu', n: '魇欲·普攻', to: 'self', d: 8, mods: { 'ty:basic': .12 } }, { id: 'yanyu2', n: '魇欲·热熔', to: 'self', d: 30, mods: { 'el:热熔': .24 } }, { id: 'yanyu3', n: '魇欲·全队伤害', to: 'team', d: 30, mods: { all: .24 } }] } /* 热熔加成和全队伤害要先附加恒谐或震谐·偏移，安娜放技能时就会附加，这里按放技能时触发 */ },
+    on: { cast: [{ id: 'yanyu', n: '魇欲·普攻', to: 'self', d: 8, mods: { 'ty:basic': .12 } }], shift: [{ id: 'yanyu2', k: 'zx', n: '魇欲·热熔', to: 'self', d: 30, mods: { 'el:热熔': .24 } }, { id: 'yanyu3', k: 'zx', n: '魇欲·全队伤害', to: 'team', d: 30, mods: { all: .24 } }] } /* k：偏移的种类，zx 是震谐或恒谐，jx 是集谐；热熔加成和全队伤害只认恒谐、震谐，达妮娅拿着不会触发 */ },
   '时和岁稔': { type: '长刃', atk: 587, sub: { cr: .243 }, mods: { all: .12 },
     on: { intro: [{ id: 'suiyun', n: '岁蕴', to: 'self', d: 12, mods: { 'ty:skill': .24 } }],
           cast: [{ id: 'fuze', n: '福泽', to: 'self', d: 12, mods: { 'ty:skill': .24 } }] } },
@@ -1360,10 +1395,10 @@ const WEAPONS = {
   '林间的咏叹调': { type: '佩枪', atk: 500, sub: { cr: .36 }, mods: { atk: .12 },
     on: { erAdd: [{ id: 'linjian', n: '林间的咏叹调', to: 'self', d: 10, mods: { 'el:气动': .24 } }],
           erHit: [{ id: 'linjian2', n: '咏叹调·减气动抗', to: 'team', d: 20, mods: { 'res:气动': .1 } }] } },
-  '赝作的矮星': { type: '音感仪', atk: 500, sub: { cr: .36 }, mods: { atk: .12 }, on: { shift: [{ id: 'aixing', n: '赝作的矮星·解放', to: 'self', d: 5, mods: { 'ty:lib': .36 } }], fbAdd: [{ id: 'aixing', n: '赝作的矮星·解放', to: 'self', d: 5, mods: { 'ty:lib': .36 } }] },
-    onShiftTeam: { id: 'aixing2', n: '赝作的矮星·攻击', to: 'self', d: 15, mods: { atk: .24 } } },
+  '赝作的矮星': { type: '音感仪', atk: 500, sub: { cr: .36 }, mods: { atk: .12 }, on: { shift: [{ id: 'aixing', k: 'jx', n: '赝作的矮星·解放', to: 'self', d: 5, mods: { 'ty:lib': .36 } }], fbAdd: [{ id: 'aixing', n: '赝作的矮星·解放', to: 'self', d: 5, mods: { 'ty:lib': .36 } }] },
+    onShiftTeam: { id: 'aixing2', k: 'jx', n: '赝作的矮星·攻击', to: 'self', d: 15, mods: { atk: .24 } } },
   '云琅': { type: '迅刀', atk: 500, sub: { cr: .36 }, mods: { atk: .12 },
-    on: { shift: [{ id: 'yunlang', n: '云琅·气动', to: 'self', d: 15, max: 5, mods: { 'el:气动': .112 } }, { id: 'yunlang2', n: '云琅·无视防御', to: 'self', d: 15, afterMax: 'yunlang', mods: { ign: .1 } }] } },
+    on: { shift: [{ id: 'yunlang', k: 'jx', n: '云琅·气动', to: 'self', d: 15, max: 5, mods: { 'el:气动': .112 } }, { id: 'yunlang2', k: 'jx', n: '云琅·无视防御', to: 'self', d: 15, afterMax: 'yunlang', mods: { ign: .1 } }] } },
   '千般渡': { type: '长刃', atk: 412, sub: { hp: .722 }, mods: { all: .12 },
     on: { shield: [{ id: 'chengtian', n: '千般渡·承天', to: 'self', d: 7, max: 6, mods: { cd: .04 } }, { id: 'chengtian2', n: '千般渡·重击暴击', to: 'self', d: 7, afterMax: 'chengtian', mods: { 'crty:heavy': .12 } }, { id: 'chengtian3', n: '千般渡·无视防御', to: 'self', d: 2, mods: { 'ign:heavy': .3 } }] } },
   '天之苍苍': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { hvAdd: [{ id: 'cangcang', n: '天之苍苍', to: 'self', d: 8, mods: { 'dpty:heavy': .36, 'ign:heavy': .12 } }] } },
@@ -1379,13 +1414,13 @@ const WEAPONS = {
   '碎骨': { type: '佩枪', atk: 500, sub: { cd: .72 }, mods: { atk: .12 },
     on: { intro: [{ id: 'suigu', n: '碎骨·普攻', to: 'self', d: 14, mods: { 'ty:basic': .24 } }], hack: [{ id: 'suigu2', n: '碎骨·骇破普攻', to: 'self', d: 14, mods: { 'ty:basic': .12 } }, { id: 'suigu3', n: '碎骨·全队攻击', to: 'team', d: 30, mods: { atk: .24 } }] } },
   '安魂': { type: '佩枪', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { hp: .12 }, on: {} },
-  '永远的启明星': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { shift: [QIMING], fbAdd: [QIMING] } },
+  '永远的启明星': { type: '迅刀', atk: 587, sub: { cr: .243 }, mods: { all: .12 }, on: { shift: [{ ...QIMING, k: 'zx' }], fbAdd: [QIMING] } },
   '溢彩荧辉': { type: '佩枪', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
     on: { intro: [YICAI], basicDmg: [YICAI], shiftBasic: [{ id: 'yicai2', n: '溢彩荧辉·全队伤害', to: 'team', d: 30, max: 3, mods: { all: .08 } }] } },
   '宙算仪轨': { type: '长刃', ce: ['lib', 8], atk: 412, sub: { er: .77 }, mods: { def: .16 },
     on: { field: [{ id: 'yigui', n: '宙算仪轨·全队暴伤', to: 'team', d: 25, mods: { cd: .2 } }] } /* 谐振场每 3 秒治疗一次，按全程覆盖 */ },
   '白昼之脊': { type: '臂铠', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
-    on: { basicDmg: [{ id: 'baizhou', n: '白昼之脊·衍射', to: 'self', d: 4, mods: { 'el:衍射': .2 } }], shift: [{ id: 'baizhou2', n: '白昼之脊·普攻加深', to: 'self', d: 6, mods: { 'dpty:basic': .2, 'ign:basic': .1 } }] } },
+    on: { basicDmg: [{ id: 'baizhou', n: '白昼之脊·衍射', to: 'self', d: 4, mods: { 'el:衍射': .2 } }], shift: [{ id: 'baizhou2', k: 'jx', n: '白昼之脊·普攻加深', to: 'self', d: 6, mods: { 'dpty:basic': .2, 'ign:basic': .1 } }] } },
   '昭日译注': { type: '臂铠', atk: 587, sub: { cd: .486 }, mods: { atk: .12 },
     on: { intro: [ZHAORI], echoCast: [ZHAORI], echoDmg: [{ id: 'zhaori2', n: '昭日译注·无视防御', to: 'self', d: 6, mods: { ign: .1 } }] } },
   '存帧': { type: '音感仪', atk: 587, sub: { cr: .243 }, mods: { atk: .12 },
@@ -1577,7 +1612,10 @@ const ECHOES = {
     onOutro: { need: 'gelou0', buff: { id: 'gelou', n: '格洛犸图', to: 'next', d: 15, mods: { 'el:冷凝': .12 } } } },
   '海维夏': { el: '衍射', m: 27.36 * 10, cd: 20, buff: [{ id: 'haiweixia0', n: '海维夏待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'haiweixia0', buff: { id: 'haiweixia', n: '海维夏', to: 'next', d: 15, mods: { all: .1 } } } },
-  '截形煞': { el: '热熔', m: 273.6, cd: 20, mods: { er: .1 } }, /* 茜染怀想之花套的首位声骸：佩戴者共鸣效率 +10% */
+  '解形煞': { el: '热熔', m: 273.6, cd: 20, mods: { er: .1 } }, /* 茜染怀想之花套的首位声骸：佩戴者共鸣效率 +10% */
+  /* 3C 首位声骸。两把同时装配时冷却 8 秒、可存 2 次，渊陨重锋改算衍射。渊陨重锋是 5 秒内连射，每发 2.01%，发数没有公开，按每秒 10 发估 */
+  '双极·星升辉铳': { el: '衍射', m: 80.51 * 2, cd: 8, mods: { 'el:衍射': .12, 'ty:basic': .12 } },
+  '双极·渊陨重锋': { el: '导电', m: 2.01 * 50, cd: 8, mods: { 'el:导电': .12, 'ty:basic': .12 } },
   '绝息魄': { el: '导电', m: 91.18 * 3, cd: 20, mods: {}, buff: [{ id: 'juexi0', n: '绝息魄待命', to: 'self', d: 15, hide: 1, mods: {} }],
     onOutro: { need: 'juexi0', buff: { id: 'juexi', n: '绝息魄', to: 'next', d: 15, mods: { 'el:导电': .12 } } } },
   '炉芯机骸': { el: '热熔', m: 351, cd: 20, mods: { er: .1 } },
@@ -1594,6 +1632,8 @@ const ECHOES = {
     buff: [{ id: 'miuwu', n: '无归的谬误', to: 'team', d: 20, mods: { atk: .1 } },
            { id: 'miuwu2', n: '谬误·共鸣效率', to: 'self', d: 20, hide: 1, mods: { er: .1 } }] },
 };
+/* 需要变身的声骸：放在延奏前，切人后会自己在场上放完，只占一点点出手时间 */
+for (const k of ['梦魇·燎照之骑', '辉萤军势', '梦魇·云闪之鳞', '梦魇·朔雷之鳞', '罗蕾莱', '无冠者', '无常凶鹭', '梦魇·无常凶鹭', '异构武装', '叹息古龙', '伪作的神王', '炉芯机骸', '迷胧幻蛾', '天傀劫煞', '梦魇·赫卡忒']) ECHOES[k].tf = 1;
 
 /* 5 星满级声骸主词条 */
 const MAIN = {
@@ -1653,8 +1693,12 @@ const ART = {
   lucilla: 'art/lucilla.webp', // 洛瑟菈
   qingxiao: 'art/qingxiao.webp', // 清宵
   yuanwu: 'art/yuanwu.webp', // 渊武
+  roccia: 'art/roccia.webp', // 洛可可
+  carlotta: 'art/carlotta.webp', // 珂莱塔
   roverE: 'art/roverE.webp', // 漂泊者·导电
   roverA: 'art/roverA.webp', // 漂泊者·气动
+  roverS: 'art/roverE.webp', // 漂泊者·衍射（没有单独的图，和导电共用）
+  roverH: 'art/roverE.webp', // 漂泊者·湮灭（没有单独的图，和导电共用）
   lumi: 'art/lumi.webp', // 灯灯
   chixia: 'art/chixia.webp', // 炽霞
   aemeath: 'art/aemeath.webp', // 爱弥斯
@@ -1749,7 +1793,7 @@ const WIMG = new Set(["魇欲", "万物持存的注释", "不屈命定之冠", "
 
 /* 终焉矩阵本期规则（每期都会换，换期后改这里）。数字整理自游戏公告和攻略站，只用数字和事实 */
 const MATRIX = {
-  name: '心明魇灭', ver: '4.0', end: '4.4 版本结束（服务器时间，本周期分多个阶段，现在是第一阶段）',
+  name: '心明魇灭', ver: '4.0', end: '4.4 版本结束', phase: '第一阶段',
   /* 四种增幅回路，每队选一种，次数不限（S3 第一阶段，玩家截图） */
   buffs: {
     gen: { n: '通用强化', d: '敌人受到最终伤害 +20%，受到共鸣技能最终伤害再 +20%' },
@@ -1782,8 +1826,20 @@ const MATRIX = {
      积分 = 打掉的血量 × 系数（每只 BOSS 取整），矩阵奇藏击杀另加 1000 分。轮次积分系数 ×1.00 / ×1.15 / ×1.25（游戏内说明） */
   /* BOSS 等级：第一轮 100 级，第二轮 110 级，第三轮起 120 级 */
   lv: [100, 110, 120],
-  score: { hp: [[7296274, 8025902], [11449980, 15307638]], base: 23266826.4, step: .05, coef: [[.000834, .000918], [.00096, .001055], [.001043, .001147]], kill: 1000, res: 40, gap: 3, five: 5000, need: 4, tiers: [12000, 16000, 21000, 29000, 37000, 45000, 58000] },
-  rules: ['每队 2 分钟，按造成的伤害计分', '同一个角色只能上场 1 次（上面列出的角色 2 次），武器不能在两队之间共用', '每队开打前选 1 种增幅回路，次数不限', '奇点扩张：上场队伍不限，BOSS 打完一轮会以更多血量再来一轮；4 支队伍各拿到 5000 分可以领满星声，累计 58000 分拿称号', '每个 BOSS 抗一种属性，打它时避开对应属性的主力输出', '轮次积分系数：第 1 轮 ×1.00，第 2 轮 ×1.15，第 3 轮及以后 ×1.25', '击败 BOSS 后当前队伍全员免疫伤害且不会被打断，持续 15 秒', '危机特勤：每个阶段系统指定 1 名角色额外获得 1 点疲劳值（第一阶段：丽贝卡）', '特殊回路·算力支援：敌人受到伤害最终 +45%，代替通常回路；使用时要额外选 3 名共鸣者提供支援，他们的疲劳值全部清空；本期共可使用 2 次（本站会自动挑出最值得用的队伍和支援角色）', '本周期第二阶段新增隧铠编队，可以选隧铠进行矩阵战斗（本站暂不计算）'],
+  score: { hp: [[7296274, 8025902], [11449980, 15307638]], base: 23266826.4, step: .05, coef: [[.000834, .000918], [.00096, .001055], [.001043, .001147]], kill: 1000, res: 40, gap: 3, waves: [2, 3, 4, 6, 9], teams: [3, 4, 6] },
+  /* 本期任务（游戏内原文）。新阶段会加挑战任务，照着往下加就行：
+     waves：整场累计击败 w 波；carry：有 teams 支队伍在第 R 轮起各击败 k 波；pts：带 who 里任一角色的队伍单场拿 p 分；sum：整个周期累计 w 波 */
+  data: [100, 250, 400, 600, 800], phases: 5,
+  tasks: [
+    { id: 'mimic', g: '循环任务', n: '在奇点扩张中，击败 1 次矩阵奇藏', pt: 60, t: 'waves', w: 5 },
+    { id: 'w8', g: '循环任务', n: '在奇点扩张中，击败 8 个波次敌人', pt: 50, t: 'waves', w: 8 },
+    { id: 'two', g: '循环任务', n: '在奇点扩张中，存在 2 支在轮次 2 后击败 2 个波次敌人的队伍', pt: 50, t: 'carry', teams: 2, k: 2, R: 2 },
+    { id: 'four', g: '挑战任务', n: '在奇点扩张中，在轮次 2 后使用一支队伍击败 4 个波次敌人', pt: 25, t: 'carry', teams: 1, k: 4, R: 2 },
+    { id: 'anna', g: '挑战任务', n: '单场战斗携带露希尔或安娜的队伍获得 18000 奇点扩张积分', pt: 25, t: 'pts', who: ['anna'], p: 18000, lack: '你还没有安娜。露希尔 4.0 下半期才开放，等拿到其中一个再做。' },
+    { id: 'boost', g: '挑战任务', n: '单场战斗携带强化共鸣者的队伍获得 5000 奇点扩张积分', pt: 25, t: 'pts', who: 'boost', p: 5000, lack: '你还没有本期的强化共鸣者。' },
+    { id: 'w50', g: '挑战任务', n: '本周期在奇点扩张中，累积击败 50 波次敌人', pt: 25, t: 'sum', w: 50 },
+  ],
+  rules: ['每队 2 分钟，按造成的伤害计分', '同一个角色只能上场 1 次（上面列出的角色 2 次），武器不能在两队之间共用', '每队开打前选 1 种增幅回路，次数不限', '奇点扩张：上场队伍不限，5 只 BOSS 打完一轮后会以更多血量再来一轮','阶段奖励看击败了几波敌人（1 只 BOSS 算 1 波）：击败 2、3、4 波，再有 3 支、4 支队伍各击败 1 波，就能领满星声；6 波、9 波和 6 支队伍各击败 1 波另给材料和称号', '每个 BOSS 抗一种属性，打它时避开对应属性的主力输出', '轮次积分系数：第 1 轮 ×1.00，第 2 轮 ×1.15，第 3 轮及以后 ×1.25', '击败 BOSS 后当前队伍全员免疫伤害且不会被打断，持续 15 秒', '危机特勤：每个阶段系统指定 1 名角色额外获得 1 点疲劳值（第一阶段：丽贝卡）', '特殊回路·算力支援：敌人受到伤害最终 +45%，代替通常回路；使用时要额外选 3 名共鸣者提供支援，他们的疲劳值全部清空；本期共可使用 2 次', '本周期第二阶段新增隧铠编队，可以选隧铠进行矩阵战斗（本站暂不计算）'],
 };
 
 /* 逆境深塔·深境区（中间的深境之塔）。每月更新一次，数据来自社区实测记录（ゲームウィズ、アラおじ），改期时照着改这里
@@ -1817,7 +1873,7 @@ const TOWER = {
 const META = [
   ['hsin', 'suoming', 'lily'], ['hsin', 'suoming', 'shorekeeper'], ['hsin', 'roverE', 'suisui'],
   ['qingxiao', 'denia', 'mornye'], ['jingran', 'iuno', 'shorekeeper'], ['hiyuki', 'lucilla', 'chisa'], ['xuanling', 'chisa', 'suisui'],
-  ['aemeath', 'lynae', 'mornye'], ['sigrika', 'qiuyuan', 'shorekeeper'], ['luuk', 'denia', 'mornye'], ['lucy', 'rebecca', 'mornye'],
+  ['aemeath', 'lynae', 'mornye'], ['aemeath', 'anna', 'mornye'], ['sigrika', 'qiuyuan', 'shorekeeper'], ['luuk', 'denia', 'mornye'], ['lucy', 'rebecca', 'mornye'],
   ['cartethyia', 'ciaccona', 'chisa'], ['augusta', 'iuno', 'shorekeeper'], ['galbrena', 'lupa', 'mornye'], ['phrolova', 'cantarella', 'shorekeeper'],
   ['zani', 'phoebe', 'shorekeeper'], ['carlotta', 'zhezhi', 'shorekeeper'], ['jinhsi', 'zhezhi', 'shorekeeper'], ['brant', 'lupa', 'changli'],
   ['changli', 'brant', 'lupa'], ['camellya', 'sanhua', 'shorekeeper'], ['jiyan', 'mortefi', 'verina'], ['xiangli', 'yinlin', 'verina'],
@@ -1833,5 +1889,11 @@ const Y3 = m => ROLES.heal.includes(m) ? [...new Set(ROLES.heal.concat(ROLES.sub
 /* 招式的按键类型和是否属于共鸣回路（从各角色官方技能说明提取：共鸣技能、共鸣解放的技能名，以及共鸣回路一节写到的招式）。[按键, 回路 1/0]，按键为空表示说明里没写 */
 const SKN = {"jinhsi":{"流光夕影":["共鸣技能",0],"神霓飞芒":["共鸣技能",0],"移岁诛邪":["共鸣解放",0],"万物一心":["",1],"乘岁凌霄":["",1],"惊龙破空":["共鸣技能",1],"同奏":["",1]},"zhezhi":{"以形写神":["共鸣技能",0],"虚实境趣":["共鸣解放",0],"墨鹤":["共鸣解放",0],"妙笔丹青":["",1],"鹤影":["",1],"构形":["重击",1],"神来之笔":["共鸣技能",1],"极意·神来之笔":["共鸣技能",1]},"changli":{"赫羽三相":["共鸣技能",0],"心眼·劫":["共鸣技能",0],"心眼·征":["普攻",0],"心眼·冲":["普攻",0],"离火照丹心":["共鸣解放",0],"焰羽":["共鸣解放",0],"焚身以火":["重击",1]},"verina":{"扩繁试验":["共鸣技能",0],"草木生长":["共鸣解放",0],"光合标记":["共鸣解放",0],"星星花绽放":["空中攻击",1]},"shorekeeper":{"混沌理论":["共鸣技能",0],"终末回环":["共鸣解放",0],"浅析星域":["共鸣解放",0],"深潜星域":["共鸣解放",0],"解限星域":["共鸣解放",0],"群星漫响":["",1],"耀星·蝶":["",1],"演绎":["",1],"衍变":["",1]},"jiyan":{"枪扫风定":["共鸣技能",0],"苍躣八荒·谋定":["共鸣解放",0],"破阵状态":["共鸣解放",0],"破阵之枪":["重击",0],"苍龙破阵":["",1],"苍躣八荒·后动":["共鸣解放",1]},"mortefi":{"激昂变奏":["共鸣技能",0],"暴烈终曲":["共鸣解放",0],"浮翼狂想":["共鸣解放",0],"加强音":["共鸣解放",0],"怒火赋格":["共鸣技能",1]},"xiangli":{"基本推衍":["共鸣技能",0],"思维矩阵":["共鸣解放",0],"察类明故":["",1],"应刃":["共鸣技能",1],"万方法则":["共鸣技能",1],"解裂重构":["空中攻击",1]},"yinlin":{"磁殛咆哮":["共鸣技能",0],"磁殛状态":["共鸣技能",0],"磁殛爆发":["共鸣技能",0],"召雷磁爆":["共鸣技能",0],"破天雷灭击":["共鸣解放",0],"千面魅影":["",1],"缚罪标记":["",1],"惩罚印记":["",1],"审判值":["",1]},"camellya":{"盛放与凋零的轮舞":["共鸣技能",0],"红椿盛绽":["共鸣技能",0],"盛绽状态":["共鸣技能",0],"芳华绽烬":["共鸣解放",0],"植物性宇宙":["",1],"一日花":["",1]},"sanhua":{"朔雪永冻":["共鸣技能",0],"焦瞑冻土":["共鸣解放",0],"无明心音":["",1],"爆裂":["重击",1],"冰绽":["",1],"冰痕区域扩大规则":["",1]},"roccia":{"高难度设计":["共鸣技能",0],"即兴喜剧，开场":["共鸣解放",0],"道具师的自我修养":["",1],"飞跃幻想":["",1],"幻想照进现实":["普攻",1]},"carlotta":{"暴力美学":["共鸣技能",0],"变彩":["共鸣技能",0],"示我璀璨":["共鸣技能",0],"新浪潮时代":["共鸣解放",0],"解离":["共鸣解放",0],"枪花轮舞":["共鸣解放",0],"死兆":["共鸣解放",0],"致死以终":["共鸣解放",0],"艺间巡礼":["",1],"揭幕者":["",1]},"phoebe":{"追寻光芒之所":["共鸣技能",0],"启明之誓愿":["共鸣解放",0],"交错星辉的祝祷":["",1]},"zani":{"无眠守望":["共鸣技能",0],"晨昏交替之时":["共鸣解放",0],"黯夜将明":["",1]},"cantarella":{"幽影共舞":["共鸣技能",0],"翩跹":["共鸣技能",0],"斑驳幻梦":["共鸣技能",0],"迷梦":["共鸣技能",0],"海面之下":["共鸣解放",0],"陷溺":["共鸣解放",0],"弥漫":["共鸣解放",0],"溟海苏生":["",1],"迷离获取途径":["",1],"颤栗获取途径":["",1],"感知汲取":["",1]},"brant":{"起锚！":["共鸣技能",0],"直到世界尽头":["共鸣解放",0],"海中戏剧":["",1]},"lupa":{"围猎":["共鸣技能",0],"凶噬":["共鸣技能",0],"荣光欢酣于火":["共鸣解放",0],"追猎":["共鸣解放",0],"破敌":["共鸣技能",0],"赛点沸腾":["共鸣解放",0],"焰狼宣告":["",1],"燃旗":["",1],"狼舞的决意":["共鸣技能",1],"狼舞的决意·极":["共鸣技能",1]},"cartethyia":{"此剑以人之名":["共鸣技能",0],"听骑士从心祈愿":["共鸣解放",0],"化身·卡提希娅":["共鸣解放",0],"化身·芙露德莉斯":["共鸣解放",0],"看潮怒风哮之刃":["共鸣解放",0],"暴风雨":["",1],"芙露德莉斯":["闪避反击",1],"上挑攻击·芙露德莉斯":["",1],"此剑为潮浪之意":["共鸣技能",1],"凭风斩浪破敌":["共鸣技能",1]},"ciaccona":{"谐律速奏":["共鸣技能",0],"歌者的三重华彩":["共鸣解放",0],"演绎状态":["共鸣解放",0],"交响诗·主音":["共鸣解放",0],"风与诗乐的交响":["",1],"四拍重奏":["重击",1]},"phrolova":{"稍纵即逝的梦呓":["共鸣技能",0],"往日深渊的圆舞曲":["共鸣解放",0],"指挥状态":["共鸣解放",0],"赫卡忒":["普攻",0],"强化攻击·弦乐·赫卡忒":["共鸣解放",0],"强化攻击·管乐·赫卡忒":["共鸣解放",0],"强化攻击·彩乐·赫卡忒":["共鸣解放",0],"谢幕":["共鸣解放",0],"新世界狂想曲":["",1],"亡与死的乐章":["普攻",1],"永不消逝的梦呓":["共鸣技能",1]},"augusta":{"斩锋":["共鸣技能",0],"至日的征伐":["共鸣解放",0],"誓锋不殒":["共鸣解放",0],"赫日威临":["共鸣解放",0],"赫日威临·烈阳":["共鸣解放",0],"赫日威临·不朽者之肃":["共鸣解放",0],"王之界域":["共鸣解放",0],"曜阳如我":["",1],"不败恒阳·迅击":["闪避反击",1],"不败恒阳·跃空":["共鸣技能",1],"不败恒阳·落袭":["共鸣技能",1]},"iuno":{"先觉赋格":["共鸣技能",0],"原初的律动":["共鸣技能",0],"告终的喧响":["共鸣技能",0],"未终的喧响":["共鸣技能",0],"越限的弦引":["共鸣技能",0],"溺失月海":["共鸣解放",0],"于盈亏间涨落":["",1],"月相流转":["",1],"月相流转·弦月":["",1],"月相流转·新月":["",1],"至臻的完满":["重击",1],"满月领域":["",1],"苍白死光的祝颂":["",1],"灵性":["",1]},"galbrena":{"边缘翼动":["共鸣技能",0],"迫近":["共鸣技能",0],"恶翼扬升":["共鸣技能",0],"炼净":["共鸣解放",0],"超阈限":["",1],"恶魔位格":["",1],"炽天猎杀":["普攻",1],"炼羽裁决":["重击",1],"火狱暴雨":["空中攻击",1],"罪业当涤":["闪避反击",1],"掠袭":["共鸣技能",1],"地狱穿行":["",1],"内燃烧":["",1]},"qiuyuan":{"穿林打叶":["共鸣技能",0],"不辞远":["共鸣技能",0],"万钧一断":["共鸣解放",0],"裁竹为锋":["",1],"答剑·质黑相青":["普攻",1],"竹照":["",1],"淋漓醉墨":["",1]},"chisa":{"碎面构图":["共鸣技能",0],"解弦之眼":["共鸣技能",0],"齿轨轮回":["共鸣技能",0],"即刻·归无":["共鸣解放",0],"万缕·汇终":["共鸣解放",0],"解弦视界·万理归尘":["",1],"虚湮之线":["",1],"电锯模式":["",1],"锯环·疾攻":["",1],"电锯模式·闪避反击":["",1],"锯环·终结":["",1],"命弦·掠行":["",1]},"lynae":{"琳奈式创想":["共鸣技能",0],"爆炸喷涂":["共鸣解放",0],"向着多彩的明天！":["普攻",0],"色光混合律":["",1],"「光学取样」阶段":["",1],"绮彩巡游":["",1],"幻光折跃":["普攻",1],"虹彩飞溅":["普攻",1],"视觉冲击":["普攻",1],"共鸣模态":["",1]},"mornye":{"解算":["共鸣技能",0],"期望误差":["共鸣技能",0],"最优求解":["共鸣技能",0],"分布式阵列":["共鸣技能",0],"临界协议":["共鸣解放",0],"强谐振场":["共鸣解放",0],"质能等价":["",1],"基准模式":["",1],"位势转换":["重击",1],"谐振场":["",1],"反演":["重击",1],"观测标记":["",1],"干涉标记":["",1],"视域":["",1],"震谐响应·粒子射流":["",1]},"aemeath":{"共赴长航":["共鸣技能",0],"构型切换":["共鸣技能",0],"合击·突刺·兵装融合":["共鸣技能",0],"合击·突刺·启明之音":["共鸣技能",0],"机兵":["普攻",0],"飞至启明之时":["共鸣解放",0],"星辉破界而来·过载":["共鸣解放",0],"星屑共振":["共鸣解放",0],"星辉破界而来·于此释放":["共鸣解放",0],"星辉破界而来·终结":["共鸣解放",0],"为寂静赋形":["",1],"光翼共奏之时":["",1],"光翼共奏·降临":["共鸣技能",1],"光翼共奏·登台":["共鸣技能",1],"共鸣模态":["",1],"震谐响应·星爆":["",1],"流光突进":["",1]},"luuk":{"所有陨落在此重逢":["共鸣技能",0],"流金回潮":["共鸣技能",0],"斩杀日冕":["共鸣技能",0],"斩杀日冕·环":["共鸣技能",0],"斩杀日冕·破":["共鸣技能",0],"斩杀日冕·曜":["共鸣技能",0],"流金贯行":["普攻",0],"日髓阵列":["共鸣技能",0],"终局之释义":["共鸣技能",0],"于永冻中释义":["共鸣解放",0],"自霜中诞生的火光":["",1],"判决大地裂响":["空中攻击",1],"黄金的裁量":["",1],"黄金诊律":["",1],"日辉庇覆":["",1],"光雨裁下":["",1],"日髓碎刃":["",1]},"sigrika":{"罗伊近身格斗技":["共鸣技能",0],"嘭嘭！":["共鸣技能",0],"大嘭嘭！":["共鸣技能",0],"日灵帮帮忙":["共鸣技能",0],"如那期望般！":["共鸣解放",0],"专注":["共鸣解放",0],"在那浩瀚中":["",1],"符语本源":["重击",1],"符语爆破":["",1],"符语链刃":["",1],"符语日灵":["",1],"「天赋？」":["",1],"我即语义":["",1]},"lucilla":{"幻象定帧":["共鸣技能",0],"补光":["共鸣技能",0],"追光":["共鸣技能",0],"历历在目":["共鸣解放",0],"溯念留形":["普攻",0],"断舍离":["共鸣解放",0],"追忆":["空中攻击",0],"记忆宫殿":["",1],"既视感":["",1],"胶卷":["",1],"变焦":["",1],"遗忘":["",1],"走马观花":["",1]},"hiyuki":{"霜罚":["共鸣技能",0],"常世身":["共鸣技能",0],"霜罚·白玉切":["共鸣技能",0],"霜罚·落华":["共鸣技能",0],"预求我身":["共鸣解放",0],"预求我身·见心":["共鸣解放",0],"预求我身·归刃":["共鸣解放",0],"万世霜天":["",1],"霜冻效应":["",1],"居合架势":["",1],"居合":["普攻",1],"心念":["",1],"寒意":["",1],"武霜·居合":["",1],"淬寒·枯霜":["",1],"锻雪·归刃":["",1]},"denia":{"泡沫蜜饵":["共鸣技能",0],"拟态泡泡·布景之形":["共鸣技能",0],"轻唤·幻灭之形":["共鸣技能",0],"放逐·幻灭之形":["共鸣技能",0],"帷幕终景":["共鸣解放",0],"帷幕终景·布景之形":["共鸣解放",0],"帷幕终景·幻灭之形":["共鸣解放",0],"熵变强化·幻灭之形":["共鸣解放",0],"熵变强化·布景之形":["共鸣解放",0],"“天衣无缝”":["",1],"蚀域":["",1],"共鸣模态·聚爆":["",1],"共鸣模态·集谐":["",1]},"qingxiao":{"浮声一刹":["共鸣技能",0],"浮声一刹·行罚":["共鸣技能",0],"浮声一刹·凌霄":["共鸣技能",0],"天光云影沧澜兴":["共鸣解放",0],"无相心剑":["",1],"昙体仙身":["闪避反击",1],"天钧荡煞·昙体仙身":["重击",1],"心识锁定":["",1],"天心空明":["",1],"护体剑光":["",1],"御剑飞行":["",1],"清绝剑遁":["",1]},"jingran":{"撞煞":["共鸣技能",0],"阴蚀骨":["共鸣技能",0],"阳焚身":["共鸣技能",0],"破秽":["共鸣技能",0],"黄泉渡":["共鸣技能",0],"往生送":["共鸣技能",0],"万鬼同葬":["共鸣解放",0],"行途":["共鸣解放",0],"荧惑":["共鸣解放",0],"逆渡三途":["",1],"炁机斡旋":["",1],"劫魄":["重击",1],"踏罡":["重击",1],"幽而复明":["",1],"阳变阴合":["",1]},"xuanling":{"羽拭苍锋":["共鸣技能",0],"剑式切换":["共鸣技能",0],"剑式切换·苍":["共鸣技能",0],"剑式切换·羽":["共鸣技能",0],"裁羽寂万音":["共鸣解放",0],"万声浮道":["",1],"剑式流转·苍":["共鸣技能",1],"剑式流转·羽":["共鸣技能",1],"苍剑式":["重击",1],"羽剑式":["重击",1],"释羽风落":["空中攻击",1],"聆风祀声":["",1],"羽誓":["",1],"迭音":["",1]},"suisui":{"翠落画屏":["共鸣技能",0],"浣尘时":["共鸣技能",0],"醒春潮":["共鸣技能",0],"润物":["共鸣技能",0],"濯雨时":["重击",1],"康衢之谣":["共鸣解放",0],"穗摇金":["",1],"闪避·拨云雾见":["",1],"重明枕露":["",1],"飞燕裁风":["",1]},"suoming":{"拢伞形·破隙":["共鸣技能",0],"解伞形·赤芒瞬闪":["共鸣技能",0],"暝伞形·重锁狱瘴":["共鸣解放",0],"凄雨瘴雷":["共鸣解放",0],"囚执化念":["",1],"拢伞形·锁妄念":["共鸣技能",1],"解伞形·无舍念":["共鸣技能",1],"暝伞形·刻心念":["普攻",1],"同奏":["",1],"响应同奏":["",1],"同奏增益":["",1]},"hsin":{"踏月归心":["共鸣技能",0],"应世相":["共鸣技能",0],"照世相":["共鸣技能",0],"引枢作清辉":["共鸣解放",0],"转相":["共鸣解放",0],"万阙垂天":["共鸣解放",0],"敕令":["共鸣解放",0],"心相心生":["共鸣解放",0],"借相·应世":["共鸣解放",0],"借相·照世":["共鸣解放",0],"诸相心生":["",1],"应世相·步红尘":["重击",1],"照世相·临寰宇":["重击",1],"照世相·万阙连衡":["共鸣技能",1],"统御众机":["",1],"共鸣模态·同奏":["",1],"共鸣模态·电磁":["",1],"同奏":["",1],"响应同奏":["",1],"同奏增益":["",1]},"lucy":{"协议突破":["共鸣技能",0],"有效载荷":["共鸣技能",0],"脉冲干扰":["共鸣技能",0],"死锁":["共鸣技能",0],"网络行者":["共鸣解放",0],"欺骗程式·集群入侵":["共鸣解放",0],"欺骗程式·义体故障":["共鸣解放",0],"欺骗程式·突破协议":["共鸣解放",0],"欺骗程式·突触熔融":["共鸣解放",0],"欺骗程式·运动失能":["共鸣解放",0],"欺骗程式·武装故障":["共鸣解放",0],"欺骗程式·赛博精神病":["共鸣解放",0],"暗网深潜":["共鸣解放",0],"黑墙深度":["",1],"云端接口":["",1],"骇破响应·数据崩解":["",1]},"rebecca":{"战术性调整":["共鸣技能",0],"来发大的！":["共鸣技能",0],"有本事来抓我！":["共鸣技能",0],"狂欢时间！":["共鸣解放",0],"大烟花！":["共鸣解放",0],"我要认真了！":["",1],"该用这个了！":["",1],"骇破·偏移":["",1],"骇破响应·熔触":["",1],"哒哒哒！·猎手":["重击",1],"砰砰砰！·铁胆":["重击",1],"小孩子才做选择！":["",1]},"lily":{"幻梦调和":["共鸣技能",0],"梦魇调和":["共鸣技能",0],"美梦调和":["共鸣技能",0],"坠于幻梦摇篮":["共鸣解放",0],"梦乡":["共鸣解放",0],"摇篮的安魂语":["共鸣解放",0],"梦芳":["共鸣解放",0],"花满梦土":["",1],"绮梦香息":["",1],"梦铃的祷声":["",1],"编织的梦之童话":["重击",1],"梦之童话的落幕":["重击",1],"编织的梦之魇影":["重击",1],"梦之魇影的终结":["重击",1],"斑白眠梦":["",1],"梦之庇佑":["",1],"祈梦之愿":["",1]},"anna":{"妄欲如玫":["共鸣技能",0],"吻以月色":["共鸣解放",0],"血月哀歌":["",1]},"roverE":{"雷引":["共鸣技能",0],"最终战略":["共鸣解放",0],"天机万象":["",1],"超负荷":["",1],"临界共鸣":["",1]},"roverS":{"浮声千斩":["共鸣技能",0],"回响奏鸣":["共鸣解放",0],"回响奏鸣（强化）":["共鸣解放",0],"万物微尘":["",1],"浮声千斩·旋音":["共鸣技能",1],"浮声千斩·回声":["普攻",1],"浮声千斩·回声（强化）":["共鸣技能",1]},"roverH":{"行刃":["共鸣技能",0],"临渊死寂":["共鸣解放",0],"永夜开明":["",1],"灭音":["",1]},"roverA":{"裂象":["共鸣技能",0],"苍息破象":["共鸣技能",0],"碧霄断行":["共鸣技能",0],"抃风儛润":["空中攻击",1],"缥缈无相":["共鸣技能",1]},"encore":{"热力羊咩":["共鸣技能",0],"热情欢迎式":["共鸣技能",0],"黑咩大暴走":["共鸣解放",0],"黑咩·胡闹":["普攻",0],"黑咩·重击":["共鸣解放",0],"黑咩·狂热":["共鸣技能",0],"黑咩·闪避反击":["共鸣解放",0],"黑白羊咩":["",1],"白咩·失控之炎":["共鸣解放",1],"黑咩·暴走之炎":["共鸣解放",1]},"danjin":{"朱华残章":["共鸣技能",0],"赤华":["共鸣技能",0],"朱蚀":["共鸣技能",0],"朱蚀之刻":["共鸣技能",0],"烬灭":["共鸣技能",0],"绯红绽放":["共鸣解放",0],"丹心昭瑾":["",1],"缭乱":["重击",1],"纷落":["重击",1]},"buling":{"遁影牵雷":["共鸣技能",0],"飞雷诀":["共鸣解放",0],"雷炁化生":["",1],"飞雷诀·归一":["",1]},"baizhi":{"应急预案":["共鸣技能",0],"刹那合弥":["共鸣解放",0],"频隙回响":["共鸣解放",0],"溯生环复":["",1],"忧昙":["",1],"念意":["",1]},"yangyang":{"流风载域":["共鸣技能",0],"朔风旋涌":["共鸣解放",0],"覆声裁羽":["",1],"风袭":["重击",1],"释羽":["空中攻击",1]},"aalto":{"移位戏法":["共鸣技能",0],"雾化幻影":["共鸣技能",0],"雾化子弹":["共鸣技能",0],"雾里观花":["共鸣解放",0],"雾色掩护":["",1],"迷雾潜行":["",1]},"calcharo":{"灭杀指令":["共鸣技能",0],"幻影蚀刻":["共鸣解放",0],"杀戮武装":["共鸣解放",0],"猎犬剑技·狂噬影狱":["普攻",0],"猎杀使命":["",1],"「仁慈」":["重击",1],"「死告」":["重击",1]},"chixia":{"咻咻斗意":["共鸣技能",0],"炽烈焰火":["共鸣解放",0],"英魂炽火流":["",1],"咔咔压制":["共鸣技能",1],"轰轰":["共鸣技能",1]},"jianxin":{"静气循行":["共鸣技能",0],"行气反击":["共鸣技能",0],"降气反击":["共鸣技能",0],"涤净力场":["共鸣解放",0],"混元气旋":["重击",1]},"lingyang":{"冲掌·势式相承":["共鸣技能",0],"惊跃·郁怒追逃":["共鸣技能",0],"奋进·狮子奋迅，俱足万行":["共鸣解放",0],"狮子奋迅":["共鸣解放",0],"形神合一":["",1],"起势·纵地金光":["重击",1],"登楼·尾坠千斤":["空中攻击",1],"行狮":["",1]},"lumi":{"灯光探照":["共鸣技能",0],"啾啾专送":["共鸣解放",0],"信号闪耀":["",1]},"taoqi":{"固若金汤":["共鸣技能",0],"磐岩护壁":["共鸣技能",0],"不动如山":["共鸣解放",0],"攻防转换":["",1],"御反之隙":["",1]},"youhu":{"匣中问祯":["共鸣技能",0],"如意卜":["共鸣解放",0],"诗中物":["",1]},"yuanwu":{"拳震凌武":["共鸣技能",0],"雷之楔":["共鸣技能",0],"雷池":["共鸣技能",0],"寂土重明":["共鸣解放",0],"沉雷藏锋":["",1],"万壑雷":["",1],"掀雷":["",1],"雷厉风行":["",1]}};
 /* 四星共鸣者（其余都是五星）；矩阵配队底部列出没上场的五星角色时用 */
+/* 共鸣解放放完后多少都有硬直（0.6～1 秒），时停类大招也一样：不足 0.8 秒的按 0.8 秒算。重击·枯霜等收尾大招同理 */
+for (const c of Object.values(CHARS)) for (const [k, a] of Object.entries(c.acts)) if (((a.tag || []).includes('lib') || /^共鸣解放/.test(a.n || '') || ['重击·枯霜', '重击·天钧荡煞', '重击·镇寰宇'].includes(a.n)) && !(a.t >= .8)) a.t = .8;
 const FOUR = ['mortefi', 'sanhua', 'danjin', 'buling', 'baizhi', 'yangyang', 'aalto', 'chixia', 'lumi', 'taoqi', 'youhu', 'yuanwu'];
-if (typeof module !== 'undefined') module.exports = { SKN, FOUR, META, PRE2, TOWER, Y3, LEAD, FLEX, CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };
+/* 实测站场时间（秒，熟练后的循环）：按 arabwuwa.com 公开的逐队伍实测轴长校准，默认轴按这个时间等比缩放每个动作。没有实测的角色不写，用动作时间直接相加 */
+const FIELD = { lynae: 7.3, chisa: 7.07, shorekeeper: 5.5, sanhua: 5.53, buling: 6.21, roverS: 4.66, yinlin: 5, phoebe: 8.24, lucilla: 7.4, hiyuki: 11.67, luuk: 12.3, lucy: 11.37, iuno: 8.21, carlotta: 12.27, roccia: 6.67, xiangli: 13.1, jianxin: 10.96, brant: 7.87, zani: 12.7, denia: 6.35, rebecca: 7.87, qiuyuan: 6.96, mortefi: 6.06, zhezhi: 6.8, roverA: 6.3, verina: 4.5, suisui: 6.26, cantarella: 7.98, lupa: 8.03, galbrena: 13.04, sigrika: 12.75, augusta: 11.58, camellya: 16.96, changli: 11.98, ciaccona: 6.86, jinhsi: 12.04, mornye: 5.86, xuanling: 11.33, aemeath: 12.33, qingxiao: 12.7, jingran: 13.3, jiyan: 12.31, cartethyia: 13.99, phrolova: 11.24 };
+/* 谐度破坏放在主C 的哪个动作后面（默认是共鸣解放后）：偏谐值上一轮就攒满了，什么时候打由玩家决定，这里写的是比默认位置更好的 */
+const TBAT = { xuanling: 'flow1', hiyuki: 'b15', galbrena: 'b23', sigrika: 'eluc', xiangli: 'e', changli: 'jie', jinhsi: 'intro' };
+if (typeof module !== 'undefined') module.exports = { FIELD, TBAT, SKN, FOUR, META, PRE2, TOWER, Y3, LEAD, FLEX, CHARS, WEAPONS, SETS, ECHOES, MAIN, DEFAULT_TEAM, ROLES, MAIN_AT, ART, VERSION, SIG, MATRIX, WIMG };

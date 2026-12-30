@@ -36,14 +36,18 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setMeta); else setMeta();
   if (LANG === 'zh-Hans') { window.tr = s => s; return; }
   /* 字典放在 lang/<语言>.js，解析页面时同步加载，首屏就是译文 */
-  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.31"><\/script>');
+  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.49"><\/script>');
 
   const CJK = /[\u3400-\u9fff]/;
-  let D = null, N = null, nameRe = null;
+  const WAN = { en: (_, n) => +(n * 10).toFixed(1) + 'K', ko: (_, n) => n + '만', 'zh-Hant': (_, n) => n + '萬' }[LANG];
+  let D = null, N = null, A = null, nameRe = null, fullRe = null;
   const cache = new Map();
   function init() {
     if (D) return true; const P = window.I18N; if (!P) return false;
-    D = P.s || {}; N = P.n || {};
+    D = P.s || {}; N = P.n || {}; A = P.a || {};
+    /* 动作名和单字名称只在整句查不到时才拆出来，避免误伤普通词 */
+    const all = Object.keys(N).concat(Object.keys(A)).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    fullRe = new RegExp((all.length ? all.join('|') + '|' : '') + '\\d[\\d,]*(?:\\.\\d+)?', 'g');
     const names = Object.keys(N).filter(k => k.length > 1) /* 单字名称（心、椿、角）只在整段就是它时替换 */.sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     nameRe = new RegExp((names.length ? names.join('|') + '|' : '') + '\\d[\\d,]*(?:\\.\\d+)?', 'g');
     return true;
@@ -60,7 +64,14 @@
       const tpl = D[key];
       if (tpl !== undefined) out = tpl.replace(/\{(\d+)\}/g, (_, i) => { const v = vals[+i]; return v === undefined ? '' : N[v] !== undefined ? N[v] : v; });
       else if (N[core] !== undefined) out = N[core];
-      else { out = core.replace(nameRe, v => N[v] !== undefined ? N[v] : v); (window.__miss ||= new Set()).add(key); }
+      else {
+        /* 第二遍：把动作名、单字名称也换成占位符；“万”按语言改写 */
+        const c2 = WAN ? core.replace(/(\d+(?:\.\d+)?)万/g, WAN) : core;
+        const v2 = []; const k2 = c2.replace(fullRe, v => { v2.push(v); return '{' + (v2.length - 1) + '}'; });
+        const t2 = D[k2], f = v => A[v] !== undefined ? A[v] : N[v] !== undefined ? N[v] : v;
+        if (t2 !== undefined) out = t2.replace(/\{(\d+)\}/g, (_, i) => { const v = v2[+i]; return v === undefined ? '' : f(v); });
+        else { const bare = !CJK.test(k2); out = c2.replace(fullRe, v => bare || v.length > 1 || A[v] !== undefined ? f(v) : v); if (CJK.test(out)) (window.__miss ||= new Set()).add(k2); }
+      }
     }
     const r = m[1] + out + m[3]; if (cache.size > 20000) cache.clear(); cache.set(s, r); return r;
   }
