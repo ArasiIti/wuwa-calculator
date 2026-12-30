@@ -36,7 +36,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setMeta); else setMeta();
   if (LANG === 'zh-Hans') { window.tr = s => s; return; }
   /* 字典放在 lang/<语言>.js，解析页面时同步加载，首屏就是译文 */
-  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.49"><\/script>');
+  if (!window.I18N) document.write('<script src="lang/' + LANG + '.js?v=4.50"><\/script>');
 
   const CJK = /[\u3400-\u9fff]/;
   const WAN = { en: (_, n) => +(n * 10).toFixed(1) + 'K', ko: (_, n) => n + '만', 'zh-Hant': (_, n) => n + '萬' }[LANG];

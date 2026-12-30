@@ -196,13 +196,16 @@ const userEcho = id => { if (typed[id]) return typed[id]; const g = meGear(id); 
 /* 玩家换队、点推荐时用的配装：先用这支队伍里改过的，再用玩家录入过的声骸；开着“按我的阵容算”时，链数和武器也按“我的阵容”。
    mode 是 3+1、6+1、高链推荐时，1 号位按那个链数和专武；stay 表示不离开当前队伍（临时恢复的默认配装继续有效） */
 function myCfg(ids, ord, mode, stay) {
-  const mine = ownMode && ownAny(), kept = id => { const b = stay && book[id] || hold[id] || book[id]; return b && !(b.syn && mine) ? b : null; }, has = id => mine && mineSet.c[id] !== undefined;
-  const n = mode === 'six' ? 6 : mode === 'three' ? 3 : mode === 'high' ? MAIN_AT[ids[0]] ?? 6 : 0, seq = ids.map((id, i) => kept(id)?.seq ?? (has(id) ? mineSet.c[id] : n && !mine && !i ? n : undefined));
-  const c = n && !mine && !kept(ids[0]) ? makeSix(ids, ord, n) : Engine.team(ids, ord, seq), l = ids.filter(id => has(id) && Object.keys(mineSet.w).length), ws = ownWs(l);
+  const mine = (ownMode || mode === 'own') && ownAny(), now = stay ? id => cfg.team.indexOf(id) : () => -1, kept = id => { const b = stay && book[id] || (now(id) >= 0 && !hold[id] ? cfg.gear[now(id)] : null) || hold[id] || book[id]; return b && !(b.syn && mine) ? b : null; }, has = id => mine && mineSet.c[id] !== undefined;
+  const c = Engine.team(ids, ord, ids.map(id => kept(id)?.seq ?? (has(id) ? mineSet.c[id] : undefined))), l = ids.filter(id => has(id) && Object.keys(mineSet.w).length), ws = ownWs(l);
   ids.forEach((id, i) => { const k = kept(id); if (k) { c.gear[i] = clone(k); delete c.gear[i].syn; return; }
-    const g = c.gear[i], e = userEcho(id), w = ws[l.indexOf(id)]; if (has(id)) g.seq = mineSet.c[id]; if (w) { g.weapon = wBase(w); g.rank = wStar(w) === 3 ? 5 : wRank(w) ?? 1; } if (e) putEcho(g, e); });
+    const g = c.gear[i], e = mine || !ownAny() ? userEcho(id) : null, w = ws[l.indexOf(id)]; if (has(id)) g.seq = mineSet.c[id]; if (w) { g.weapon = wBase(w); g.rank = wStar(w) === 3 ? 5 : wRank(w) ?? 1; } if (e) putEcho(g, e); });
   if (cfg) { c.enemy = clone(cfg.enemy); c.inc = cfg.inc; } return c;
 }
+/* 主流配队用的默认配装：全员 0 链、1 阶、默认声骸；3+1、6+1、高链推荐时 1 号位按那个链数和专武 */
+const stdCfg = (ids, ord, mode) => { const n = mode === 'six' ? 6 : mode === 'three' ? 3 : mode === 'high' ? MAIN_AT[ids[0]] ?? 6 : 0, c = n ? makeSix(ids, ord, n) : Engine.team(ids, ord); if (cfg) { c.enemy = clone(cfg.enemy); c.inc = cfg.inc; } return c; };
+/* 现在这名角色用的是默认配装、而玩家录入过自己的：按钮改成“用回我的配装” */
+const ownGear = i => { const id = cfg.team[i]; if (book[id] || hold[id] || mineSet.c[id] === undefined && !userEcho(id)) return null; const g = myCfg(cfg.team, cfg.ord, 'own').gear[i], k = x => JSON.stringify([x.weapon, x.rank, x.seq, x.smode || '', x.smode === 'tot' ? cleanTot(x.tot) : x.s]); return k(g) !== k(cfg.gear[i]) ? g : null; };
 /* 换队之后：临时恢复的默认配装作废，用回玩家自己的 */
 const backOwn = () => cfg.team.forEach(id => { if (hold[id]) { book[id] = hold[id]; delete hold[id]; } });
 const build = (ids, ord) => { const c = Engine.team(ids, ord, ids.map(id => book[id]?.seq)); ids.forEach((id, i) => { if (book[id]) c.gear[i] = clone(book[id]); }); if (cfg) { c.enemy = clone(cfg.enemy); c.inc = cfg.inc; } return c; };
@@ -218,7 +221,7 @@ function drawTeam() {
 }
 /* 默认配装跟着武器、布局变，表里的总加成同步刷新；玩家填过的不动 */
 function syncTot() { const id = cfg.team[ei], g = cfg.gear[ei], h = $('thint'); if (!h) return;
-  const hd = $('gdef'); if (hd) hd.textContent = hold[id] ? '用回我的配装' : '恢复默认配装';
+  const hd = $('gdef'); if (hd) hd.textContent = hold[id] || ownGear(ei) ? '用回我的配装' : '恢复默认配装';
   h.textContent = hold[id] ? '临时用默认配装，刷新或换队后用回你录入的。' : g.smode === 'tot' ? '按你填的数计算，已包含主副词条，不含武器和套装效果。' : `现在是默认声骸。照着游戏里${CHARS[id].name}的“声骸 → 属性总览”改成你自己的，没有的项填 0。`;
   if (g.smode === 'tot') return; const T = totFrom(id, g); for (const k of TOTK) { const e = $(`g${ei}-t${k}`); if (e && document.activeElement !== e) e.value = T[k]; } const l = $(`g${ei}-lay`); if (l) l.value = g.lay || '43311'; }
 const drawPan = () => { const p = R.panel[ei], c = CHARS[cfg.team[ei]], e = R.energy?.[ei], r = (n, v) => `<span>${n}<b>${v}</b></span>`; $('pan').innerHTML = r('攻击', int(p.atk)) + r('生命', int(p.hp)) + r('暴击', pct(p.cr)) + r('暴伤', pct(p.cd)) + r('共鸣效率', pct(p.er)) + r(c.el + '加成', pct((p.m['el:' + c.el] || 0) + (p.m.all || 0))) + (e ? `<span class="${e.r < .97 ? 'enlow' : ''}" title="按 WuwaLAB 的逐动作回能数据，算上场下分得的一半，每轮放一次大招要这么多共鸣效率">放大招需<b>${pct(e.need)}</b></span>` : ''); };
@@ -340,17 +343,15 @@ function drawRecs() {
   $('recs').innerHTML = `<p class="rh"><span><b>${nm}</b> 的${MODE[rv.mode]}</span>${oBtn}</p>${note ? `<small class="rn">${note}</small>` : ''}<div class="row">${ms ? chip(ms, 'm', 1) : ''}${l.map((x, i) => chip(x, i)).join('')}</div>`;
 }
 /* 推荐栏可以切到“按我的阵容”：队伍里每个人按你记录的链数、配装算，武器从你拥有的里挑（专武优先，不重复用同一把） */
-const OWN_KEY = 'wuwa-own'; let ownMode = (() => { try { return localStorage.getItem(OWN_KEY) !== '0'; } catch { return true; } })(), ownPref = ownMode; /* 录入过“我的阵容”就默认按自己的算，可以关掉 */
+const OWN_KEY = 'wuwa-own2'; let ownMode = (() => { try { return localStorage.getItem(OWN_KEY) === '1'; } catch { return false; } })(); /* 推荐栏默认按默认配装算，玩家自己打开才按“我的阵容”算 */
 const ownAny = () => Object.keys(mineSet.c).some(k => CHARS[k]);
 const ownWs = ids => { const used = wUsed(); return ids.map(id => { const ty = CHARS[id].weapon, sig = SIG[id], l = [sig && mineSet.w[sig] !== undefined ? sig : null, ...ownW().filter(w => w !== sig && WEAPONS[w]?.type === ty).sort((p, q) => SUPP.has(id) ? suppScore(id, q) - suppScore(id, p) : wStar(q) - wStar(p) || WEAPONS[q].atk - WEAPONS[p].atk)].filter(Boolean);
   const w = l.find(w => wStar(w) === 3 || !used.has(w)) || fall3(ty); used.add(w); return w; }); };
-const HYP = ['six', 'three', 'high'], barCfg = x => myCfg(x.ids, x.ord, HYP.includes(rv?.mode) ? rv.mode : '');
-/* six／three／high：主力按那个链数、专武 1 阶（记住），队友 0+1；其他：开着“按我的阵容算”就按玩家记录的，否则 0+1。声骸都优先用玩家录入过的 */
+const HYP = ['six', 'three', 'high'], barCfg = x => ownMode && ownAny() ? myCfg(x.ids, x.ord) : stdCfg(x.ids, x.ord, rv?.mode);
+/* 从“主流配队”点进来：全部用默认配装，不带玩家录入的；玩家录入的数据还在，角色配装里可以换回来 */
 function load(x, mode) {
-  edit(() => { const hyp = HYP.includes(mode); if (hyp) ownMode = false; else if (mode === 'all') ownMode = ownPref; if (hyp || mode === 'all') x.ids.forEach(id => { if (hyp || !hold[id]) delete book[id]; if (hyp) delete hold[id]; });
-    cfg = myCfg(x.ids, x.ord, hyp ? mode : ''); backOwn(); if (hyp) { remember(0); book[x.ids[0]].syn = 1; } sel = best(); ei = gi = 0; }, 1);
+  edit(() => { ownMode = false; x.ids.forEach(id => { delete book[id]; delete hold[id]; }); cfg = stdCfg(x.ids, x.ord, mode); if (HYP.includes(mode)) { remember(0); book[x.ids[0]].syn = 1; } sel = best(); ei = gi = 0; }, 1);
 }
-const useTeam = x => load(x, 'keep');
 
 /* ---- 弹窗：选角色 / 推荐配队 ---- */
 let dm = { t: 'pick', i: 0, el: '', mode: 'all' };
@@ -384,7 +385,7 @@ function dlgDraw() {
     const ok = dm.mode === 'all' ? recKey === keyRec() && recList.length : stdRecs(), val = k => !ok ? 0 : dm.mode === 'all' ? of01(k)[0]?.dps : (dm.mode === 'high' ? RECS.h : dm.mode === 'three' ? RECS.t : RECS.x)[k]?.[0]?.[4];
     const sel = l => { const r = l.filter(k => !f || CHARS[k].el === f).map(k => [k, val(k)]); if (ok) r.sort((p, q) => (q[1] || 0) - (p[1] || 0)); return r; };
     const HI = Object.keys(MAIN_AT), groups = dm.mode === 'all' ? [['主力输出', ROLES.main], ['其他', Object.keys(CHARS).filter(k => !ROLES.main.includes(k))]] : dm.mode === 'high' ? [['', HI]] : dm.mode === 'three' ? [['主力输出', ROLES.main]] : [['主力输出', ROLES.main], ['高链副C', HI]];
-    $('dn').innerHTML = '<span>' + { all: '数字按全员 0 链、1 阶、默认声骸算；选中后优先用你自己录入的配装。上面是主力输出：换成他站 1 号位、全队伤害最高的最强队伍。下面是其他角色：换成带上他的最强队伍。', three: '这名角色 3 链、专武 1 阶，队友 0 链 1 阶；选中后声骸优先用你自己录入的。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。', six: '这名角色 6 链、专武 1 阶，队友 0 链 1 阶；选中后声骸优先用你自己录入的。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。', high: '这些角色平时是副C，到头像下标的链数后可以当主力输出：站 1 号位、自己是全队伤害最高，而且队伍 DPS 不低于他当队友时最强队伍的 80%（按本站模型算）。按这个链数、专武 1 阶计算，队友 0 链 1 阶；选中后声骸优先用你自己录入的。点头像，主页会换成他当主力输出时总 DPS 最高的队伍。' }[dm.mode] + '</span>' + (ok ? ' <span>数字是最高队伍 DPS。</span>' : dm.mode === 'all' ? '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>' : ' <span>你改过敌人设置，点头像后现算。</span>');
+    $('dn').innerHTML = '<span>' + { all: '数字按全员 0 链、1 阶、默认声骸算；选中后也用这套默认配装，要用自己的配装，到“我的阵容”的推荐配队里点。上面是主力输出：换成他站 1 号位、全队伤害最高的最强队伍。下面是其他角色：换成带上他的最强队伍。', three: '这名角色 3 链、专武 1 阶，队友 0 链 1 阶；选中后声骸也用默认的。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。', six: '这名角色 6 链、专武 1 阶，队友 0 链 1 阶；选中后声骸也用默认的。点头像，主页会换成他当主力输出（全队伤害最高）时总 DPS 最高的队伍。', high: '这些角色平时是副C，到头像下标的链数后可以当主力输出：站 1 号位、自己是全队伤害最高，而且队伍 DPS 不低于他当队友时最强队伍的 80%（按本站模型算）。按这个链数、专武 1 阶计算，队友 0 链 1 阶；选中后声骸也用默认的。点头像，主页会换成他当主力输出时总 DPS 最高的队伍。' }[dm.mode] + '</span>' + (ok ? ' <span>数字是最高队伍 DPS。</span>' : dm.mode === 'all' ? '<progress id="pg" max="1" value="0" aria-label="计算进度"></progress>' : ' <span>你改过敌人设置，点头像后现算。</span>');
     const cell = ([k, v]) => `<button data-c="${k}"${ok && !v ? ' disabled' : ''}>${face(k)}${CHARS[k].name}<small class="num">${dm.mode === 'high' ? MAIN_AT[k] + ' 链 · ' : ''}${ok ? v ? int(v) : '无可用队伍' : dm.mode === 'all' ? '计算中' : '点击计算'}</small></button>`;
     $('dg').innerHTML = groups.map(([n, l]) => { const r = sel(l); return r.length ? (n ? `<h3>${n}</h3>` : '') + r.map(cell).join('') : ''; }).join('') || '<p>暂时没有这个属性的角色。</p>';
   }
@@ -831,7 +832,7 @@ function mxAssign(R, eff, deep) {
 const mxOrder = (R = mxCur()) => { const k = mx.eff; return R.orders[k] ||= R.uses ? mxAssign(R, k, 1) : deepOrder(R.teams, k); };
 /* ---- 任务配队：只求完成本期任务，不求高分。每条任务单独给一套，打完重置再打下一条 ----
    主力＝负责完成任务的队伍；垫刀＝先上场把 BOSS 推进到合适的位置。最后一支垫刀队把目标 BOSS 打到只剩 10% 就停手，剩下的留给主力收 */
-const TK_LOW = .1, tkMemo = new Map(), tkKey = () => mxKeyNow() + '|' + mx.eff + '|' + JSON.stringify(mxPref);
+const TK_LOW = .1, TK_LIM = 120, TK_NEAR = 132, /* 限时 120 秒；算出来超一成以内的标“差一点”，模型本身就有这么大误差 */ tkMemo = new Map(), tkKey = () => mxKeyNow() + '|' + mx.eff + '|' + JSON.stringify(mxPref);
 const tkGo = s => s.R * 10 + s.p + 1 - s.hp / bossHp(s.R, s.p); /* 进度：越大打得越远 */
 const tkBuffs = x => x.sp ? ['sp'] : MXK.includes(mxPref[mxKeyT(x.ids)]) ? [mxPref[mxKeyT(x.ids)]] : MXK;
 const tkBest = (x, s, eff, val) => tkBuffs(x).map(b => ({ ...runTeam(x, s, eff, b), b, from: s })).reduce((p, q) => val(q) > val(p) ? q : p);
@@ -859,7 +860,7 @@ async function tkPlan(tick) {
   const feed = (base, to, lim = 8) => { const all = spare(base, lim), used = wUsed(), B = base.map(x => arm(x, used)), F = all.map(x => arm(x, used));
     for (let m = 0; m <= F.length; m++) { const l = order(F.slice(0, m)), o = tkRun(l.map((x, i) => ({ x, ...(i === m - 1 ? { hold: to } : {}) })), eff); if (tkGo(o.end) >= tkGo(to) - 1e-9) return { B, L: l.map((x, i) => ({ x, ...(i === m - 1 ? { hold: to } : {}) })) }; }
     return null; };
-  const at = (R, p, low = TK_LOW) => ({ R, p, hp: bossHp(R, p) * low }), sp = x => spN ? { ...x, sp: true } : x, out = [];
+  const at = (R, p, low = TK_LOW) => ({ R, p, hp: bossHp(R, p) * low }), sp = x => spN && x.r.mx.sp > x.est ? { ...x, sp: true } : x, out = []; /* 算力支援比这队自己的增幅回路强才用，不强制 */
   for (const [ti, T] of MATRIX.tasks.entries()) { if (!await nap(.8 + .2 * ti / MATRIX.tasks.length)) return null; let res = null;
     if (T.t === 'waves') { const used = wUsed(), F = spare([], 12).map((x, i) => arm(i < spN ? sp(x) : x, used)); let last = null;
       for (let m = 1; m <= F.length; m++) { const L = order(F.slice(0, m)).map(x => ({ x })), o = tkRun(L, eff); last = o; if (o.wv >= T.w) { res = { L }; break; } }
@@ -869,19 +870,19 @@ async function tkPlan(tick) {
       for (const h of H) { const F0 = spare([h], 8); for (let m = 0; m <= F0.length; m++) { if (res && !res.no && m >= res.L.length - 1) break; const used = wUsed(), c = arm(sp(h), used), L = order(F0.slice(0, m).map(x => arm(x, used))).map(x => ({ x })).concat({ x: c, lead: 1, pts: 1 }), o = tkRun(L, eff), v = o.segs[m].pts; if (!far || v > far.v) far = { v, L }; if (v >= T.p) { res = { L }; break; } } if (!await nap(.9)) return null; }
       if (!res) res = { no: 'pts', got: far?.v || 0, x: far?.L.at(-1).x }; }
     else if (T.t === 'carry') { let far = null, top = null; const N0 = C.cand.slice(0, 60);
-      const cs = []; for (let p = 0; p < NB; p++) for (const c of N0) { const x = sp(c), q = tkTime(x, at(T.R, p), eff, T.k); if (!far || q.t < far.t) far = { t: q.t, x }; if (q.t <= 118) cs.push({ x, p, t: q.t }); }
+      const cs = []; for (let p = 0; p < NB; p++) for (const c of N0) { const x = sp(c), q = tkTime(x, at(T.R, p), eff, T.k); if (!far || q.t < far.t) far = { t: q.t, x }; if (q.t <= TK_LIM) cs.push({ x, p, t: q.t }); }
       cs.sort((a, b) => a.p - b.p || a.t - b.t); const seen = {}, pickd = cs.filter(c => (seen[c.p] = (seen[c.p] || 0) + 1) <= (T.teams > 1 ? 8 : 6));
       for (const c of pickd) { if (!await nap(.85)) return null;
         const best = (L, slack) => { const v = L.length * 100 + slack; if (!top || v < top.v) top = { v, L }; };
-        if (T.teams === 1) { const q = feed([c.x], at(T.R, c.p)); if (!q) continue; const L = [...q.L, { x: q.B[0], lead: 1, k: 1 }], o = tkRun(L, eff); if (o.segs.at(-1).k2 >= T.k) best(L, tkTime(q.B[0], at(T.R, c.p), eff, T.k).t > 108 ? 60 : c.t / 10); }
+        if (T.teams === 1) { const q = feed([c.x], at(T.R, c.p)); if (!q) continue; const L = [...q.L, { x: q.B[0], lead: 1, k: 1 }], o = tkRun(L, eff); if (o.segs.at(-1).k2 >= T.k) best(L, tkTime(q.B[0], at(T.R, c.p), eff, T.k).t > 112 ? 60 : c.t / 10); }
         else { const s1 = tkBest(c.x, at(T.R, c.p), eff, z => z.kills * 1e9 + z.pts); if (s1.k2 < T.k) continue; const left = free([c.x]);
-          const nx = N0.filter(x => fits(x, left)).map(x => ({ x: spN > 1 ? sp(x) : x })).map(q => ({ ...q, t: tkTime(q.x, s1.s, eff, T.k).t })).sort((a, b) => a.t - b.t).slice(0, 3);
-          for (const c2 of nx) { if (c2.t <= 118) { const q = feed([c.x, c2.x], at(T.R, c.p)); if (!q) continue; const L = [...q.L, { x: q.B[0], lead: 1, k: 1 }, { x: q.B[1], lead: 1, k: 1 }], o = tkRun(L, eff); if (tkHit(T, L, o)) { best(L, c2.t / 10); break; } }
+          const nx = N0.filter(x => fits(x, left)).map(x => ({ x: spN > (c.x.sp ? 1 : 0) ? sp(x) : x })).map(q => ({ ...q, t: tkTime(q.x, s1.s, eff, T.k).t })).sort((a, b) => a.t - b.t).slice(0, 3);
+          for (const c2 of nx) { if (c2.t <= TK_LIM) { const q = feed([c.x, c2.x], at(T.R, c.p)); if (!q) continue; const L = [...q.L, { x: q.B[0], lead: 1, k: 1 }, { x: q.B[1], lead: 1, k: 1 }], o = tkRun(L, eff); if (tkHit(T, L, o)) { best(L, c2.t / 10); break; } }
             else { /* 第二支主力差一点：中间再垫一队，把下一只 BOSS 磨到残血 */
-              const all = spare([c.x, c2.x], 1); if (!all.length) continue; const to = at(s1.s.R, s1.s.p), q2 = tkTime(c2.x, to, eff, T.k); if (q2.t > 118) continue; const m = all[0], q = feed([c.x, c2.x, m], at(T.R, c.p)); if (!q) continue;
+              const all = spare([c.x, c2.x], 1); if (!all.length) continue; const to = at(s1.s.R, s1.s.p), q2 = tkTime(c2.x, to, eff, T.k); if (q2.t > TK_LIM) continue; const m = all[0], q = feed([c.x, c2.x, m], at(T.R, c.p)); if (!q) continue;
               const L = [...q.L, { x: q.B[0], lead: 1, k: 1 }, { x: q.B[2], hold: to }, { x: q.B[1], lead: 1, k: 1 }], o = tkRun(L, eff); if (tkHit(T, L, o)) { best(L, q2.t / 10); break; } } } } }
-      res = top ? { L: top.L } : { no: far && far.t <= 118 ? 'feed' : 'time', t: far?.t || 0, x: far?.x }; }
-    if (res.L) { res.r = tkRun(res.L, eff); res.r.lead = res.L.length > 1 && res.L.some(q => q.lead); res.also = MATRIX.tasks.filter(U => U !== T && U.t !== 'sum' && tkHit(U, res.L, res.r)).map(U => U.id); }
+      res = top ? { L: top.L } : { no: far && far.t <= TK_LIM ? 'feed' : 'time', t: far?.t || 0, x: far?.x }; }
+    if (res.L) { res.r = tkRun(res.L, eff); if (T.t === 'carry') res.slow = Math.max(...res.L.map((q, i) => q.lead ? tkTime(q.x, res.r.segs[i].from, eff, T.k).t : 0)); res.r.lead = res.L.length > 1 && res.L.some(q => q.lead); res.also = MATRIX.tasks.filter(U => U !== T && U.t !== 'sum' && tkHit(U, res.L, res.r)).map(U => U.id); }
     out.push({ T, ...res }); }
   /* 至少打几次：每次选还没完成的任务里、一次能带走最多的那套 */
   const todo = new Set(out.filter(q => q.L).map(q => q.T.id)), runs = [];
@@ -938,10 +939,10 @@ ${g.held ? `<em class="tkh">把${MATRIX.bosses[h.p].n}打到剩 10% 左右就停
   const tip = `<p class="hint">${mx.eff === .8 ? '会合轴的话，切到进阶轴再看；' : ''}${P.spN ? '' : '也可以选 3 名支援角色，用上算力支援（伤害 +45%）。'}</p>`;
   const why = q => q.no === 'lack' ? `<p>${q.T.lack}</p>` : q.no === 'waves' ? `<p>所有角色都上场，大约能击败 ${q.got} 波，还差 ${q.T.w - q.got} 波。</p>` : q.no === 'pts' ? `<p>最接近的一队大约能拿 ${int(q.got)} 分，还差 ${int(q.T.p - q.got)} 分。</p>${q.x ? `<p>${nmL(q.x.ids)}</p>` : ''}` : q.no === 'feed' ? '<p>有队伍能当主力，但剩下的角色凑不出足够的垫刀队把 BOSS 推进到第 2 轮。</p>' : q.x ? `<p><span>最接近的是</span> ${nmL(q.x.ids)}<span>，大约要 ${tkSec(q.t)} 秒，限时 120 秒。</span></p>${tip}` : '<p>你拥有的角色还凑不出能打的队伍。</p>';
   const card = q => { const T = q.T, ok = !!q.L, S = T.t === 'sum';
-    return `<details class="tkc${ok ? ' ok' : S ? '' : ' no'}" id="tk-${T.id}"${P.runs.some(z => z.id === T.id) ? ' open' : ''}><summary><span class="mxn">${byId[T.id]}</span><div><h4>${T.n}</h4><p><i class="tkg">${T.g}</i><span class="num">封装数据 ×${T.pt}</span></p></div><b class="tks">${ok ? `要 ${q.L.length} 支队伍` : S ? '慢慢累积' : '暂时做不到'}</b></summary>
-${ok ? `<ol class="tkl">${q.L.map((z, i) => team(z, i, q.r)).join('')}</ol>${q.also.length ? `<p class="tka"><span>这一次还能顺便完成</span> ${q.also.map(ref).join(' ')}</p>` : ''}` : S ? `<p>你一次大约能击败 ${q.sum} 波。本周期共 ${MATRIX.phases} 个阶段，每个阶段击败 ${Math.ceil(T.w / MATRIX.phases)} 波就够，正常打就会完成。</p>` : why(q)}</details>`; };
+    return `<details class="tkc${ok ? ' ok' : S ? '' : ' no'}" id="tk-${T.id}"><summary><span class="mxn">${byId[T.id]}</span><div><h4>${T.n}</h4><p><i class="tkg">${T.g}</i><span class="num">封装数据 ×${T.pt}</span></p></div><b class="tks">${ok ? `<span>要 ${q.L.length} 支队伍</span>${q.slow > 112 ? ' · <span>时间很紧</span>' : ''}` : S ? '慢慢累积' : q.no === 'time' && q.t <= TK_NEAR ? '差一点' : '暂时做不到'}</b></summary>
+${ok ? `${q.slow > 112 ? `<p class="hint">主力连杀大约要 ${tkSec(q.slow)} 秒，限时 120 秒，要打得很顺才够。</p>` : ''}<ol class="tkl">${q.L.map((z, i) => team(z, i, q.r)).join('')}</ol>${q.also.length ? `<p class="tka"><span>这一次还能顺便完成</span> ${q.also.map(ref).join(' ')}</p>` : ''}` : S ? `<p>你一次大约能击败 ${q.sum} 波。本周期共 ${MATRIX.phases} 个阶段，每个阶段击败 ${Math.ceil(T.w / MATRIX.phases)} 波就够，正常打就会完成。</p>` : why(q)}</details>`; };
   $('dg').innerHTML = `<div class="mxl">${oddNote()}<div class="tki"><b>${P.runs.length ? `能完成 ${done} 条，最少打 ${P.runs.length} 次` : '现在的角色还完成不了这些任务'}</b>${P.runs.length ? `<ol>${P.runs.map((z, i) => `<li><span>第 ${i + 1} 次</span> <span>照任务</span> ${ref(z.id)} <span>的队伍打，完成</span> ${z.does.map(ref).join(' ')}</li>`).join('')}</ol>` : ''}<p class="hint">每条任务都是单独的一套，只用你拥有的角色。打完一条后全部重置、恢复疲劳值，再打下一条。</p></div>${P.out.map(card).join('')}
-<details class="mxr"><summary>怎么算的</summary><ul><li>任务内容是游戏里本期${MATRIX.phase}的原文；1 只 BOSS 算 1 波，“轮次 2 后”按第 2 轮起算</li><li>优先用最少的队伍完成；主力连杀的时间留了 2 秒余量，手法不熟时可能不够，可以把上面的输出手法切到轮椅轴看看</li><li>垫刀队负责把 BOSS 推进到第 2 轮，最后一队把目标 BOSS 打到残血就停手，主力进场先收掉这一只，再接着打</li><li>封装数据累计 ${MATRIX.data.join('、')} 时各领一次周期奖励，最后一档是武器投影；循环任务每个阶段重置，挑战任务整个周期只能完成一次</li><li>累积击败 50 波的任务，同一阶段重复挑战算不算，没有查到明确说法，这里按每个阶段打一次估</li></ul></details></div>`;
+<details class="mxr"><summary>怎么算的</summary><ul><li>任务内容是游戏里本期${MATRIX.phase}的原文；1 只 BOSS 算 1 波，“轮次 2 后”按第 2 轮起算</li><li>优先用最少的队伍完成；主力连杀按 120 秒算满，超过 112 秒的会标“时间很紧”；算出来超时一成以内的标“差一点”，手法好或者 BOSS 多吃点伤害就有机会</li><li>垫刀队负责把 BOSS 推进到第 2 轮，最后一队把目标 BOSS 打到残血就停手，主力进场先收掉这一只，再接着打</li><li>封装数据累计 ${MATRIX.data.join('、')} 时各领一次周期奖励，最后一档是武器投影；循环任务每个阶段重置，挑战任务整个周期只能完成一次</li><li>累积击败 50 波的任务，同一阶段重复挑战算不算，没有查到明确说法，这里按每个阶段打一次估</li></ul></details></div>`;
 }
 async function openTk() { const key = tkKey(); if (!tkMemo.has(key)) mxDraw('run'); const P = await tkPlan(v => { const p = $('pg'); if (p) p.value = v; }); if (P && $('dlg').open && dm.t === 'mx' && mx.tab === 'task' && !mx.fp && !mx.q && key === tkKey()) mxDraw(); }
 async function openMx() {
@@ -1277,8 +1278,8 @@ $('dlg').onclick = async e => { if (e.target === $('dlg')) return $('dlg').close
   else if (b.dataset.v !== undefined) { dm[dm.t === 'pick' ? 'el' : 'mode'] = b.dataset.v; dlgDraw(); if (dm.t === 'rec') recProg(); $('dtab').querySelector('.on')?.focus(); }
   else if (b.dataset.q) { const i = dm.i; $('dlg').close(); edit(() => { cfg.gear[i].seq = +b.dataset.q; remember(i, 'w'); reseq(i); const s = $(`g${i}-seq`); if (s) s.value = b.dataset.q; }); $('sq' + i)?.focus(); retune(i); }
   else if (b.dataset.c) { if (dm.t === 'rec') return choose(b.dataset.c); const ids = cfg.team.slice(), k = b.dataset.c, at = ids.findIndex(x => who(x) === who(k)); $('dlg').close(); if (ids[dm.i] === k) return; if (at >= 0 && at !== dm.i) ids[at] = ids[dm.i]; ids[dm.i] = k;
-    if (rv) rv.hold = 0; edit(() => { cfg = myCfg(ids); backOwn(); sel = best(); ei = gi = dm.i; }, 1); $('cards').querySelectorAll('.go')[dm.i].focus(); } };
-$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rown') { ownMode = ownPref = !ownMode; try { localStorage.setItem(OWN_KEY, ownMode ? '1' : '0'); } catch {} drawRecs(); $('rown')?.focus(); return; } if (b.id === 'rx') { rv = null; drawRecs(); } else { const m = b.dataset.r === 'm', k = +b.dataset.r; { const x = m ? rv.ms : rv.list[k]; edit(() => { cfg = barCfg(x); backOwn(); if (HYP.includes(rv.mode) && !(ownMode && ownAny()) && !book[x.ids[0]]) { remember(0); book[x.ids[0]].syn = 1; } sel = best(); ei = gi = 0; }, 1); } (m ? $('recs').querySelector('[data-r="m"]') : $('recs').querySelectorAll('[data-r]:not([data-r="m"])')[k])?.focus(); } };
+    if (rv) rv.hold = 0; edit(() => { const was = cfg; cfg = myCfg(ids, undefined, 'own'); backOwn(); ids.forEach((id, i) => { const k = was.team.indexOf(id); if (k >= 0 && !book[id] && !hold[id]) { cfg.gear[i] = clone(was.gear[k]); reseq(i); } }); sel = best(); ei = gi = dm.i; }, 1); $('cards').querySelectorAll('.go')[dm.i].focus(); } };
+$('recs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rown') { ownMode = !ownMode; try { localStorage.setItem(OWN_KEY, ownMode ? '1' : '0'); } catch {} drawRecs(); $('rown')?.focus(); return; } if (b.id === 'rx') { rv = null; drawRecs(); } else { const m = b.dataset.r === 'm', k = +b.dataset.r; { const x = m ? rv.ms : rv.list[k]; edit(() => { if (!(ownMode && ownAny())) x.ids.forEach(id => { delete book[id]; delete hold[id]; }); cfg = barCfg(x); backOwn(); if (HYP.includes(rv.mode) && !(ownMode && ownAny()) && !book[x.ids[0]]) { remember(0); book[x.ids[0]].syn = 1; } sel = best(); ei = gi = 0; }, 1); } (m ? $('recs').querySelector('[data-r="m"]') : $('recs').querySelectorAll('[data-r]:not([data-r="m"])')[k])?.focus(); } };
 let artFor = null;
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.wv !== undefined) openWpn(cfg.gear[+d.wv].weapon, cfg.gear[+d.wv].rank || 1); else if (d.view !== undefined) openView(cfg.team[+d.view]); else if (d.seq) openDlg({ t: 'seq', i: +d.seq }); else if (d.pick) openDlg({ t: 'pick', i: +d.pick, el: '' }); else if (d.gear) { ei = +d.gear; openFold('gear'); drawTeam(); drawPan(); $('gear').scrollIntoView({ behavior: 'smooth' }); $('etab').querySelector('.on').focus({ preventScroll: true }); }
@@ -1286,7 +1287,7 @@ $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return
 $('cards').addEventListener('change', e => { const d = e.target.dataset, i = +(d.w ?? d.r); if (!(i >= 0)) return; edit(() => { if (d.w !== undefined) cfg.gear[i].weapon = e.target.value; else cfg.gear[i].rank = +e.target.value; remember(i, 'w'); const s = $(`g${i}-${d.w !== undefined ? 'weapon' : 'rank'}`); if (s) s.value = e.target.value; }); retune(i); });
 $('note').addEventListener('click', e => { if (e.target.id === 'unswap') { $('undo').click(); rv = null; drawRecs(); $('note').textContent = '已换回原来的队友。'; } });
 $('etab').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'gdef') { const id = cfg.team[ei]; edit(() => {
-    if (hold[id]) { cfg.gear[ei] = clone(hold[id]); book[id] = hold[id]; delete hold[id]; }
+    const og = ownGear(ei); if (hold[id]) { cfg.gear[ei] = clone(hold[id]); book[id] = hold[id]; delete hold[id]; } else if (og) { cfg.gear[ei] = clone(og); book[id] = clone(og); }
     else { const e = !book[id] && userEcho(id), h = clone(cfg.gear[ei]); hold[id] = e ? putEcho(h, e) : h; delete book[id]; cfg.gear[ei] = Engine.team(cfg.team).gear[ei]; } reseq(ei); }, 1); $('gdef')?.focus(); } else { ei = +b.dataset.e; drawTeam(); drawPan(); $('etab').querySelector('.on').focus(); } };
 $('team').addEventListener('change', e => { if (e.target.dataset.oci !== undefined) { ocrAdd('gm', +e.target.dataset.oci, e.target.files); return; } const d = e.target.dataset;
   if (d.tx === 'main') { const i = ei; edit(() => { const g = cfg.gear[i]; g.tot = totOf(cfg.team[i], g); g.smode = 'tot'; g.eauto = false; delete g.epin; g.tot[d.tk] = Math.min(99999, Math.max(0, +e.target.value || 0)); remember(i); noteEcho(i, 1); }); return; }
